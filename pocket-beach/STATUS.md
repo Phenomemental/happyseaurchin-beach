@@ -4,6 +4,49 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.10 is released (1 December): part B of the ladder, pointing and Gemma's small jobs:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.10
+- **Install:** `sundial-v0.13.10.apk` over 0.13.9. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.10 (42), from main at `294d518` (PRs #300 and #301),
+  release run 388. APK SHA-256 `8d1031ee…`. The first release run (385)
+  failed on one device test that read his cook before the app had brought
+  it into his pocket; the test now waits for it (PR #301, no app change).
+- **Tests:** 370 core (10 new, 5 of naming gone), the app's own 21 and all
+  116 device tests, on the branch's CI run and again in the release run.
+- **What it builds** (`PLAN-ladder.md`, part B):
+  1. **Pointing, not naming.** A pointer beside the paperclip; he points at
+     a block or a place in it, as deep as it goes; Talk about this points
+     too. Each pointer a chip, on until he lifts it; more than one; a new
+     chat starts with none. With each message the app walks each pointer and
+     hands her the walk beside his words; the walker is offered for the
+     blocks pointed at, and only those.
+  2. **No naming in Talk:** nothing read in, and no walker offered, because
+     his words matched a block's name; "Keep this in …?" gone with it. The
+     paperclip is for files from outside his pocket.
+  3. **Her small job, as a recipe step** ("Hand her THE X and ask her: “…”
+     Carry her words as THE Y."), her words on the app's card as hers; test
+     actions 6 and 7; "Bring the test recipes up to date" on Your recipes,
+     his own changes kept.
+  4. **From the laptop runs:** a walk is always handed as walked; a place
+     she walks comes with the lines beneath it, as a pointer's does.
+  5. **Log fixes from his part A run:** the line set out kept with his
+     answer; what his yes wrote said once; actions in the shared
+     conversation.
+- **On the laptop** (Gemma 4 E4B, ten runs each, read by hand): B1 6 of 10
+  add nothing, none invent; B2 7 of 10; B3 walked to 2.1 in 10 of 10,
+  answered from it in 8; B4 8 of 10; B5 10 of 10. Open: no words after a
+  walk 5 times in 33; the block's shape invites embroidery (B4).
+- **Part A on his phone** (1 December, 14:31 to 14:45): all six passed.
+- **Only his phone can confirm:** "Bring the test recipes up to date",
+  then B1 and B5 from the actions; B2 to B4 by pointing at `test:block`
+  (at 2: "What's beneath this part?"; the whole block: "What does it say at
+  2.1?" and "What does it say about the weather?").
+- **Not on the spine yet:** THE LADDER waits on the spine's secret.
+
 **Sundial 0.13.9 is released (1 December): part A of the ladder, the app driven by blocks:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.9
 - **Install:** `sundial-v0.13.9.apk` over 0.13.8. His blocks stay where
