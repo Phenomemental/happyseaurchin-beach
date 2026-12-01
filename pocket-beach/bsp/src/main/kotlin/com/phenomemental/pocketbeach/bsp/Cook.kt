@@ -110,6 +110,16 @@ object Cook {
         object WalkOn : Verb()
         /** An answer's label with its steps beneath, or an answer of a ring. */
         object Answer : Verb()
+
+        // Sundial 0.13.9, part A (the app alone): the simplest verbs, for recipes his kernel's actions run.
+        /** The app says something as its own card: [words] as written, or what [name] carries. */
+        class Say(val words: String?, val name: String?) : Verb()
+        /** [block]'s opening line, carried as [into]. */
+        class ReadOpening(val block: String, val into: String) : Verb()
+        /** [block] walked to [address] as bsp() walks it, carried as [into]. */
+        class WalkTo(val block: String, val address: String, val into: String) : Verb()
+        /** [words] set out beneath [address] of [block], for his yes. */
+        class SetLine(val words: String, val address: String, val block: String) : Verb(Reader.HIM)
     }
 
     private const val CAP = """THE [A-Z][A-Z ]*[A-Z](?![A-Za-z])"""
@@ -241,6 +251,10 @@ object Cook {
         rx("""Set out a whisper beneath her words, for his tap: his words, kept in his stash with ($CAP)'s phrase, today's date and ($CAP)\.""") to { m -> Verb.SetWhisper(m.groupValues[1], m.groupValues[2]) },
         rx("""Set out the card “(.+?)” beneath her reply, for his tap\.""") to { m -> Verb.SetCard(m.groupValues[1]) },
         rx("""On his yes, write it\.""") to { _ -> Verb.OnYes },
+        // Sundial 0.13.9, part A: reading a block's opening line, walking to a place, and a line set out for his yes.
+        rx("""Read the opening line of ([\w:.\-]+)\. Carry it as ($CAP)\.""") to { m -> Verb.ReadOpening(m.groupValues[1], m.groupValues[2]) },
+        rx("""Walk ([\w:\-]+) to (\d+(?:\.\d+)?)\. Carry it as ($CAP)\.""") to { m -> Verb.WalkTo(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
+        rx("""Set out “(.+?)” beneath (\d+(?:\.\d+)?) of ([\w:\-]+), for his yes\.""") to { m -> Verb.SetLine(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
         rx("""On his tap, send it\.""") to { _ -> Verb.OnTapSend },
         rx("""On his tap, run cook (\d(?:\.\d)?)\.""") to { m -> Verb.OnTapRun(m.groupValues[1]) },
         rx("""Cut ($CAP) into its sentences\. Carry them as ($CAP)\.""") to { m -> Verb.Cut(m.groupValues[1], m.groupValues[2]) },
@@ -296,6 +310,8 @@ object Cook {
         val name = label?.groupValues?.get(1)
         if (rest.isEmpty()) return name to Verb.Answer
         if (name == "ACCOUNT") return name to Verb.Account(rest)
+        // Sundial 0.13.9: SAY's words are his, as ACCOUNT's are: a carried name (THE LINE) says what it carries.
+        if (name == "SAY") return name to (Regex("""^($CAP)\.?$""").matchEntire(rest)?.let { Verb.Say(null, it.groupValues[1]) } ?: Verb.Say(rest, null))
         // Sundial 0.10.3: a sentence missing its last full stop (or question mark) is read as if it had it.
         for (tried in listOf(rest) + (if (rest.endsWith(".") || rest.endsWith("?")) emptyList() else listOf("$rest.", "$rest?")))
             for ((form, verb) in FORMS) form.matchEntire(tried)?.let { m -> runCatching { verb(m) }.getOrNull()?.let { return name to it } }
@@ -450,6 +466,43 @@ object Cook {
         return Kernel(run(MESSAGE), run(CLOSE), run(GREET), run(KEEP), run(LISTEN))
     }
 
+    /**
+     * Sundial 0.13.9, part A: an action a kernel offers him to tap, by its
+     * own [words], and the recipe it runs: [place] in the cook block [cook].
+     * No action carries behaviour of its own: the recipe is the behaviour.
+     */
+    class Action(val words: String, val cook: String, val place: String)
+
+    private val ACTION = Regex("""^ACTION: (.+?)\. Run (cook:[\w\-]+) (\d(?:\.\d)?)\.$""")
+
+    /** The actions [block], a kernel, offers: each of its lines that reads "ACTION: … Run cook:… n.", in order. */
+    fun actions(block: Js?): List<Action> {
+        val o = block as? JsObj ?: return emptyList()
+        return digits(o).mapNotNull { k -> ((o[k] as? JsStr)?.value ?: collectUnderscore(o[k]!!))?.trim() }
+            .mapNotNull { ACTION.matchEntire(it)?.let { m -> Action(m.groupValues[1].trim(), m.groupValues[2], m.groupValues[3]) } }
+    }
+
+    /** Sundial 0.13.9: what tapping an action comes to: its walk, under way or done, or why it can't run. */
+    class Started(val walk: Walk?, val refused: List<String>)
+
+    /**
+     * Run [action]'s recipe in [world]: read its cook block from his pocket,
+     * and walk the recipe; or, when the block or the recipe isn't there or a
+     * step of it can't be read, nothing runs and the app says why.
+     */
+    fun startAction(action: Action, world: World): Started {
+        val block = world.storage.read(action.cook)?.let { runCatching { parseJson(it) }.getOrNull() }
+            ?: return Started(null, listOf("there is no block called ${action.cook} in your pocket"))
+        val parsed = parse(block)
+        if (parsed.procedures[action.place] == null) return Started(null, listOf("there is no recipe at ${action.place} of ${action.cook}"))
+        unreadableIn(parsed, action.place).takeIf { it.isNotEmpty() }?.let { return Started(null, it) }
+        return Started(Walk(parsed, world, "").start(action.place), emptyList())
+    }
+
+    /** Why the recipe at [place] can't run: each of its steps the app couldn't read, and why; empty when every step reads. */
+    fun unreadableIn(parsed: Parsed, place: String): List<String> =
+        parsed.unreadable.filter { (at, _) -> at == place || at.startsWith("$place.") }.map { (at, text) -> "step $at couldn't be read: ${why(text, null)}" }
+
     // ── his words against cook 9 ──
 
     private fun norm(s: String) = s.lowercase().replace('’', '\'').replace('‘', '\'').replace('“', '"').replace('”', '"')
@@ -547,6 +600,8 @@ object Cook {
         data class Ring(val words: String, val places: List<String>) : Card()
         /** Sundial: a whisper at a place, for his tap: his [words], the place's phrase, today's date and the question it answers. */
         data class Whisper(val pool: Int, val question: String, val words: String = "") : Card()
+        /** Sundial 0.13.9: [words] as a new line beneath [address] of [block], for his yes. */
+        data class Line(val block: String, val address: String, val words: String) : Card()
     }
 
     /** What the walker waits for. */
@@ -597,6 +652,8 @@ object Cook {
 
     class Walk(val parsed: Parsed, val world: World, message: String, private val matched: String? = null) {
         val carried = LinkedHashMap<String, Any>()
+        /** Sundial 0.13.9: what the app says, in order, each a card of its own: never her words. */
+        val said = mutableListOf<String>()
         val trace = mutableListOf<Trace>()
         val handed = mutableListOf<Handed>()
         val accounts = mutableListOf<String>()
@@ -975,6 +1032,36 @@ object Cook {
                     accounts += "${s.at.substringBefore('.')}: ${v.what}"
                     note(s, "accounted")
                 }
+                is Verb.Say -> {
+                    val words = v.words ?: str(v.name!!)
+                    said += words
+                    note(s, "said “${shortly(words)}”")
+                }
+                is Verb.ReadOpening -> {
+                    val top = world.pages.position(Region.POCKET, v.block)
+                    if (top == null) stopSaying(s, "There is no block called ${v.block} in your pocket.")
+                    else {
+                        put(v.into, top.text ?: "(no opening line)")
+                        reads += v.block
+                        note(s, "read ${v.block}'s opening line", v.into)
+                    }
+                }
+                is Verb.WalkTo -> {
+                    val shelf = world.shelf
+                    when {
+                        world.pages.position(Region.POCKET, v.block) == null -> stopSaying(s, "There is no block called ${v.block} in your pocket.")
+                        world.pages.position(Region.POCKET, v.block, v.address) == null -> stopSaying(s, "There is no place ${v.address} in ${v.block}.")
+                        else -> {
+                            // As bsp() walks it, printed as the beach prints a walk.
+                            val walked = if (shelf != null) Reach.walkPocket(PocketBsp(world.storage, shelf) { world.now.toInstant().toEpochMilli() }, v.block, v.address, null)
+                                else Walking.walk(world.pages, mapOf("block" to v.block, "spindle" to v.address), listOf(v.block), null).text
+                            put(v.into, walked.trim())
+                            reads += "${v.block} at ${v.address}"
+                            note(s, "walked ${v.block} to ${v.address}", v.into)
+                        }
+                    }
+                }
+                is Verb.SetLine -> setOut(s, Card.Line(v.block, v.address, v.words), "set out “${shortly(v.words)}” beneath ${v.address} of ${v.block}, for his yes")
                 Verb.Stop -> {
                     note(s, "stops")
                     stack.clear()
@@ -998,6 +1085,14 @@ object Cook {
             }
             trace += Trace(place, Reader.WALKER, "begins ${p.name}")
             stack.addLast(Frame(p.steps))
+        }
+
+        /** Sundial 0.13.9: the app says plainly why it can't go on, and the walk ends there. */
+        private fun stopSaying(s: Step, words: String) {
+            said += words
+            note(s, "stopped: $words")
+            done = true
+            stack.clear()
         }
 
         private fun setOut(s: Step, c: Card, did: String) {
@@ -1158,6 +1253,7 @@ object Cook {
             is Card.Offer -> c.title
             is Card.Ring -> "a place chosen"
             is Card.Whisper -> "a whisper kept at ${Mark.POOLS.getOrNull(c.pool - 1)?.phrase ?: "a place"}"
+            is Card.Line -> "wrote “${shortly(c.words)}” beneath ${c.address} of ${c.block}"
         }
 
         private fun fill(line: String): String = Regex(CAP).replace(line) { m -> carried[m.value]?.let { str(m.value) } ?: m.value }
@@ -1720,6 +1816,13 @@ object CookActs {
             return problem
         }
         if (card is Cook.Card.Day) return keepDay(card.landing, handle, pages, storage, nowMs).problem
+        // Sundial 0.13.9: a line set out by a recipe, added beneath its place through the guard, with its history entry.
+        if (card is Cook.Card.Line) {
+            val done = runCatching { pages.carryOut(pages.planAdd(card.block, card.address, card.words)) }
+            val problem = done.fold({ if (it.ok) null else it.problem ?: "the line couldn't be written" }, { it.message ?: "the line couldn't be written" })
+            Close.recordYes(handle, "a line added beneath ${card.address} of ${card.block}", if (problem == null) listOf("${card.block}: “${Cook.shortly(card.words)}”") else emptyList(), listOfNotNull(problem), pages)
+            return problem
+        }
         val p = planned(card, handle, pages, storage, shelf, nowMs)
         val proposal = p.proposal ?: return p.problem ?: "nothing to write"
         proposal.refusal?.let { return it }
