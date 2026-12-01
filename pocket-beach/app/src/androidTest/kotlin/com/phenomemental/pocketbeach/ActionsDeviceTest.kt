@@ -56,15 +56,18 @@ class ActionsDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             assertEquals("no actions before the test recipes stand", 0, count("actions"))
-            // Made on his yes, his own kernel and cook untouched.
-            val hisCook = app.storage.read(com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE))
+            // Made on his yes, his own kernel and cook untouched. As the app opens it brings his cook into his pocket, off the main
+            // thread; read it once that has landed (the 0.13.10 release run read it before, and saw it appear after).
+            val cookName = com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE)
+            runCatching { compose.waitUntil(15_000) { app.storage.read(cookName) != null } }
+            val hisCook = app.storage.read(cookName)
             compose.menu("places-recipes")
             compose.tap("make-test-recipes")
             compose.waitFor("make-test-said")
             compose.tap("make-test-yes")
             compose.waitFor("make-test-note", "Made.")
             assertTrue(TestRecipes.all().all { (n, _) -> app.pages.exists(n) })
-            assertEquals(hisCook, app.storage.read(com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE)))
+            assertEquals(hisCook, app.storage.read(cookName))
             compose.menu("places-today")
             compose.waitFor("actions")
 
