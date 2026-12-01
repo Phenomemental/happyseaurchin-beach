@@ -77,16 +77,20 @@ class SmallReleaseDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             // Opened on the chat, not the Shore.
             compose.waitFor("top-bar")
-            compose.waitFor("her-name", "Gemma")
-            compose.waitFor("wearing", "wearing your shell")
+            // Sundial 0.13.11: no line above the box saying she wears his shell: since 0.12 she is handed none.
+            assertTrue(compose.onAllNodes(hasTestTag("wearing"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue(compose.onAllNodes(hasTestTag("speak-note"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             for (tag in listOf("menu", "new-conversation", "input-bar", "question", "speak", "ask")) compose.waitFor(tag)
             assertTrue("the Shore isn't shown first", compose.onAllNodes(hasTestTag("ask-companion")).fetchSemanticsNodes().isEmpty())
             say("Hello")
             compose.waitFor("his", "Hello")
             compose.waitFor("say", timeoutMs = 20_000)
+            // Sundial 0.13.11: saving the conversation as a file is in the conversation, not the menu.
+            compose.waitFor("save-conversation")
             // The menu holds the rest of the app.
             compose.tap("menu")
-            for (tag in listOf("menu-blocks", "menu-teaching", "open-bench", "save-conversation", "details", "menu-settings", "menu-about")) compose.waitFor(tag)
+            for (tag in listOf("menu-blocks", "menu-teaching", "open-bench", "details", "menu-settings", "menu-about")) compose.waitFor(tag)
+            assertTrue(compose.onAllNodes(hasTestTag("save-conversation"), useUnmergedTree = true).fetchSemanticsNodes().size <= 1)
             androidx.test.espresso.Espresso.pressBack()
             // A new conversation: the thread begins empty, the one before kept in his history.
             compose.tap("new-conversation")

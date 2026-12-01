@@ -370,7 +370,7 @@ class ScreenTour {
                 compose.onAllNodes(hasTestTag("his"))[1].performScrollTo()
                 shot("$theme-32b-ask-chat-second", keyboard = false)
                 app.showDetails = true
-                compose.waitFor("wearing")
+                compose.waitFor("took")
                 compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("took")).fetchSemanticsNodes().size >= 4 }
                 compose.onAllNodes(hasTestTag("his"))[1].performScrollTo()
                 shot("$theme-32c-ask-chat-details", keyboard = false)
@@ -432,7 +432,7 @@ class ScreenTour {
                 shot("$theme-34-ask-file-read", keyboard = false)
                 // The same conversation with its workings shown: how long each reply took.
                 app.showDetails = true
-                compose.waitFor("wearing")
+                compose.waitFor("took")
                 shot("$theme-37-ask-details", keyboard = false)
             }
             app.asking.reset()

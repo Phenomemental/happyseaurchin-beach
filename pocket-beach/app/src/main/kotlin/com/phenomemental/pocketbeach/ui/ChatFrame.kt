@@ -59,10 +59,7 @@ import androidx.compose.ui.unit.dp
 fun ChatFrame(
     model: Model,
     nav: Nav,
-    title: String,
-    wearing: String,
     details: Boolean,
-    onSave: (() -> Unit)?,
     input: (@Composable () -> Unit)?,
     scroll: ScrollState,
     content: @Composable ColumnScope.() -> Unit,
@@ -88,11 +85,7 @@ fun ChatFrame(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
-        // Where she comes in: who answers, and what she wears (spine:pocket-beach 1.1111787193).
-        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = Type.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = ink.ink, maxLines = 1, modifier = Modifier.testTag("her-name"))
-            Text(", $wearing", style = Type.small, color = ink.soft, maxLines = 1, modifier = Modifier.testTag("wearing"))
-        }
+        // Sundial 0.13.11: the line above the box that named her and the shell she wore is gone: since 0.12 she is handed no shell.
         if (input != null) input()
     }
 }

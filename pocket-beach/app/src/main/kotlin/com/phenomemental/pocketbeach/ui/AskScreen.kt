@@ -119,8 +119,6 @@ fun AskScreen(model: Model, nav: Nav) {
                 .onFailure { model.say(Screen.Ask, "The conversation wasn't saved: ${it.message ?: "the file couldn't be written"}.") }
         }
     }
-    // Sundial 0.10: Your places asked for the conversation saved as a file.
-    LaunchedEffect(model.saveConversation) { if (model.saveConversation > 0 && asking.history.isNotEmpty()) saveTo.launch(asking.fileName()) }
     // The thread keeps its foot in view: her reply as it streams, what comes beneath it.
     val scroll = rememberScrollState()
     val last = asking.history.lastOrNull()
@@ -129,19 +127,8 @@ fun AskScreen(model: Model, nav: Nav) {
     }
 
     // 0.8.1, a standard chat (spine:pocket-beach 1.11117871364): a slim top bar, the thread, one input bar at the foot.
-    val herName by produceState<String?>(null, model.version, hatching.hatched) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { hatching.hatched?.let { com.phenomemental.pocketbeach.bsp.HerWindow.herName(it, model.pages) } ?: com.phenomemental.pocketbeach.bsp.Talking.name(HelloWorld.SHELL, model.pages) }.getOrNull()
-        }
-    }
-    val wearing = when {
-        hatching.hatched != null -> "wearing your shell"
-        shell != null -> "wearing ${HelloWorld.SHELL}"
-        else -> "no shell yet"
-    }
     ChatFrame(
-        model, nav, title = herName ?: "Your companion", wearing = wearing, details = details,
-        onSave = if (asking.history.isNotEmpty()) ({ saveTo.launch(asking.fileName()) }) else null,
+        model, nav, details = details,
         input = if (!ready && !hatching.takesTheBox) null else ({ InputBar(model, asking, hatching.takesTheBox, keep = if (hatching.hatched != null) model else null) }),
         scroll = scroll,
     ) {
@@ -193,10 +180,12 @@ fun AskScreen(model: Model, nav: Nav) {
         if (details && ready) SmallerModel(model)
 
         // Sundial 0.12: his older conversations, and this one shared out as text; kept before the hatch as after, so listed either way.
+        // Sundial 0.13.11: and this one saved as a file, with its workings (the ask log), here in the conversation, not the menu.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TextLink("Your conversations", { nav.go(Screen.Talks) }, tag = "talks")
             asking.talkInHand()?.let { t -> TextLink("Share this conversation", { shareText(context, com.phenomemental.pocketbeach.bsp.Chats.asText(t), "A conversation from Sundial") }, tag = "share-talk") }
         }
+        if (asking.history.isNotEmpty()) TextLink("Save this conversation as a file", { saveTo.launch(asking.fileName()) }, tag = "save-conversation")
         // The thread: each thing he said, her reply, and what waits on his answer beneath it.
         asking.history.forEach { e -> Turn(model, e, latest = e === asking.history.lastOrNull(), details = details) }
         if (asking.benchRunning) Notice("The bench is running. Ask can be used once it's over.", tag = "ask-bench-running")
@@ -290,9 +279,8 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
             if (asking.stage is Asking.Stage.Thinking) RoundMark("Stop", { asking.stop() }, tag = "stop", strong = true) { c -> drawStop(c) }
             else RoundMark(if (welcome) "Answer" else "Send", { asking.ask() }, tag = "ask", enabled = asking.question.isNotBlank() && !asking.benchRunning, strong = true) { c -> drawSend(c) }
         }
-        // Sundial 0.10: Keep today beside Send; and the note under Speak (spine:pocket-beach 1.1111787192).
-        if (keep != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Words.sundial(keep.app, "1.6", "Your phone hears you. Nothing leaves it."), style = Type.small, color = ink.soft, modifier = Modifier.weight(1f).testTag("speak-note"))
+        // Sundial 0.10: Keep today beside Send. Sundial 0.13.11: the note under Speak ("Your phone hears you") taken out, at his word.
+        if (keep != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             KeepTodayButton(keep, enabled = !asking.keeping && asking.stage !is Asking.Stage.Thinking && !asking.benchRunning)
         }
     }
