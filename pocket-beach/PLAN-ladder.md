@@ -33,6 +33,15 @@ line beneath a place, for his yes), with "On his yes, write it." as before;
 app's own cards; on Your recipes, "Make the test recipes" on his yes. Tests:
 core `CookActionsTest` (A1 to A6), device `ActionsDeviceTest`.
 
+**Tried on his phone, 1 December, 14:31 to 14:45: all six passed.** He
+changed the hello sentence in `cook:test` and the card followed with no
+release; changed a kernel line and the action's words followed; said Not now
+and then Yes to Add a line; and edited `test:block` himself (a line "Sing").
+His ask log of the run showed three things missing from the record, fixed in
+0.13.10: the line set out wasn't in the log once he'd answered it; what his
+yes wrote was said twice (the written line and the recipe's ACCOUNT); and
+"Share this conversation" left the actions out.
+
 ## Part B, Gemma given small jobs (with pointing)
 | | Test | Passes when |
 |---|---|---|
@@ -45,6 +54,43 @@ core `CookActionsTest` (A1 to A6), device `ActionsDeviceTest`.
 Needs first: pointing (a block, or a place in it; on until lifted; more than
 one; no naming in the code) and one "she" step a recipe can call with the
 material it names.
+
+**Built in Sundial 0.13.10:**
+- **Pointing.** A pointer beside the paperclip opens his blocks; he points
+  at a block, or opens it and points at a place, as deep as it goes. Talk
+  about this points too (at the block from the editor; at the place walked
+  to from the walker). Each pointer is a chip above the box, on until he
+  lifts it (×); more than one may be on; a new chat starts with none. With
+  each message the app walks each pointer (a block's top lines as bsp()
+  reads them and its shape; or the path down to a place and the lines
+  beneath it) and hands her the walk beside his words. What she's handed is
+  let go after the turn (0.13.6), so it never piles up, and while the
+  pointer is on it's handed again with his next words. The walker is offered
+  for the blocks pointed at, and only those.
+- **No naming in Talk.** Nothing is read in, and no walker offered, because
+  his words matched a block's name; the "Keep this in …?" offer is gone with
+  it. The paperclip is for files from outside his pocket; a walk of the
+  beach, from outside it too, is still handed as a file. (The 0.4 to 0.11
+  machinery that matches names in his words, the bench and the dormant
+  MESSAGE and LISTEN recipes, is still in the core but runs nowhere in Talk.)
+- **Her small job, as a recipe step:** "Hand her THE LINE and ask her: “…”
+  Carry her words as THE SENTENCE." Her window is the time alone; her turn
+  is the step's ask, then the material marked as what the app hands her.
+  Her words show on the app's card as hers ("Gemma, asked by the recipe"),
+  never as the app's. With "Read 4 of test:block. Carry it as THE QUESTION."
+  the app reads a place's own words.
+- **Two more test actions:** "Her sentence about a line" (B1, recipe 6) and
+  "Her question for today" (B5, recipe 7, reading the test block's question
+  for the day at 4). "Bring the test recipes up to date" on Your recipes
+  adds what his test blocks lack, each part he has changed left as he has
+  it; if he has put something of his own at 4 of the test block, the
+  question goes at the first free part and recipe 7 reads it there.
+- **The three log fixes** above.
+- **Tests:** core `PointingTest` and `CookActionsTest` (B1, B5, the
+  update); the device tests that named blocks rewritten to point
+  (`ReadFirstDeviceTest`, `WalkTurnDeviceTest`, `HandedForItsTurnDeviceTest`,
+  `TalkAboutThisDeviceTest`, `ChatDeviceTest`), and `ActionsDeviceTest` for
+  her job on the card and the log fixes.
 
 ## The demonstration
 A1 to A5 live (a block edited on the phone changes what the app does, with
