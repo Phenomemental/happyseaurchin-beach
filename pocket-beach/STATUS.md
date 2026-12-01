@@ -4,6 +4,38 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.9 is released (1 December): part A of the ladder, the app driven by blocks:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.9
+- **Install:** `sundial-v0.13.9.apk` over 0.13.8. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.9 (41), from main at `cb00cc4` (PR #298), release run
+  376. APK SHA-256 `c0a537b2…`.
+- **Tests:** 365 core (6 new), the app's own 21 and all 114 device tests
+  (1 new), on the PR's CI run and again in the release run.
+- **What it builds** (`PLAN-ladder.md`, part A, the app alone):
+  1. **Actions a kernel lists by their own words** ("ACTION: Hello. Run
+     cook:test 1."), each running a recipe in a cook on the cook's own
+     walker. No action carries behaviour of its own: the recipe is the
+     behaviour, and it is a block.
+  2. **New verbs:** SAY (the app's own card), READ (a block's opening
+     line), WALK (to a place, as bsp() walks it), SET OUT (a line beneath a
+     place, for his yes), with "On his yes, write it." as before.
+  3. **A recipe with a step the app can't read doesn't run,** and the app
+     says which step and why.
+  4. **Three small test blocks** (`kernel:test`, `cook:test`,
+     `test:block`), made on his yes from Your recipes; his own kernel and
+     cook untouched.
+  5. **In Talk,** an actions control beside the paperclip; each tap
+     answered by the app's own card, never by her, nothing of it handed her.
+- **Not on the spine yet:** THE LADDER, for spine:pocket-beach at
+  1.111178719999892, is written out and waits on the spine's secret.
+- **Only his phone can confirm:** A1 to A6 by hand: make the test
+  recipes, tap each action, change a sentence in `cook:test` and a line in
+  `kernel:test` and see the app follow, Not now and Yes on Add a line.
+
 **Sundial 0.13.8 is released (1 December): the rings:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.8
 - **Install:** `sundial-v0.13.8.apk` over 0.13.7. His blocks stay where
