@@ -4,6 +4,57 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.8 is released (1 December): the rings:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.8
+- **Install:** `sundial-v0.13.8.apk` over 0.13.7. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.8 (40), from main at `17b97fe` (PR #296), release run
+  370. APK SHA-256 `593b6f11…`.
+- **Tests:** 359 core (the spiral's test rewritten for the rings), the
+  app's own 21 and all 113 device tests (1 new), on the PR's CI run and
+  again in the release run.
+- **What it builds** (spine:pocket-beach 1.111178719999891, part 2; the
+  code read against parts 1 to 5 in `FINDINGS-rings-lenses.md`):
+  1. **Each completed nine opens a clear ring outside the last,** 16 out
+     (mark.js stepped 2.7 a turn, so its turns lay on one another).
+  2. **The current ring in full ink,** each ring further back softer and
+     finer; every ninth's open circle kept as the fold.
+  3. **The view eases back** about the heart's centre as rings open
+     (unchanged for the first nine), so the heart stays at the centre and
+     the outer ring on the screen; a tap on a pool at Hold lands where the
+     pool is drawn.
+  4. Unchanged: the heart, the light and shadow, the moments' ring, the
+     pools, Your days.
+- **Not built:** the lenses (parts 3 to 5); four places where the plan
+  doesn't fit the code are in the findings, for their release.
+- **The test at part 6** (findings, 3): through P6 written out as a lens
+  block and through the flower's law, she placed nearly every place on
+  every day (5.4 of P6's 6, 5.9 of the flower's 10), kept none of the
+  flower's own rules, and took what lies beneath a place for a place. So
+  the lenses aren't built on this mechanism yet; what a lens and its
+  placing step need is written there, and a next test is set out.
+- **Only his phone can confirm:** how the rings look with his own days,
+  and the tap on a pool at Hold.
+
+**Sundial 0.13.7 is released (1 December): the greeting stays out of her conversation:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.7
+- **Install:** `sundial-v0.13.7.apk` over 0.13.6. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), checked on
+  the downloaded APK; the seven procedures byte for byte main's.
+- **Version** 0.13.7 (39), from main at `a2062ac` (PR #295), release run 365
+  (its device tests run twice: the bring-across test, fixed for 0.13.8, then
+  all 112). APK SHA-256 `12ce197f…`.
+- **What it builds:** on his phone on 1 December every reply of hers was one
+  question back to him. The greeting went into her conversation as its
+  first exchange, the cook's line asking her for one question and only one.
+  Now the greeting is shown as before but kept out of her conversation; his
+  first words carry its question beside them, as what Sundial asked him.
+- **Only his phone can confirm:** a morning's conversation after the
+  greeting, and whether she talks with him rather than only asking.
+
 **Sundial 0.13.6 is released (28 November): her top lines as bsp() reads them, each handed for its turn; bring across in reach; a readable chip:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.6
 - **Install:** `sundial-v0.13.6.apk` over 0.13.5. His blocks stay where
