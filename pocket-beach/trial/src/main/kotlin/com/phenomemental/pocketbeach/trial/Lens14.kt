@@ -165,10 +165,29 @@ private fun ask(e: Engine, window: String, message: String, greedy: Boolean, see
     return Asked(reply.toString().trim(), (System.nanoTime() - started) / 1e9, read)
 }
 
-/** Each line of her reply that begins with an address ("1", "03", "11", "2.1"), with what she wrote after it: the place and her why. */
-private fun placingsIn(reply: String): List<Pair<String, String>> = reply.lines().mapNotNull { line ->
-    Regex("""^\W*(\d+(?:\.\d+)?)\W*(.*)$""").find(line.trim())?.let { it.groupValues[1] to it.groupValues[2].trim() }
-}.distinctBy { it.first }
+/** Her own words for a place the day doesn't touch: such a line names the place and says no. */
+private val NOT_TOUCHED = Regex("""\b(do(es)? not|doesn't|don't|not (plainly )?(touched|mentioned|present|addressed)|no (mention|reference)|isn't|is not|none)\b""", RegexOption.IGNORE_CASE)
+
+/**
+ * Each place she names, with her why: a line that begins with an address
+ * ("1", "03", "11", "2.1"), or a heading of one ("**1 Facts: …**") with its
+ * why on the lines after it. A place she names only to say the day doesn't
+ * touch it is left out.
+ */
+private fun placingsIn(reply: String): List<Pair<String, String>> {
+    val out = LinkedHashMap<String, StringBuilder>()
+    var current: String? = null
+    for (raw in reply.lines()) {
+        val line = raw.trim()
+        if (line.isEmpty()) continue
+        val m = Regex("""^[*#>\s-]*(\d+(?:\.\d+)?)\b\W*(.*)$""").find(line)
+        if (m != null && !line.startsWith("*   **Address") ) {
+            current = m.groupValues[1]
+            out.getOrPut(current) { StringBuilder() }.append(m.groupValues[2].trim())
+        } else current?.let { out.getValue(it).append(" ").append(line) }
+    }
+    return out.map { (a, w) -> a to w.toString().trim() }.filter { (_, w) -> !NOT_TOUCHED.containsMatchIn(w) }
+}
 
 /** The lens's reading as a pscale block at the lens's own addresses: beneath each place, a piece for each day that touched it, its line and the day's address at 2. */
 private fun reading(lens: Lens, placed: Map<Day, List<String>>): JsObj {
@@ -231,10 +250,12 @@ fun main(args: Array<String>) {
             r.append("## Through ${l.name}\n\n| Day | " + runs.joinToString(" | ") { it.first } + " |\n|---|" + "---|".repeat(runs.size) + "\n")
             val placed = LinkedHashMap<Day, List<String>>()
             val whys = StringBuilder()
+            val replies = JsObj()
             for (d in nine) {
                 val cells = runs.map { (label, greedy, seed) ->
                     val a = ask(e, window, placingTurn(l, d), greedy, seed, 400)
                     val at = placingsIn(a.reply)
+                    replies["${d.date} $label"] = str(a.reply)
                     if (label == "likeliest") {
                         placed[d] = at.map { it.first }.filter { it in l.places }
                         whys.append("**${d.date} ${d.title}** (the likeliest word):\n\n" + a.reply.lines().filter { it.isNotBlank() }.joinToString("\n") { "> $it" } + "\n\n")
@@ -245,6 +266,7 @@ fun main(args: Array<String>) {
                 r.append("| ${d.date} ${d.title} | " + cells.joinToString(" | ") + " |\n")
                 File(out, "raw.md").writeText(r.toString())
             }
+            File(out, "replies-${l.name}.json").writeText(stringify(replies)!!)
             val read = reading(l, placed)
             File(out, "reading-${l.name}.json").writeText(stringify(read)!!)
             val counts = l.places.keys.associateWith { a -> placed.values.count { a in it } }
