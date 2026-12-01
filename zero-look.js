@@ -803,10 +803,13 @@
   }
   // [{word, name, place}] as one row a place: "under Gift: seed (Farmer) · Joy (Phenomemental)"
   function byPlaceList(list, cls) {
+    // A row for each place, in the order played. Only neighbours are gathered:
+    // a word can be the centre twice down one trail (played again, and chosen
+    // again), and those are two places, each with its own row.
     var rows = [];
     list.forEach(function (x) {
-      var row = rows.filter(function (r) { return r.place === x.place; })[0];
-      if (!row) rows.push(row = { place: x.place, words: [] });
+      var row = rows[rows.length - 1];
+      if (!row || row.place !== x.place) rows.push(row = { place: x.place, words: [] });
       row.words.push(x);
     });
     var ul = el('ul', 'look-list ' + cls);

@@ -452,3 +452,120 @@ test('a sentence over 160 characters is refused; cut to fit, it ends at a clause
   assert.equal(Z.clipLine('x'.repeat(300)).length, Z.LINE_MAX);
   assert.equal(Z.oneLine(Z.clipLine('x'.repeat(300))).ok, true);
 });
+
+// ---- the pace changes of 1 December 2026: seats drawn at the deal, the clock, the flip, and the computer players speaking ----
+// A table whose entries carry the beach's stamps, a second apart, as the beach gives them.
+function stamped() {
+  const r = room();
+  const add = r.add;
+  r.add = (...a) => { add(...a); r.list[r.list.length - 1].stamp = new Date(Date.UTC(2026, 11, 1, 10, 0, r.list.length)).toISOString(); };
+  r.stampOf = k => r.list[k].stamp;
+  return r;
+}
+
+test('the seats are drawn at the deal: the host may sit anywhere, and the law reads the seats as dealt', async () => {
+  const r = stamped();
+  // Ann hosts and is dealt seat 7; Ben, a person, seat 2; a computer player, seat 5; the other six seats stand empty
+  r.add('Ann', 'open', 0, { _: 'sea', 1: 'Ann', 6: 'eye', 7: 'chips' }, '3');
+  r.add('Ben', 'sit', 0, {}, '3');
+  r.add('Ann', 'deal', 1, { _: 'sea', 7: { _: 'Ann', 1: 'person' }, 2: { _: 'Ben', 1: 'person' }, 5: { _: 'Poet', 1: 'computer' } }, '3');
+  let t = await Z.derive(r.list, CODE);
+  assert.deepEqual(Object.keys(t.roster).map(Number), [2, 5, 7]);
+  assert.equal(Z.nameOf(t, 7), 'Ann');
+  assert.equal(Z.writerOf(t, 5), 'Ann');                 // the host writes for the computer player, wherever each sits
+  assert.equal(Z.writerOf(t, 2), 'Ben');
+  const writer = s => Z.writerOf(t, s);
+  await play(r, 1, 'word', { 2: 'wave', 5: 'salt', 7: 'gull' }, writer);
+  // a seal for the host's old seat in the waiting room (1) belongs to nobody
+  r.add('Ann', 'seal', 1, { _: 'eye', 1: 'f'.repeat(64) }, '3');
+  await play(r, 1, 'eye', { 2: '0', 5: '0', 7: '0' }, writer);
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.phase, 'line');
+  assert.deepEqual(t.current.ring, [2, 5, 7]);
+  assert.deepEqual(Object.keys(t.current.steps.eye.seals).map(Number), [2, 5, 7]);
+  assert.equal(Z.placeAfter({ ...t.current, winners: [7], lines: { 7: { line: 'x' } }, tally: { 7: 2 }, votesCast: 2 }, s => Z.nameOf(t, s))['7'], 'gull · Ann');
+});
+
+test('each step keeps the beach\'s stamps: when it opened, the computer players\' seals, its last seal and its reveal', async () => {
+  const r = stamped();
+  r.add('Ann', 'open', 0, { _: 'sea', 1: 'Ann', 6: 'eye', 7: 'chips' }, '3');                                         // 0
+  r.add('Ann', 'deal', 1, { _: 'sea', 4: { _: 'Ann', 1: 'person' }, 2: { _: 'Ben', 1: 'person' }, 9: { _: 'Chef', 1: 'computer' } }, '3');   // 1
+  const sA = Z.salt(), sB = Z.salt(), sC = Z.salt();
+  r.add('Ann', 'seal', 1, { _: 'word', 9: await Z.seal(CODE, 1, 'word', 9, 'salt', undefined, sC) }, '3');             // 2: the computer player, first
+  r.add('Ann', 'seal', 1, { _: 'word', 4: await Z.seal(CODE, 1, 'word', 4, 'gull', undefined, sA) }, '3');             // 3
+  let t = await Z.derive(r.list, CODE);
+  let st = t.current.steps.word;
+  assert.equal(st.opened, r.stampOf(1));                 // the deal opened it
+  assert.equal(st.computersAt, r.stampOf(2));
+  assert.equal(st.sealedAt, '');                         // Ben has not sealed
+  r.add('Ben', 'seal', 1, { _: 'word', 2: await Z.seal(CODE, 1, 'word', 2, 'wave', undefined, sB) }, '3');             // 4
+  r.add('Ann', 'show', 1, { _: 'word', 4: { _: 'gull', 1: sA }, 9: { _: 'salt', 1: sC } }, '3');                       // 5
+  r.add('Ben', 'show', 1, { _: 'word', 2: { _: 'wave', 1: sB } }, '3');                                                // 6
+  t = await Z.derive(r.list, CODE);
+  st = t.current.steps.word;
+  assert.equal(st.sealedAt, r.stampOf(4));
+  assert.equal(st.shownAt, r.stampOf(6));                // the last reveal turns the cards
+  assert.equal(t.current.steps.eye.opened, r.stampOf(6));
+  // the cards turn in the order of their seals, which no seat can choose
+  const order = Z.flipOrder(t.current);
+  assert.deepEqual(order.slice().sort(), [2, 4, 9]);
+  assert.deepEqual(order, [2, 4, 9].sort((a, b) => st.seals[a].hash < st.seals[b].hash ? -1 : 1));
+  // a host going on without a seat stamps the step too; a seat with no seal has no card to turn
+  const writer = s => Z.writerOf(t, s);
+  await play(r, 1, 'eye', { 4: '0', 9: '0' }, writer);
+  r.add('Ann', 'go', 1, { _: 'eye', 1: 'seal', 2: '2' }, '3');
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.steps.eye.sealedAt, r.stampOf(r.list.length - 1));
+  assert.equal(t.phase, 'line');
+  r.add('Ann', 'bank', 1, { _: 'words', 2: '1', 4: '2', 9: '1' }, '3');
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.bankedAt, r.stampOf(r.list.length - 1));
+  // a table read with no stamps (an older reader's entries) still plays: the stamps are simply empty
+  const bare = await Z.derive(r.list.map(e => ({ ...e, stamp: '' })), CODE);
+  assert.equal(bare.phase, 'line');
+  assert.equal(bare.current.steps.line.opened, '');
+});
+
+test('a computer player\'s remark: from the host, for a computer seat, once a hand; it moves nothing', async () => {
+  const r = stamped();
+  r.add('Ann', 'open', 0, { _: 'sea', 1: 'Ann', 6: 'eye', 7: 'chips' }, '3');
+  r.add('Ann', 'deal', 1, { _: 'sea', 4: { _: 'Ann', 1: 'person' }, 2: { _: 'Ben', 1: 'person' }, 9: { _: 'Chef', 1: 'computer' } }, '3');
+  const say = (who, seat, when, text, hand = 1) => r.add(who, 'say', hand, { _: 'say', 1: String(seat), 2: when, 3: text }, '3');
+  say('Ann', 9, 'flop', 'Too soon.');                          // before the cards are turned: not yet
+  let t = await Z.derive(r.list, CODE);
+  const writer = s => Z.writerOf(t, s);
+  await play(r, 1, 'word', { 2: 'wave', 4: 'gull', 9: 'salt' }, writer);
+  say('Ben', 9, 'flop', 'Ben speaking for the Chef.');         // not the host
+  say('Ann', 2, 'flop', 'The host speaking for Ben.');         // not a computer seat
+  say('Ann', 9, 'flop', '   ');                                // nothing said
+  say('Ann', 9, 'vote', 'Before any vote.');                   // nothing to speak of yet
+  t = await Z.derive(r.list, CODE);
+  assert.deepEqual(t.current.says, {});
+  say('Ann', 9, 'flop', '  Salt,  of   course.  ');
+  say('Ann', 9, 'flop', 'A second thought.');                  // one a moment: the first stands
+  t = await Z.derive(r.list, CODE);
+  assert.deepEqual(t.current.says.flop, { seat: 9, text: 'Salt, of course.', stamp: r.stampOf(r.list.length - 2) });
+  assert.equal(t.phase, 'eye');                                // and the hand is where it was
+  const before = JSON.stringify(t.chips);
+  await play(r, 1, 'eye', { 2: '0', 4: '0', 9: '0' }, writer);
+  await play(r, 1, 'line', { 2: ['B', 1], 4: ['A', 2], 9: ['C', 0] }, writer);
+  await play(r, 1, 'vote', { 2: 4, 4: 9, 9: 4 }, writer);
+  say('Ann', 9, 'vote', 'x'.repeat(300));
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.says.vote.text.length, Z.SAY_MAX);
+  assert.equal(t.current.says.vote.seat, 9);
+  assert.deepEqual(t.current.winners, [4]);
+  // the same table with every remark taken out comes to the same chips, votes and phase
+  const quiet = await Z.derive(r.list.filter(e => e.kind !== 'say'), CODE);
+  assert.equal(JSON.stringify(quiet.chips), JSON.stringify(t.chips));
+  assert.notEqual(JSON.stringify(t.chips), before);
+  assert.deepEqual(quiet.current.votes, t.current.votes);
+  assert.equal(quiet.phase, t.phase);
+  // a remark that lands after the table has closed is still read, for the last hand's voice
+  const late = r.list.filter(e => e.kind !== 'say').map(e => ({ ...e }));
+  const entry = (addr, kind, hand, data) => ({ addr, who: 'Ann', at: '3', stamp: '2026-12-01T10:09:00.000Z', code: CODE, kind, hand, data, text: kind });
+  late.push(entry('900', 'close', 0, {}), entry('901', 'say', 1, { _: 'say', 1: '9', 2: 'vote', 3: 'Well played.' }));
+  const closed = await Z.derive(late, CODE);
+  assert.equal(closed.closed, true);
+  assert.equal(closed.hands[0].says.vote.text, 'Well played.');
+});

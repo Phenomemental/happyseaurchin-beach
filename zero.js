@@ -24,7 +24,11 @@
   var KEY = 'zero.key', TABLE = 'zero.table';
   var LIMIT_MS = 8000, POLL_MS = 2500, QUIET_MS = 10000, WAIT_BEFORE_GO_ON = 120000, PAUSE_BEFORE_DEAL = 8000;
   var LIVE_MS = 2 * 60 * 60 * 1000;   // a table with nothing for two hours no longer holds its place
-  if (LOCAL && params.get('fast')) { POLL_MS = 500; PAUSE_BEFORE_DEAL = 1200; WAIT_BEFORE_GO_ON = 4000; }   // a builder's test
+  // The flip: a breath before the first card, a moment for each card, a breath after the last.
+  var FLIP_LEAD = 2600, FLIP_STEP = 1400, FLIP_REST = 900;
+  if (LOCAL && params.get('fast')) { POLL_MS = 500; PAUSE_BEFORE_DEAL = 1200; WAIT_BEFORE_GO_ON = 4000; FLIP_LEAD = 300; FLIP_STEP = 160; FLIP_REST = 150; }   // a builder's test
+  if (LOCAL && params.get('wait')) WAIT_BEFORE_GO_ON = Number(params.get('wait')) || WAIT_BEFORE_GO_ON;
+  if (LOCAL && params.get('flip')) { FLIP_STEP = Number(params.get('flip').split(',')[0]) || FLIP_STEP; FLIP_LEAD = Number(params.get('flip').split(',')[1]) || FLIP_LEAD; }
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
@@ -47,14 +51,21 @@
   var HAND_WORDS = ['', 'one', 'two', 'three', 'four'];
 
   // ---- the beach ---------------------------------------------------------------------
-  var offset = 0;   // the beach's clock less this device's
+  var offset = 0, offsetKnown = false;   // the beach's clock less this device's
+  // The beach says its time to the second, and the answer takes a moment to
+  // arrive, so each reading is at or a little behind the truth: the latest
+  // of them is kept, and the clocks on screen run evenly.
   function clock(r) {
     var h = r && r.headers && r.headers.get('X-Pscale-Now');
     var iso = h ? h.split('|')[0].trim() : '';
     var t = Date.parse(iso);
-    if (!isNaN(t)) offset = t - Date.now();
+    if (isNaN(t)) return;
+    var o = t - Date.now();
+    offset = offsetKnown && Math.abs(o - offset) < 5000 ? Math.max(offset, o) : o;
+    offsetKnown = true;
   }
   function now() { return Date.now() + offset; }
+  function ms(stamp) { var x = Date.parse(stamp || ''); return isNaN(x) ? 0 : x; }
   // A read: {status, json}; status 0 is no answer. Never throws.
   function look(block, query, ms) {
     var ctl = window.AbortController ? new AbortController() : null;
@@ -392,6 +403,70 @@
       return h.ring[Math.floor(Math.random() * h.ring.length)];
     });
   }
+  // ---- the computer players, speaking ----------------------------------------------------
+  // Now and then one of them says a short thing at the table, in its own
+  // voice: once when the cards are turned, once when the vote is in. It is
+  // asked once and never again, so a remark that fails is simply not said;
+  // it is written to the room like everything else, and moves nothing. No
+  // person's name is sent to Claude: a person is 'a person at the table'.
+  var S_SAY = { type: 'object', additionalProperties: false, required: ['say'], properties: { say: { type: 'string' } } };
+  function quietly(key, fn) {
+    if (S.done[key] || running[key]) return;
+    running[key] = true;
+    S.done[key] = true;
+    saveS();
+    Promise.resolve().then(fn).then(null, function () {}).then(function () { delete running[key]; if (S) soon(); });
+  }
+  function chatter(t, h) {
+    if (!S.host || keyBlocked || !t.roster || !h.says) return;
+    var key = sget(KEY);
+    if (!key) return;
+    if (h.steps.word.shown && !h.says.flop) quietly('say:' + h.n + ':flop', function () { return sayAt(key, t, h, 'flop'); });
+    if (h.winners.length && !h.says.vote) quietly('say:' + h.n + ':vote', function () { return sayAt(key, t, h, 'vote'); });
+  }
+  function whoFor(t, s, me) { return s === me ? 'you' : Z.isComputer(t, s) ? 'the ' + Z.nameOf(t, s) : 'a person at the table'; }
+  function sayAt(key, t, h, when) {
+    var comps = Object.keys(t.roster).map(Number).filter(function (x) { return Z.isComputer(t, x) && !t.gone[x]; });
+    var s, user;
+    if (when === 'flop') {
+      // one whose word was matched has the most to say; else any who played a word
+      var played = comps.filter(function (x) { return h.words[x]; });
+      var matched = played.filter(function (x) { return h.out[x] && !h.eyeOut[x]; });
+      var pool = matched.length ? matched : played;
+      if (!pool.length) return Promise.resolve();
+      s = pool[Math.floor(Math.random() * pool.length)];
+      user = 'The cards have been turned at “' + h.zero + '”. What the table sees:\n' +
+        Z.flipOrder(h).filter(function (x) { return h.words[x]; }).map(function (x) {
+          return '  ' + h.words[x] + ' (' + whoFor(t, x, s) + ')' + (h.out[x] && !h.eyeOut[x] ? ': matched another word, so both are out' : ': still in');
+        }).join('\n') +
+        '\nSay one short thing to the table about what just happened, as you would across a card table, in your own voice. Twelve words at most.' +
+        ' Do not judge whether any word belongs under the zero, and say nothing of marks or chips.';
+    } else {
+      // a winner speaks if a computer player won; else any of them
+      var win = h.winners, won = win.filter(function (x) { return comps.indexOf(x) >= 0; });
+      if (!comps.length || !win.length) return Promise.resolve();
+      s = won.length ? won[0] : comps[Math.floor(Math.random() * comps.length)];
+      user = 'The vote is in at “' + h.zero + '”. ' + (win.length === 1
+        ? 'The winning sentence, with ' + (h.tally[win[0]] || 0) + ' of ' + h.votesCast + ' votes, written by ' + whoFor(t, win[0], s) + ': “' + h.lines[win[0]].line + '”'
+        : 'A tie, ' + (h.tally[win[0]] || 0) + ' votes each of ' + h.votesCast + ': ' + win.map(function (x) { return '“' + h.lines[x].line + '” (written by ' + whoFor(t, x, s) + ')'; }).join(' and ')) +
+        (win.indexOf(s) >= 0 ? '' : h.lines[s] ? '\nYour own sentence drew ' + (h.tally[s] || 0) + ': “' + h.lines[s].line + '”' : '\nYou had no sentence on the table this hand.') +
+        '\nSay one short thing to the table about it, as you would across a card table, in your own voice: gracious or wry, never sour. Twelve words at most.';
+    }
+    user += ' If nothing is worth saying, answer with an empty string. Answer as {"say": "..."}.';
+    return claude(key, persona(Z.nameOf(t, s)), user, S_SAY).then(function (j) {
+      var text = plainWhy(String(j && j.say != null ? j.say : ''));
+      // said plainly, without the quotation marks it may come wrapped in (an apostrophe that begins a word stays)
+      while (/^["“”]/.test(text)) text = text.slice(1);
+      while (/["“”]$/.test(text)) text = text.slice(0, -1);
+      if (/^[‘'].*[’']$/.test(text)) text = text.slice(1, -1);
+      text = text.trim();
+      if (text.length > 100) text = text.slice(0, 100).split(' ').slice(0, -1).join(' ') + '…';
+      if (!text) return;
+      return post('say', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · ' + Z.nameOf(t, s) + ' says: “' + text + '”',
+        data: { _: 'say', 1: String(s), 2: when, 3: text } });
+    });
+  }
+
   // A few tries: a move that came back malformed is asked again; a busy
   // Claude is waited on; a refused key stops at once.
   function tries(n, fn) {
@@ -612,7 +687,7 @@
       // The seat's own spelling of the name, so every seal is read as this seat's;
       // the host coming back by the link is the host again.
       var name = r.t.seats[r.seat].name;
-      S = { code: r.open.code, start: r.open.addr, name: name, seat: r.seat, host: r.seat === 1 && name === r.t.open.host, secrets: {}, done: {} };
+      S = { code: r.open.code, start: r.open.addr, name: name, seat: r.seat, host: name === r.t.open.host, secrets: {}, done: {} };
       saveS();
       enterTable();
     });
@@ -635,9 +710,9 @@
 
   // ---- at the table ------------------------------------------------------------------------
   var T = null, TREE_JSON = null, treeHand = 0, timer = null, polling = false, running = {}, firstSeen = {}, flipped = {}, voteChoice = 0, eyeChoice = 0;
-  var lastOk = 0, failing = false, inked = {};
+  var lastOk = 0, failing = false, inked = {}, flipTimer = null, eyeFor = 0;
   function enterTable() {
-    T = null; treeHand = -1; flipped = {}; firstSeen = {}; voteChoice = 0;
+    T = null; treeHand = -1; flipped = {}; firstSeen = {}; voteChoice = 0; eyeChoice = 0; eyeFor = 0;
     closeAsk(false);
     address(S.code);
     readLaw();
@@ -654,6 +729,7 @@
       return Z.derive(list, S.code);
     }).then(function (t) {
       T = t;
+      syncSeat();
       lastOk = Date.now(); failing = false;
       var n = t.current ? t.current.n : 0;
       if (n !== treeHand || !TREE_JSON) {
@@ -670,6 +746,15 @@
     });
   }
   function soon() { schedule(150); }
+  // The seats are drawn at the deal, so the seat this phone took in the
+  // waiting room is not the one it plays in: once the deal names the seats,
+  // this phone finds its own by its name, before any move is made.
+  function syncSeat() {
+    if (!S || !T || !T.roster) return;
+    var mine = 0;
+    Object.keys(T.roster).forEach(function (k) { if (T.roster[k].kind === 'person' && T.roster[k].name === S.name) mine = Number(k); });
+    if (mine && mine !== S.seat) { S.seat = mine; saveS(); }
+  }
 
   function draw() {
     if (!S || !T) return;
@@ -728,15 +813,15 @@
     if (!hasKey && people < 3) { $('w-error').textContent = 'Without a key, the table needs three people or more.'; return; }
     Object.keys(seats).forEach(function (s) { used[seats[s].name] = true; });
     var spare = shuffle(Z.PERSONAS.filter(function (p) { return !used[p]; }));
+    // The seats are drawn afresh at every deal, people and computer players
+    // alike, so nobody keeps a place from game to game: the host is not always
+    // first, and a word's seat in the tree says nothing of who wrote it.
+    var sitters = [];
+    for (var s = 1; s <= 9; s++) if (seats[s]) sitters.push(seats[s]);
+    if (hasKey) spare.slice(0, 9 - sitters.length).forEach(function (p) { sitters.push({ name: p, kind: 'computer' }); });
+    var drawn = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     var roster = { _: o.word };
-    for (var s = 1; s <= 9; s++) {
-      var x = seats[s];
-      if (!x) {
-        if (!hasKey) continue;
-        x = { name: spare.shift(), kind: 'computer' };
-      }
-      roster[String(s)] = { _: x.name, 1: x.kind };
-    }
+    sitters.forEach(function (x, i) { roster[String(drawn[i])] = { _: x.name, 1: x.kind }; });
     $('deal-go').disabled = true;
     $('w-error').textContent = '';
     readTree().then(function (tree) {
@@ -907,8 +992,57 @@
     if (needsTurn(h)) return 'the flop';
     return { word: 'seats', eye: 'the flop', line: 'the turn', vote: 'the showdown', voice: 'the voice', done: 'the voice' }[h.stage] || '';
   }
+  // ---- the flip ------------------------------------------------------------------------------
+  // When every word is in, the cards are turned one at a time, in the order
+  // of their seals (which nobody can choose), each with a moment of its own;
+  // a match is struck the moment its second card turns. Every phone that has
+  // the words in time turns them together, by the beach's clock; one that
+  // comes late turns them by itself, from when it arrives. flipped[n] is
+  // {at} while hand n's cards are turning (at: this device's time of the
+  // first card), then true.
+  function flipDue(h) {
+    return h.steps.word.shown && (h.stage === 'eye' || (h.stage === 'done' && h.noRing && !h.steps.eye));
+  }
+  function flipLength(h) { return FLIP_LEAD + Z.flipOrder(h).length * FLIP_STEP + FLIP_REST; }
+  function flipOf(h) {
+    if (flipped[h.n]) return flipped[h.n];
+    var seen = Date.now(), shared = ms(h.steps.word.shownAt);
+    shared = shared ? shared - offset + FLIP_LEAD : 0;
+    var at = shared > seen - 500 && shared < seen + FLIP_LEAD + 1500 ? shared : seen + Math.min(FLIP_LEAD, 700);
+    return (flipped[h.n] = { at: at });
+  }
   function needsTurn(h) {
-    return h.steps.word.shown && !flipped[h.n] && (h.stage === 'eye' || (h.stage === 'done' && h.noRing && !h.steps.eye));
+    if (!flipDue(h) || flipped[h.n] === true) return false;
+    // someone who has already answered the table's eye has seen these cards: a page opened again does not turn them twice
+    var eye = h.steps.eye;
+    if (!flipped[h.n] && eye && S && (eye.seals[S.seat] || eye.skipSeal[S.seat])) { flipped[h.n] = true; return false; }
+    var f = flipOf(h);
+    if (Date.now() >= f.at + Z.flipOrder(h).length * FLIP_STEP + FLIP_REST) { flipped[h.n] = true; return false; }
+    return true;
+  }
+  // The cards face up so far: {seat: ms since it turned, from 1}.
+  function cardsUp(h) {
+    var f = flipOf(h), at = Date.now(), up = {};
+    Z.flipOrder(h).forEach(function (s, i) { if (at >= f.at + i * FLIP_STEP) up[s] = at - (f.at + i * FLIP_STEP) + 1; });
+    return up;
+  }
+  // A word already matched by another card face up.
+  function matchedSoFar(h, s, up) {
+    return !h.words[s] || Object.keys(up).some(function (o) { return Number(o) !== s && h.words[o] && Z.same(h.words[o], h.words[s]); });
+  }
+  // Draw again as each card turns, and once more when the last has had its moment.
+  function flipTick(h) {
+    clearTimeout(flipTimer);
+    if (!needsTurn(h)) return;
+    var f = flipOf(h), n = Z.flipOrder(h).length, at = Date.now();
+    var k = at < f.at ? 0 : Math.floor((at - f.at) / FLIP_STEP) + 1;
+    var next = k < n ? f.at + k * FLIP_STEP : f.at + n * FLIP_STEP + FLIP_REST;
+    flipTimer = setTimeout(function () { if (S && T && T.current && !$('table').hidden) drawTable(); }, Math.max(30, next - at + 15));
+  }
+  // May this phone still mark a word for the table's eye?
+  function mayMark(h) {
+    var eye = h.steps.eye;
+    return !!(h.stage === 'eye' && eye && eye.need.indexOf(S.seat) >= 0 && !eye.seals[S.seat] && !eye.skipSeal[S.seat]);
   }
   function wordsShown(h) { return h.steps.word.shown && !needsTurn(h); }
   function mySeats() {
@@ -937,8 +1071,11 @@
       trail.appendChild(i === words.length - 1 ? el('b', null, w) : document.createTextNode(w));
     });
     if (!t.over) trail.appendChild(document.createTextNode(' › …'));
+    if (eyeFor !== h.n) { eyeFor = h.n; eyeChoice = 0; }
     drawRing(t, h);
+    drawSays(t, h);
     drawMoves(t, h);
+    flipTick(h);
     $('t-close').hidden = !!t.over;
     $('t-status').textContent = failing ? 'The beach is out of reach just now. Trying again…' :
       'Live from the beach · checked ' + new Date(lastOk).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -967,7 +1104,13 @@
   function drawRing(t, h) {
     var ring = $('t-ring');
     Array.prototype.slice.call(ring.querySelectorAll('.seat')).forEach(function (n) { n.remove(); });
-    var st = Z.stepFor(h), shown = wordsShown(h), turning = flipped[h.n] === 'now';
+    var st = Z.stepFor(h), turning = needsTurn(h), shown = wordsShown(h);
+    var up = turning ? cardsUp(h) : {}, order = turning ? Z.flipOrder(h) : [];
+    var live = 0;         // the card turned last: the moment is its own
+    order.forEach(function (x) { if (up[x]) live = x; });
+    var marking = mayMark(h);
+    if (turning && eyeChoice && (!up[eyeChoice] || matchedSoFar(h, eyeChoice, up))) eyeChoice = 0;
+    ring.style.setProperty('--flip-step', FLIP_STEP + 'ms');
     for (var s = 1; s <= 9; s++) {
       var seat = el('div', 'seat');
       seat.style.left = SEAT_AT[s][0] + '%';
@@ -978,24 +1121,28 @@
       if (s === S.seat) seat.classList.add('me');
       var inHand = h.active.indexOf(s) >= 0;
       if (!inHand) seat.classList.add('out');
-      if (shown && inHand) {
+      if ((shown || up[s]) && inHand) {
         var w = h.words[s];
         var wd = el('span', 'w', w || '—');
         card.appendChild(wd);
-        if (h.out[s]) seat.classList.add('struck', 'out');
+        var struck = shown ? !!h.out[s] : matchedSoFar(h, s, up);
+        if (struck) seat.classList.add('struck', 'out');
         if (h.eyeOut[s]) seat.title = 'the table sent it out';
-        if (h.wordChips[s]) {
+        if (shown && h.wordChips[s]) {
           var earn = el('span', 'earn', s === h.pick && h.chosenChips ? '+2 \u00b7 chosen' : h.wordChips[s] === 2 ? '+2 \u00b7 new' : '+1');
           if (h.wordChips[s] === 2) earn.title = 'never played before, anywhere in the tree';
           card.appendChild(earn);
         }
-        if (turning) seat.classList.add('turning');
-      } else if (h.stage === 'word' || needsTurn(h)) {
+        if (up[s] && up[s] <= 700) { seat.classList.add('turning'); card.style.animationDelay = '-' + (up[s] - 1) + 'ms'; }
+        if (s === live) { seat.classList.add('live'); card.style.setProperty('--since', '-' + (up[s] - 1) + 'ms'); }
+        // the table's eye rides the flip: a tap on a word face up marks it, a second tap lets it go
+        if (marking && s !== S.seat && w && !struck && (turning || h.survivors.indexOf(s) >= 0)) markable(seat, card, s, w);
+      } else if (h.stage === 'word' || turning) {
         var wst = h.steps.word;
         if (wst.seals[s]) card.appendChild(el('span', 'sealed', 'sealed'));
         else if (wst.skipSeal[s]) card.appendChild(el('span', 'w soft', '—'));
       }
-      if (st && st.name !== 'word' && st.seals[s] && !needsTurn(h)) card.style.boxShadow = 'inset 0 -2px 0 var(--crimson)';
+      if (st && st.name !== 'word' && st.seals[s] && !turning) card.style.boxShadow = 'inset 0 -2px 0 var(--crimson)';
       if (h.winners.indexOf(s) >= 0 && (h.stage === 'voice' || h.stage === 'done')) seat.classList.add('win');
       if (t.roster) card.appendChild(el('span', 'chips', String(t.chips[s] != null ? t.chips[s] : '')));
       seat.appendChild(card);
@@ -1004,7 +1151,6 @@
       ring.appendChild(seat);
     }
     fitRing(ring);
-    if (turning) setTimeout(function () { if (flipped[h.n] === 'now') { flipped[h.n] = true; } }, 800);
     var z = $('t-zero');
     z.textContent = h.zero;
     z.style.fontSize = h.zero.length > 11 ? '1.25rem' : h.zero.length > 8 ? '1.55rem' : '';
@@ -1021,11 +1167,40 @@
     }
   }
 
+  // A card that can be marked for the table's eye, by a tap or from the keys.
+  function markable(seat, card, s, word) {
+    var on = eyeChoice === s;
+    seat.classList.add('markable');
+    if (on) seat.classList.add('marked');
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-pressed', String(on));
+    card.setAttribute('aria-label', word + (on ? ': marked as not belonging' : ': mark as not belonging'));
+    var toggle = function () { eyeChoice = eyeChoice === s ? 0 : s; drawTable(); };
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+  }
+  // A computer player's remark (zero-law.js, say): after the flip, what one
+  // said when the cards were turned; after the vote, what one said of it.
+  function drawSays(t, h) {
+    var box = $('t-says'), say = null, says = h.says || {};
+    if (says.vote && (h.stage === 'voice' || h.stage === 'done')) say = says.vote;
+    else if (says.flop && wordsShown(h) && (h.stage === 'eye' || h.stage === 'line')) say = says.flop;
+    var sig = say ? h.n + '|' + say.seat + '|' + say.text : '';
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.textContent = '';
+    box.hidden = !say;
+    if (!say) return;
+    box.appendChild(el('span', 'says-l', '“' + say.text + '”'));
+    box.appendChild(el('span', 'says-by', ' · ' + Z.nameOf(t, say.seat)));
+  }
+
   function drawMoves(t, h) {
     var box = $('t-moves');
     var keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id : '';
     var sig = movesSig(t, h);
-    if (box.dataset.sig === sig) { drawGoOn(t, h); return; }
+    if (box.dataset.sig === sig) { drawGoOn(t, h); tickClock(); return; }
     // Keep what someone is typing when the panel is redrawn.
     var typed = { word: ($('m-word') || {}).value, line: ($('m-line') || {}).value, stake: ($('m-stake') || {}).value };
     box.dataset.sig = sig;
@@ -1062,15 +1237,21 @@
           sealMine(h, 'word', w.word).catch(function (e) { err.textContent = e.message; b.disabled = false; });
         });
         box.appendChild(f);
+        box.appendChild(mineClock());
       } else {
-        box.appendChild(el('p', 'note', waitingLine(st)));
+        box.appendChild(waitNote(st));
       }
     } else if (needsTurn(h)) {
+      // the flip: the cards turn by themselves, one at a time
       box.appendChild(el('p', 'ask', h.noRing ? 'Every word is in.' : 'All the words are in.'));
-      var tb = el('button', null, 'Turn the cards');
-      tb.type = 'button';
-      tb.addEventListener('click', function () { flipped[h.n] = 'now'; drawTable(); });
-      box.appendChild(tb);
+      box.appendChild(el('p', 'note', 'The cards are turning, one at a time.'));
+      if (mayMark(h)) {
+        var fl = el('p', 'note');
+        fl.appendChild(document.createTextNode('If a word does not belong under '));
+        fl.appendChild(el('em', null, h.zero));
+        fl.appendChild(document.createTextNode(', tap it as it turns. You can change your mind before you seal.'));
+        box.appendChild(fl);
+      }
     } else if (h.stage === 'eye') {
       // The table's eye (spine:zero 4.23): mark one word that does not belong, never your own, or skip.
       var canMark = st.need.indexOf(mine) >= 0 && !st.seals[mine] && !st.skipSeal[mine] && !computersWaiting(st).length;
@@ -1112,8 +1293,9 @@
         erow.appendChild(mark); erow.appendChild(skip);
         box.appendChild(erow);
         box.appendChild(eerr);
+        box.appendChild(mineClock());
       } else {
-        box.appendChild(el('p', 'note', waitingLine(st)));
+        box.appendChild(waitNote(st));
       }
     } else if (h.stage === 'line') {
       box.appendChild(wordsLeft(h));
@@ -1131,7 +1313,7 @@
       if (h.ring.indexOf(mine) < 0) {
         box.appendChild(el('p', 'note', h.active.indexOf(mine) < 0 ? 'You have no chips left. You keep your vote.' :
           h.eyeOut[mine] ? 'The table sent your word out, so you sit out this hand. You still vote.' : 'Your word was matched, so you sit out this hand. You still vote.'));
-        if (st.need.length) box.appendChild(el('p', 'note', waitingLine(st)));
+        if (st.need.length) box.appendChild(waitNote(st));
       } else if (t.open.chips && !h.banked) {
         box.appendChild(el('p', 'note', 'Paying the word chips…'));
       } else if (computersWaiting(st).length) {
@@ -1167,8 +1349,9 @@
           sealMine(h, 'line', l.line, Number(rng.value)).catch(function (e) { lerr.textContent = e.message; lb.disabled = false; });
         });
         box.appendChild(lf);
+        box.appendChild(mineClock());
       } else {
-        box.appendChild(el('p', 'note', waitingLine(st)));
+        box.appendChild(waitNote(st));
       }
     } else if (h.stage === 'vote') {
       var canVote = st.need.indexOf(mine) >= 0 && !st.seals[mine] && !st.skipSeal[mine] && !computersWaiting(st).length;
@@ -1200,24 +1383,28 @@
         });
         box.appendChild(vb);
         box.appendChild(verr);
+        box.appendChild(mineClock());
       } else if (computersWaiting(st).length) {
         box.appendChild(el('p', 'note', 'The computer players are voting first…'));
       } else if (st.need.indexOf(mine) < 0) {
         box.appendChild(el('p', 'note', 'There is no sentence for you to vote for but your own.'));
-        box.appendChild(el('p', 'note', waitingLine(st)));
+        box.appendChild(waitNote(st));
       } else {
-        box.appendChild(el('p', 'note', waitingLine(st)));
+        box.appendChild(waitNote(st));
       }
     } else {
       drawVoice(box, t, h);
     }
     drawGoOn(t, h);
+    tickClock();
     if (keep && $(keep)) $(keep).focus();
   }
   function movesSig(t, h) {
     var st = Z.stepFor(h);
     return [h.n, h.stage, needsTurn(h), st ? Object.keys(st.seals).join(',') + '/' + Object.keys(st.shows).join(',') + '/' + Object.keys(st.skipSeal).join(',') : '',
-      h.pick, t.over, voteChoice, eyeChoice, S.ended ? 1 : 0, h.banked ? 1 : 0].join('|');
+      h.pick, t.over, voteChoice, eyeChoice, S.ended ? 1 : 0, h.banked ? 1 : 0,
+      // the host may choose for a winner who has left, or whose two minutes are up
+      h.stage === 'voice' && S.host && !Z.isComputer(t, h.picker) ? (t.gone[h.picker] ? 'gone' : pickLeft(h) <= 0 ? 'up' : '') : ''].join('|');
   }
   // The words still in, shown above the sentence box; and any the table sent out.
   function wordsLeft(h) {
@@ -1236,6 +1423,82 @@
     });
     p.appendChild(document.createTextNode(out.length === 1 ? ' \u00b7 the table sent it out' : ' \u00b7 the table sent them out'));
     return p;
+  }
+  // ---- the clock (spine:zero 4.28) -------------------------------------------------------------
+  // Each sealed move has two minutes, counted by the beach's clock from the
+  // entry that opened it, so every phone shows the same time. At nought the
+  // host is offered 'Go on without …', as before; the clock itself decides nothing.
+  function isPerson(s) { return !Z.isComputer(T, s); }
+  // Time left of the two minutes since a beach stamp; where the stamp is
+  // missing, since this phone first saw the wait.
+  function leftSince(key, since) {
+    if (!firstSeen[key]) firstSeen[key] = Date.now();
+    var gone = since ? now() - since : Date.now() - firstSeen[key];
+    return WAIT_BEFORE_GO_ON - Math.max(0, gone);
+  }
+  // What the table waits on from people: {st, phase: 'seal' or 'show', who, left}, or null when no person's move is open.
+  function waitOn(t, h) {
+    var st = Z.stepFor(h);
+    if (!st || computersWaiting(st).length) return null;
+    if (st.name === 'line' && t.open.chips && !h.banked) return null;
+    var a = Z.waitingSeal(st).filter(isPerson), b = Z.waitingShow(st).filter(isPerson);
+    var phase = a.length ? 'seal' : b.length ? 'show' : '';
+    if (!phase) return null;
+    var since = ms(st.sealedAt);
+    if (phase === 'seal') {
+      // a move opens for people once the cards have turned, the word chips are paid and the computer players have sealed
+      var base = ms(st.opened);
+      since = !base ? 0 : Math.max(base + (st.name === 'eye' ? flipLength(h) : 0), ms(st.computersAt), st.name === 'line' ? ms(h.bankedAt) : 0);
+    }
+    return { st: st, phase: phase, who: phase === 'seal' ? a : b, left: leftSince(h.n + st.name + phase, since) };
+  }
+  // The winner's two minutes to choose the next word.
+  function pickLeft(h) { return leftSince('pickwait:' + h.n, h.steps.vote ? ms(h.steps.vote.shownAt) : 0); }
+  function clockWords(left) {
+    if (left <= 0) return 'time is up';
+    var sec = Math.ceil(left / 1000);
+    return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+  }
+  // A clock is a small span the page fills each second; the panel round it is not drawn again.
+  function clockSpan(kind, end) {
+    var c = el('span', 'clock');
+    c.dataset.clock = kind;
+    c.dataset.end = end || '';
+    return c;
+  }
+  function mineClock(kind) {
+    var p = el('p', 'note');
+    p.appendChild(clockSpan(kind || 'mine'));
+    return p;
+  }
+  // 'Sealed. Waiting for Bia · 1:20'
+  function waitNote(st) {
+    var open = Z.waitingSeal(st).length > 0, line = waitingLine(st);
+    var p = el('p', 'note', open ? line.slice(0, -1) : line);
+    p.appendChild(clockSpan('wait', open ? '.' : ''));
+    return p;
+  }
+  function tickClock() {
+    if (!S || !T || !T.current) return;
+    var h = T.current, w = waitOn(T, h);
+    Array.prototype.forEach.call($('t-moves').querySelectorAll('.clock'), function (n) {
+      var kind = n.dataset.clock, pick = kind === 'pick' || kind === 'pickmine';
+      if (!pick && !w) { n.textContent = n.dataset.end; return; }
+      var left = pick ? pickLeft(h) : w.left;
+      if (kind === 'mine' || kind === 'pickmine') {
+        n.textContent = left > 0 ? 'You have ' + clockWords(left) + '.' : S.host ? 'Time is up.' : kind === 'mine' ? 'Time is up. The host can go on without you.' : 'Time is up. The host can choose for you.';
+      } else if (!pick && w.phase === 'show' && left > WAIT_BEFORE_GO_ON - 10000) {
+        n.textContent = n.dataset.end;          // a reveal takes a moment: no clock until it has dragged
+      } else {
+        n.textContent = ' · ' + clockWords(left);
+      }
+    });
+  }
+  // Once a second: the clocks, and whatever the passing of time alone changes on the panel.
+  function everySecond() {
+    if (!S || !T || !T.current || $('table').hidden) return;
+    if ($('t-moves').dataset.sig !== movesSig(T, T.current)) drawTable();
+    else { drawGoOn(T, T.current); tickClock(); }
   }
   function waitingLine(st) {
     var a = Z.waitingSeal(st), b = Z.waitingShow(st);
@@ -1305,11 +1568,11 @@
           row.appendChild(b);
         });
         box.appendChild(row);
+        box.appendChild(mineClock('pickmine'));
       } else {
         box.appendChild(el('p', 'note', t.gone[picker] ? Z.nameOf(t, picker) + ' has left the table, so the host chooses the next word.' : Z.nameOf(t, picker) + ' is choosing the next zero…'));
-        var pk = 'pickwait:' + h.n;
-        if (!firstSeen[pk]) firstSeen[pk] = Date.now();
-        if (S.host && !Z.isComputer(t, picker) && (t.gone[picker] || Date.now() - firstSeen[pk] >= WAIT_BEFORE_GO_ON)) {
+        if (!t.gone[picker] && !Z.isComputer(t, picker)) box.lastChild.appendChild(clockSpan('pick'));
+        if (S.host && !Z.isComputer(t, picker) && (t.gone[picker] || pickLeft(h) <= 0)) {
           var row2 = el('div', 'picks');
           row2.appendChild(el('p', 'note', 'Choose for ' + Z.nameOf(t, picker) + ':'));
           h.ring.forEach(function (s) {
@@ -1330,23 +1593,20 @@
       box.appendChild(el('p', 'note', 'Dealing…'));
     }
   }
-  // "Go on without them": for the host, after two minutes' wait on people.
+  // "Go on without them": for the host, once the two minutes are up, by the
+  // same clock everyone sees. Left as it stands while nothing about it changes.
   function drawGoOn(t, h) {
     var old = $('m-goon');
+    var w = S.host ? waitOn(t, h) : null;
+    var who = w ? w.who.filter(function (s) { return s !== S.seat; }) : [];
+    var id = w && who.length && w.left <= 0 ? h.n + w.st.name + w.phase + ':' + who.join(',') : '';
+    if (old && old.dataset.k === id) return;
     if (old) old.remove();
-    if (!S.host) return;
-    var st = Z.stepFor(h);
-    if (!st) return;
-    var sealWait = Z.waitingSeal(st).filter(function (s) { return !Z.isComputer(t, s) && s !== S.seat; });
-    var showWait = Z.waitingShow(st).filter(function (s) { return !Z.isComputer(t, s) && s !== S.seat; });
-    var phase = sealWait.length ? 'seal' : showWait.length ? 'show' : '';
-    if (!phase) return;
-    var key = h.n + st.name + phase;
-    if (!firstSeen[key]) firstSeen[key] = Date.now();
-    if (Date.now() - firstSeen[key] < WAIT_BEFORE_GO_ON) return;
-    var who = phase === 'seal' ? sealWait : showWait;
+    if (!id) return;
+    var st = w.st, phase = w.phase;
     var b = el('button', 'quiet', 'Go on without ' + names(who));
     b.id = 'm-goon';
+    b.dataset.k = id;
     b.type = 'button';
     b.addEventListener('click', function () {
       b.disabled = true;
@@ -1431,6 +1691,7 @@
     var st = Z.stepFor(h);
     if (st && st.sealed && !st.shown) once('show:' + h.n + st.name, function () { return showMine(h, st); });
     if (!S.host) return;
+    chatter(t, h);
     var key = sget(KEY);
     if (owesWords(t, h)) { once('bank:' + h.n, function () { return payWords(h); }); return; }
     if (st && !st.closed) {
@@ -1479,8 +1740,9 @@
     if (h.stage === 'done' && !t.over && treeOk) {
       var k = 'deal:' + (h.n + 1);
       if (!firstSeen[k]) firstSeen[k] = Date.now();
-      if (Date.now() - firstSeen[k] >= PAUSE_BEFORE_DEAL) once(k, function () { return dealNext(t, h); });
-      else schedule(Math.min(POLL_MS, PAUSE_BEFORE_DEAL - (Date.now() - firstSeen[k]) + 50));
+      var pause = PAUSE_BEFORE_DEAL + (h.noRing && !h.steps.eye ? flipLength(h) : 0);     // the cards are still turning
+      if (Date.now() - firstSeen[k] >= pause) once(k, function () { return dealNext(t, h); });
+      else schedule(Math.min(POLL_MS, pause - (Date.now() - firstSeen[k]) + 50));
     }
     if (t.over && treeOk) once('closed', function () {
       return post('close', { who: S.name, at: Z.at(h.place), code: S.code, text: S.code + ' · game over: ' + finalLine(t) });
@@ -2001,6 +2263,7 @@
   $('f-ask-no').addEventListener('click', function () { footAsk(''); });
   $('note-form').addEventListener('submit', leaveNote);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S) soon(); });
+  setInterval(everySecond, 1000);
 
   if (window.Door) window.Door.onNamed(drawWho);
   drawFoot();
