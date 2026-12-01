@@ -267,32 +267,6 @@ object Talks {
         return named.ifEmpty { parsed }
     }
 
-    /**
-     * The block Matthew's words name when they are something told, not
-     * asked (no question, no ask to write, no greeting): for the app to offer
-     * "Keep this in …?" under her reply when she only talked. Names match
-     * whatever their capitals; the shell, the log and the hello world are
-     * never offered. Null when none, or more than one, is named.
-     */
-    fun keepIn(question: String, pages: Pages): String? {
-        val said = question.trim()
-        if (said.isEmpty() || said.endsWith("?")) return null
-        val lower = said.lowercase()
-        val first = Regex("""[\p{L}']+""").find(lower)?.value ?: return null
-        if (first in NOT_TOLD) return null
-        return pages.shore().mine.map { it.name }
-            .filter { it != Asks.LOG && it != HelloWorld.SHELL && it != HelloWorld.BLOCK && !Keeping.own(it, pages) && !it.startsWith("bench-") }
-            .filter { Regex("""(?<![\p{L}\p{N}])${Regex.escape(it.lowercase())}(?![\p{L}\p{N}])""").containsMatchIn(lower) }
-            .singleOrNull()
-    }
-
-    /** First words that make what Matthew says an ask (a question, an ask to write or read) or chat, not something told to keep. */
-    private val NOT_TOLD = setOf(
-        "what", "what's", "how", "why", "when", "where", "who", "which", "can", "could", "would", "will", "do", "does", "did", "is", "are",
-        "should", "may", "tell", "show", "read", "add", "note", "change", "make", "post", "put", "write", "remove", "delete", "rename",
-        "thanks", "thank", "hello", "hi", "hey", "good", "bye", "goodbye", "morning", "night",
-    )
-
     /** The secret Matthew gives in [question] in so many words ("my secret is …", "secret: …"), if he does. */
     fun secretIn(question: String): String? =
         Regex("""\bsecret(?:\s+is|\s*:)\s+(.+?)\s*[.!]?\s*$""", setOf(RegexOption.IGNORE_CASE, RegexOption.MULTILINE)).find(question.trim())

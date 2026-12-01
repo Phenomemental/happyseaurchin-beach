@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.phenomemental.pocketbeach.bsp.Pointing
+import com.phenomemental.pocketbeach.bsp.Walking
 import com.phenomemental.pocketbeach.bsp.JsObj
 import com.phenomemental.pocketbeach.bsp.Reach
 import kotlinx.coroutines.Dispatchers
@@ -193,12 +195,22 @@ fun WalkerScreen(model: Model, nav: Nav, screen: Screen.Walker) {
                     }
                 }
             }
-            // Sundial 0.13.5: talk about this walk with her: what he sees, and the block's shape worked out by the app.
+            // Sundial 0.13.5: talk about this walk with her. Sundial 0.13.10: a walk of his own pocket points at the block, or the
+            // place walked to, as the pointer does; a walk of the beach, from outside his pocket, is handed her as a file.
             TextLink("Talk about this", {
-                val block = if (beach) read?.block else app.pages.whole(name.trim())
-                if (block == null) note = "It couldn't be read to talk about." else {
-                    app.asking.attach(com.phenomemental.pocketbeach.bsp.Chats.lookingAt(name.trim(), text, block, walked = true))
-                    nav.toPlace(Screen.Ask)
+                val at = spindle.trim().replace(",", "")
+                if (!beach) {
+                    if (!app.pages.exists(name.trim()) || (at.isNotEmpty() && Walking.place(app.pages, name.trim(), at) == null)) note = "It couldn't be read to talk about."
+                    else {
+                        app.asking.point(Pointing.Pointer(name.trim(), at))
+                        nav.toPlace(Screen.Ask)
+                    }
+                } else {
+                    val block = read?.block
+                    if (block == null) note = "It couldn't be read to talk about." else {
+                        app.asking.attach(com.phenomemental.pocketbeach.bsp.Chats.lookingAt(name.trim(), text, block, walked = true))
+                        nav.toPlace(Screen.Ask)
+                    }
                 }
             }, tag = "walker-talk-about")
             // Sundial 0.13.5: his blocks brought across in one go.

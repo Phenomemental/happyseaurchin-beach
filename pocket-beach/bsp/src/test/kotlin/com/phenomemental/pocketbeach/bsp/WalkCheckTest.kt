@@ -43,7 +43,7 @@ class WalkCheckTest {
         val tool = parseJson(WalkTool.forBlocks(listOf("membership", "passport:Phenomemental"))) as JsObj
         assertEquals("bsp", (tool["name"] as JsStr).value)
         assertEquals(
-            "Sundial holds his blocks on his phone, and his words named membership and passport:Phenomemental. Read one, as the beach's bsp() reads a block: no address for its opening line and each part's, or an address for the line there. " +
+            "Sundial holds his blocks on his phone, and he is pointing at membership and passport:Phenomemental. Read one, as the beach's bsp() reads a block: no address for its opening line and each part's, or an address for the line there. " +
                 "Each line of a block's top is only the start of that part: a part with lines beneath it holds the detail, and walking to its address gives it whole.",
             (tool["description"] as JsStr).value,
         )
@@ -53,7 +53,7 @@ class WalkCheckTest {
         assertEquals("integer", ((props["pscale_attention"] as JsObj)["type"] as JsStr).value)
         // The check's own: its block named, as 0.13 names his.
         val check = parseJson(WalkCheck.TOOL) as JsObj
-        assertTrue((check["description"] as JsStr).value.contains("his words named walk-check. Read it,"))
+        assertTrue((check["description"] as JsStr).value.contains("he is pointing at walk-check. Read it,"))
         // A name with a quote in it stays whole JSON.
         assertEquals("say \"hi\"", ((((parseJson(WalkTool.forBlocks(listOf("say \"hi\""))) as JsObj)["parameters"] as JsObj)["properties"] as JsObj)["block"] as JsObj).let { ((it["enum"] as JsArr).items[0] as JsStr).value })
     }

@@ -252,6 +252,9 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
     val voice = rememberVoice { words -> asking.question = if (asking.question.isBlank()) words else asking.question.trimEnd() + " " + words }
     var attaching by remember { mutableStateOf(false) }
     if (attaching) AttachSheet(model) { attaching = false }
+    // Sundial 0.13.10: the pointer, beside the paperclip: a block of his, or a place in it, pointed at until he lifts it.
+    var pointing by remember { mutableStateOf(false) }
+    if (pointing) PointSheet(model) { pointing = false }
     // Sundial 0.13.9: the actions his test kernel offers, each by its own words; a tap runs its recipe.
     var choosing by remember { mutableStateOf(false) }
     val actions = remember(model.version, asking.history.size) { if (welcome) emptyList() else asking.actions() }
@@ -262,6 +265,8 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
         if (!welcome) asking.fullness?.let { f -> Fullness(asking, f) }
         // Sundial 0.12: the files he has added to his next message, each a chip he can take off.
         if (!welcome) FileChips(asking.attached.toList(), remove = { asking.attached.remove(it) })
+        // Sundial 0.13.10: what he points at, each a chip he can lift.
+        if (!welcome) PointerChips(asking.pointers.toList(), lift = { asking.lift(it) })
         if (voice.heard.isNotEmpty()) Text(voice.heard, style = Type.aside, color = ink.soft, modifier = Modifier.testTag("speech-heard"))
         voice.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("speech-note")) }
         Row(
@@ -279,6 +284,7 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                 )
             }
             if (actions.isNotEmpty()) RoundMark("Actions", { choosing = true }, tag = "actions", enabled = asking.stage !is Asking.Stage.Thinking) { c -> drawDots(c) }
+            if (!welcome) RoundMark("Point at a block", { pointing = true }, tag = "point") { c -> drawPointer(c) }
             if (!welcome) RoundMark("Add a file", { attaching = true }, tag = "paperclip") { c -> drawClip(c) }
             RoundMark(if (voice.listening) "Listening…" else "Speak", { voice.tap() }, tag = "speak", lit = voice.listening) { c -> drawMic(c) }
             if (asking.stage is Asking.Stage.Thinking) RoundMark("Stop", { asking.stop() }, tag = "stop", strong = true) { c -> drawStop(c) }
@@ -395,7 +401,7 @@ private fun Turn(model: Model, e: Asking.Exchange, latest: Boolean, details: Boo
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("turn")) {
         // Sundial 0.13.3: the blocks his words named, read by the app before she answered, are chips beside his own files.
         // Sundial 0.13.5: a block given her earlier in this conversation says so on its chip, and wasn't given again.
-        FileChips(e.files + e.read, alignEnd = true)
+        FileChips(e.files + e.handed, alignEnd = true)
         His(e.question)
         // Sundial 0.13.9: an action he tapped is answered by the app's own card, never by her.
         e.app?.let { c ->
@@ -486,7 +492,6 @@ private fun Turn(model: Model, e: Asking.Exchange, latest: Boolean, details: Boo
         }
         e.over?.let { over -> Ended(model, over, details) }
         // Offered under her reply while it's the last thing said: keeping his words in the block they name.
-        if (latest && !thinking) e.keepIn?.let { block -> TextLink("Keep this in $block?", { asking.keep(e) }, tag = "keep-in") }
         // How it ended: in Details always; else only what came of a proposal, or that she couldn't answer.
         if (e.note.isNotEmpty() && (details || e.unfinished == null) && (details || e.outcome != null || e.over?.shown == null)) Text(e.note, style = Type.small, color = ink.soft, modifier = Modifier.testTag("over"))
         // Every answer's time and chip, in Details; a GPU that failed, always.
@@ -795,7 +800,12 @@ private fun AppCardView(asking: Asking, e: Asking.Exchange, c: Asking.AppCard) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text("Sundial", style = Type.small, color = ink.soft)
-        for (line in c.lines) Text(line, style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-line"))
+        // Sundial 0.13.10: her words, where a step gave her a small job, shown as hers, never as the app's.
+        for (line in c.lines) if (line.hers) Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag("app-hers")) {
+            Text("Gemma, asked by the recipe", style = Type.small, color = ink.soft)
+            Text(line.words, style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-her-words"))
+        } else Text(line.words, style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-line"))
+        if (c.herNow) Text("She's answering…", style = Type.small, color = ink.soft, modifier = Modifier.testTag("app-her-now"))
         c.setOut?.let { l ->
             Text("Add “${l.words}” beneath ${l.address} of ${l.block}?", style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-set-out"))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

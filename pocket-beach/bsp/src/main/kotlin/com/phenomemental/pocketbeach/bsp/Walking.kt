@@ -1,45 +1,23 @@
 package com.phenomemental.pocketbeach.bsp
 
 /**
- * Sundial 0.13, the walk offered when his words name a block
- * (spine:pocket-beach 1.1111787199994 and 1.1111787199995): which of his
- * blocks his words name; the walk she asks for, checked against the block
- * before it is walked; and what she is handed back, readable text in the
- * block's own structure, never JSON.
+ * Sundial 0.13, the walk (spine:pocket-beach 1.1111787199994 and
+ * 1.1111787199995): the walk she asks for, checked against the block before
+ * it is walked, and what she is handed back, readable text in the block's own
+ * structure, never JSON. Sundial 0.13.10, pointing (1.1111787199998922): the
+ * walker is offered for the blocks he points at, and only those; no block is
+ * offered because his words matched its name.
  */
 object Walking {
     /**
-     * The blocks of his ([names], his pocket's) that [words] name: a block's
-     * whole name as a word ("garden", "spine:demo"), and for a block of his
-     * own role ("passport:Phenomemental") its plain forms, "my passport", "the
-     * passport", "passport block". A name is matched whole and in any
-     * capitals; a hyphen may be spoken as a space ("pocket companion").
+     * The block her call names, among [offered] (the blocks he points at):
+     * the name as it is, in any capitals, or with his handle after it ("passport"
+     * for "passport:Phenomemental"); null when it isn't one of them.
      */
-    fun named(words: String, names: Collection<String>, handle: String?): List<String> {
-        val said = " " + words.lowercase().replace('’', '\'').replace(Regex("""[^\p{L}\p{N}:'\-.]+"""), " ").trim() + " "
-        fun has(phrase: String): Boolean {
-            val p = phrase.lowercase().trim()
-            if (p.isEmpty()) return false
-            return Regex("""(?<![\p{L}\p{N}:\-])${Regex.escape(p)}(?![\p{L}\p{N}:\-])""").containsMatchIn(said) ||
-                (p.contains('-') && Regex("""(?<![\p{L}\p{N}])${Regex.escape(p.replace('-', ' '))}(?![\p{L}\p{N}])""").containsMatchIn(said))
-        }
-        return names.filter { name ->
-            val role = handle?.let { h -> name.removeSuffix(":$h").takeIf { it != name } }
-            // Sundial 0.13.3: Sundial's own day block, "now", is a word he says all the time; it is named only as "now block".
-            if (name in AS_BLOCK_ONLY) return@filter has("$name block")
-            has(name) || (role != null && (has("my $role") || has("the $role") || has("$role block") || has("my ${role}s")))
-        }.distinct()
-    }
-
-    /** Blocks named only with the word "block" after them: Sundial's own day block, whose name is a word he uses all the time. */
-    val AS_BLOCK_ONLY: Set<String> = setOf(Days.NOW)
-
-    /** The block her call names, among [named] (the blocks his words named): her own words for it matched as his are; null when it isn't one of them. */
-    fun resolve(asked: String?, named: List<String>, handle: String?): String? {
-        val a = asked?.trim()?.removePrefix("pocket/")?.takeIf { it.isNotEmpty() } ?: return named.singleOrNull()
-        named.firstOrNull { it.equals(a, ignoreCase = true) }?.let { return it }
-        return named.firstOrNull { n -> handle != null && n.equals("$a:$handle", ignoreCase = true) } ?: named(a, named, handle).singleOrNull()
-            ?: named(" my $a ", named, handle).singleOrNull()
+    fun resolve(asked: String?, offered: List<String>, handle: String?): String? {
+        val a = asked?.trim()?.removePrefix("pocket/")?.takeIf { it.isNotEmpty() } ?: return offered.singleOrNull()
+        offered.firstOrNull { it.equals(a, ignoreCase = true) }?.let { return it }
+        return offered.firstOrNull { n -> handle != null && n.equals("$a:$handle", ignoreCase = true) }
     }
 
     /** What the walk she asked for came to: the block, the address, and what she is handed. */
@@ -57,14 +35,14 @@ object Walking {
 
     /**
      * Walk [arguments] (her call's, as the engine handed them) in [pages], his
-     * pocket, among the blocks his words [named]. The guard first: the block
-     * must be one he named, and the spindle a place that stands in it;
-     * otherwise nothing is walked and she is told plainly there is no such
+     * pocket, among the blocks he points at ([offered]). The guard first: the
+     * block must be one he points at, and the spindle a place that stands in
+     * it; otherwise nothing is walked and she is told plainly there is no such
      * place, to answer without it.
      */
-    fun walk(pages: Pages, arguments: Map<String, Any?>, named: List<String>, handle: String?): Walked {
+    fun walk(pages: Pages, arguments: Map<String, Any?>, offered: List<String>, handle: String?): Walked {
         val asked = arguments["block"]?.toString()
-        val block = resolve(asked, named, handle) ?: return Walked(asked, null, "There is no block called ${asked ?: "that"} among those he named (${named.joinToString()}). Answer him without it.", false)
+        val block = resolve(asked, offered, handle) ?: return Walked(asked, null, "There is no block called ${asked ?: "that"} among those he points at (${offered.joinToString()}). Answer him without it.", false)
         val spindle = when (val s = arguments["spindle"]) {
             null -> null
             is Number -> s.toString()
@@ -107,7 +85,24 @@ object Walking {
         append("(His block $block, walked to ${view.address}: the path from its opening line down to it")
         val deeper = attention != null && attention < floor - view.address.count { it.isDigit() }
         append(if (deeper) ", then the lines beneath it.)" else ".)")
-        append("\n" + (opening ?: "(no opening line)"))
+        append("\n" + path(view, opening, deeper))
+    }
+
+    /**
+     * Sundial 0.13.10: the place [address] in his block [block], as the app
+     * walks it for a pointer: the path from the opening line down to it, then
+     * the lines beneath it, each with how many stand beneath it. Null when the
+     * block or the place doesn't stand.
+     */
+    fun place(pages: Pages, block: String, address: String): String? {
+        val bad = address.count { it == '.' } > 1 || !address.all { it.isDigit() || it == '.' }
+        val view = if (bad) null else pages.position(Region.POCKET, block, address)
+        if (view == null || view.address.isEmpty()) return null
+        return path(view, pages.position(Region.POCKET, block)?.text, deeper = true)
+    }
+
+    private fun path(view: PositionView, opening: String?, deeper: Boolean): String = buildString {
+        append(opening ?: "(no opening line)")
         var depth = 1
         for (l in view.trail) {
             append("\n" + "  ".repeat(depth) + l.address + "  " + (l.text ?: "(nothing written here)"))

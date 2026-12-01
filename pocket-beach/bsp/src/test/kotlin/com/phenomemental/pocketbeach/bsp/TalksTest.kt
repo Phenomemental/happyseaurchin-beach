@@ -44,18 +44,6 @@ class TalksTest {
     }
 
     @Test
-    fun whatHeTellsThatNamesABlockIsOfferedForKeeping() {
-        val (_, pages) = Bench.fixture(shelf, 1_793_178_000_000L)
-        assertEquals("Million", Talks.keepIn("I'm going to make a million pound by creating tech that changes the world, before the end of 2027.", pages), "whatever the capitals")
-        assertEquals("garden", Talks.keepIn("The garden gate needs a new latch.", pages))
-        assertNull(Talks.keepIn("What's in my garden block?", pages), "a question")
-        assertNull(Talks.keepIn("Add to garden: compost.", pages), "an ask to write, hers to plan")
-        assertNull(Talks.keepIn("Good morning! The garden looks lovely.", pages), "a greeting")
-        assertNull(Talks.keepIn("I'm going sailing.", pages), "no block named")
-        assertNull(Talks.keepIn("My notes on the garden are a mess.", pages), "two blocks named: not the app's to choose")
-    }
-
-    @Test
     fun theSecretIsWhatHeSaysItIs() {
         assertEquals("purple walrus", Talks.secretIn("Do the hello world. My secret is purple walrus."))
         assertEquals("otters hold hands", Talks.secretIn("Do the hello world again. My secret is otters hold hands."))

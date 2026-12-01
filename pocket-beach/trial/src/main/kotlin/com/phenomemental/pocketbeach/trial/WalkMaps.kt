@@ -16,6 +16,7 @@ import com.google.ai.edge.litertlm.ThinkingConfig
 import com.google.ai.edge.litertlm.tool
 import com.phenomemental.pocketbeach.bsp.Bench
 import com.phenomemental.pocketbeach.bsp.Chats
+import com.phenomemental.pocketbeach.bsp.Pointing
 import com.phenomemental.pocketbeach.bsp.DirShelfSource
 import com.phenomemental.pocketbeach.bsp.HerWindow
 import com.phenomemental.pocketbeach.bsp.JsObj
@@ -131,7 +132,7 @@ private fun twoLevels(pages: Pages, name: String): String = buildString {
 
 /** His turn with a map of [name] beside his words, as the app hands a block it read: [map] "a" as now, else two levels. */
 private fun withMap(said: String, pages: Pages, name: String, map: String): String =
-    if (map == "a") Chats.withFiles(said, listOf(Chats.readByApp(pages, Region.POCKET, name)!!))
+    if (map == "a") Chats.withFiles(said, listOf(Pointing.walk(pages, Pointing.Pointer(name))!!))
     else said.trim() + "\n\n(His block $name, which his words named, read by the app: its opening line, each part's opening line, and beneath each part the first words of its own parts, with their addresses:)\n" + twoLevels(pages, name)
 
 /** Her logged replies, in order, from his phone's log. */
@@ -192,7 +193,7 @@ fun main(args: Array<String>) {
             )
             val window = HerWindow.released(times[0])
             fun turn(i: Int, read: Boolean): String {
-                val files = if (i == 0) listOf(file) else if (read) listOf(Chats.readByApp(pages, Region.POCKET, "strata")!!) else emptyList()
+                val files = if (i == 0) listOf(file) else if (read) listOf(Pointing.walk(pages, Pointing.Pointer("strata"))!!) else emptyList()
                 return HerWindow.releasedTurn(Chats.withFiles(his[i], files), times[i], if (i == 0) null else times[i - 1].toInstant().toEpochMilli())
             }
             val tool = WalkTool.forBlocks(listOf("strata"))

@@ -11,22 +11,23 @@ object WalkTool {
     const val NAME = "bsp"
 
     /**
-     * The walker for a turn whose words named [blocks]: its description names
-     * them, and they are the only blocks it takes. On the laptop on 23
+     * The walker for a turn while he points at [blocks]: its description names
+     * them, and they are the only blocks it takes (Sundial 0.13.10: the blocks
+     * he points at, never blocks his words named). On the laptop on 23
      * November (trial/…/WalkProbe.kt), described for any of his blocks she
      * called it only when his words carried an address (6 of 12) and
      * otherwise told him she had no access; named, she called it every time,
      * each block and address as he gave it (12 of 12).
      */
     fun forBlocks(blocks: List<String>): String {
-        require(blocks.isNotEmpty()) { "the walker is offered only for blocks his words named" }
+        require(blocks.isNotEmpty()) { "the walker is offered only for blocks he points at" }
         fun q(s: String) = stringify(str(s))!!
-        val about = "Sundial holds his blocks on his phone, and his words named ${blocks.joinToString(" and ")}. Read ${if (blocks.size == 1) "it" else "one"}, " +
+        val about = "Sundial holds his blocks on his phone, and he is pointing at ${blocks.joinToString(" and ")}. Read ${if (blocks.size == 1) "it" else "one"}, " +
             "as the beach's bsp() reads a block: no address for its opening line and each part's, or an address for the line there. " +
             // Sundial 0.13.6, from the walk trial (findings 12): told what the top lines are, she walked down to the part she needed.
             "Each line of a block's top is only the start of that part: a part with lines beneath it holds the detail, and walking to its address gives it whole."
         return """{"name":"$NAME","description":${q(about)},"parameters":{"type":"object","properties":{""" +
-            """"block":{"type":"string","enum":[${blocks.joinToString(",") { q(it) }}],"description":"The block his words named"},""" +
+            """"block":{"type":"string","enum":[${blocks.joinToString(",") { q(it) }}],"description":"The block he points at"},""" +
             """"spindle":{"type":"string","description":"An address, such as 1 or 2.3; omit for the block's opening"},""" +
             """"pscale_attention":{"type":"integer","description":"How deep: omit for a walk; 0 with no spindle for every place's opening line"}},"required":["block"]}}"""
     }

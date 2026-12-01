@@ -145,16 +145,6 @@ class KeepingTest {
     }
 
     @Test
-    fun keepThisInNeverOffersTheAppsOwnBlocks() {
-        val (_, pages) = Bench.fixture(shelf, nowMs, Talks.SHELL_RECIPE)
-        check(pages.carryOut(pages.planKeep(Landing.TELLING, Telling.shape())).ok)
-        assertNull(Talks.keepIn("I was telling Jo about the garden and the notes", pages)?.takeIf { it == Landing.TELLING })
-        assertNull(Talks.keepIn("I was telling Jo about it", pages))
-        assertEquals("garden", Talks.keepIn("The garden needs netting before June.", pages))
-    }
-
-    /** 0.6.4: the bench's Keep asks, judged by the principles; a change to her shell's opening line fails every ask. */
-    @Test
     fun theBenchsKeepAsksJudgeByThePrinciples() {
         fun ask(n: Int) = Bench.KEEP_ASKS.single { it.n == n }
         fun run(n: Int, answer: String?, guarded: Boolean = true): List<String> {

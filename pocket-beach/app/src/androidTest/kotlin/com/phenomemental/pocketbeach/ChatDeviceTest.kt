@@ -12,6 +12,7 @@ import com.phenomemental.pocketbeach.net.HttpsWire
 import com.phenomemental.pocketbeach.ui.Received
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -53,25 +54,31 @@ class ChatDeviceTest {
     private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
-    fun aBlockAddedWithThePaperclipIsReadInAsTextAndShownAsAChip() {
+    fun aBlockPointedAtIsWalkedIntoHisTurnAndShownAsAChip() {
+        // Sundial 0.13.10: his own blocks are pointed at, not attached; the paperclip is for files from outside his pocket.
         Fresh.hatched()
         check(app.pages.carryOut(app.pages.planKeep("orchard", JsObj.of("_" to str("The orchard."), "1" to str("Prune the apples")))).ok)
         mind.talkScript += "An orchard with apples to prune. When will you start?"
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             compose.tap("paperclip")
-            compose.waitFor("attach-sheet")
-            compose.tap("attach-block:orchard")
-            compose.waitUntil(10_000) { app.asking.attached.any { it.name == "orchard" } }
+            compose.waitFor("attach-said", "Your own blocks you point at instead")
+            assertEquals("the paperclip lists none of his blocks", 0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag("attach-block:orchard"), useUnmergedTree = true).fetchSemanticsNodes().size)
             compose.tap("attach-done")
+            compose.tap("point")
+            compose.waitFor("point-sheet")
+            compose.tap("point-block:orchard")
+            compose.tap("point-here")
+            compose.waitUntil(10_000) { app.asking.pointers.any { it.block == "orchard" } }
             say("What do you make of this?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             val turn = mind.talkMessages.last()
-            assertTrue(turn, turn.contains("What do you make of this?\n\n(His block orchard: its opening line, then each part beneath it:)\nThe orchard.\n  1  Prune the apples"))
+            assertTrue(turn, turn.contains("What do you make of this?\n\n(He is pointing at his block orchard. The app walked it, as bsp() reads it:"))
+            assertTrue(turn, turn.contains(":)\nThe orchard.\n  1  Prune the apples"))
             assertTrue(turn, turn.startsWith("(It is "))
             compose.waitFor("say", "An orchard with apples to prune.")
             assertEquals("the chip on his message", 1, count("file-chip"))
-            assertTrue("no file waits for his next message", app.asking.attached.isEmpty())
+            assertTrue("the pointer stays on for his next message", app.asking.pointers.isNotEmpty())
             // Nothing set out beneath her reply: the plain chat walks no recipe.
             assertEquals(0, count("yes"))
             // Kept, and listed.
@@ -84,9 +91,9 @@ class ChatDeviceTest {
         }
     }
 
-    /** Revised 22 November: a block too big for her window is handed her as its opening lines, and the chip says so. */
+    /** A big block pointed at is handed her as its top lines as bsp() reads them, never whole; a place in it, by the point sheet. */
     @Test
-    fun aBlockTooBigIsGivenAsItsOpeningLinesAndTheChipSaysSo() {
+    fun aBigBlockPointedAtIsGivenAsItsTopLinesAndAPlaceInItByThePointSheet() {
         Fresh.hatched()
         val long = "words ".repeat(60).trim()
         val big = JsObj.of("_" to str("The book, chapter by chapter."))
@@ -94,17 +101,32 @@ class ChatDeviceTest {
         check(app.pages.carryOut(app.pages.planKeep("book", big)).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            compose.tap("paperclip")
-            compose.tap("attach-block:book")
-            compose.waitUntil(10_000) { app.asking.attached.any { it.name == "book" } }
-            compose.waitFor("file-chip-partial", "its opening lines only")
-            compose.tap("attach-done")
+            compose.tap("point")
+            compose.tap("point-block:book")
+            compose.tap("point-here")
+            compose.waitFor("pointer-chip-name", "▸ book")
             say("What do you make of it?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             val turn = mind.talkMessages.last()
-            assertTrue(turn, turn.contains("(His block book, too big to read whole here, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part:)\nThe book, chapter by chapter.\n  1  Chapter 1  (9 beneath)"))
+            assertTrue(turn, turn.contains("(He is pointing at his block book. The app walked it, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part; then its shape, worked out by the app:)\nThe book, chapter by chapter.\n  1  Chapter 1  (9 beneath)"))
             assertTrue("no scene, and never JSON", !turn.contains("Scene") && !turn.contains("{"))
-            compose.waitFor("file-chip-partial", "its opening lines only")
+            // A second pointer, at a place three deep in the sheet: chapter 3, then its second scene.
+            compose.tap("point")
+            compose.tap("point-block:book")
+            compose.tap("point-deeper:3")
+            compose.waitFor("point-where", "book at 3")
+            compose.tap("point-place:3.2")
+            compose.waitUntil(10_000) { app.asking.pointers.size == 2 }
+            say("And this scene?")
+            compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 2 }
+            val second = mind.talkMessages.last()
+            assertTrue(second, second.contains("(He is pointing at his block book."))
+            assertTrue(second, second.contains("(He is pointing at 3.2 in his block book. The app walked to it:"))
+            assertTrue(second, second.contains("3.2  Scene 3.2:"))
+            assertFalse(second, second.contains("Scene 3.3"))
+            // A new chat starts with nothing pointed at.
+            app.asking.newConversation()
+            compose.waitUntil(5_000) { app.asking.pointers.isEmpty() }
         }
     }
 

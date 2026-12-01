@@ -93,6 +93,7 @@ internal fun walkNote(w: Cook.Walk): String = buildString {
             "\n  - ${if (l.ticked) "[x]" else "[ ]"} ${com.phenomemental.pocketbeach.bsp.Days.name(l.where)}: “${l.words}”"
         }
         is Cook.Card.Whisper -> "a whisper to his stash, for his tap"
+        is Cook.Card.Line -> "“${card.words}” beneath ${card.address} of ${card.block}, for his yes"
     })
 }
 
