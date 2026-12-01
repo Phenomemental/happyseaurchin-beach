@@ -459,8 +459,13 @@ class SundialDeviceTest {
             say("Took the dog out with Sam by the river. I felt calm.")
             compose.waitFor("say", timeoutMs = 20_000)
             assertTrue(mind.talkInstructions.last().startsWith("It is "))
-            // His answer follows her question in her conversation.
-            assertTrue(mind.talkHistories.last().any { it.second == "What has this day held for you?" })
+            // Sundial 0.13.7: the greeting stays out of her conversation; its question stands beside his first words, as what
+            // Sundial asked him.
+            assertTrue(mind.talkHistories.last().none { it.second == "What has this day held for you?" || it.first.contains("Ask him one question") })
+            assertTrue(
+                mind.talkMessages.last(),
+                mind.talkMessages.last().contains("(Sundial asked him, as the dial opened: What has this day held for you?)\nTook the dog out with Sam by the river. I felt calm."),
+            )
             compose.waitUntil(20_000) { app.asking.settled }
             compose.tap("keep-today")
             compose.waitFor("keep-card", timeoutMs = 20_000)

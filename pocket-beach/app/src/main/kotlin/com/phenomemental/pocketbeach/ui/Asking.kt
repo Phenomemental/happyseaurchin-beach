@@ -593,7 +593,10 @@ class Asking(private val app: PocketApp) {
                         conversation.read += e.read.map { "his ${it.name}, its opening lines, read by the app" }
                         e.offered = (e.named + history.dropLast(1).lastOrNull()?.named.orEmpty()).distinct()
                         // Sundial 0.12, Gemma released: her turn is the time and his words, and nothing added to shape how she answers.
-                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.read), saidAt, last)
+                        // Sundial 0.13.7: his first words in a conversation the greeting opened carry its question beside them, as what
+                        // Sundial asked him, never as a turn of hers.
+                        val greetedWith = greeting?.takeIf { first && it.day == Keep.dayOf(e.at) }?.question
+                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.read), saidAt, last, greetedWith)
                         sent = message
                         val echo = HerWindow.echoLines(message)
                         // Sundial 0.12: the echo filter is given only the app's own lines (the time it stamps on his turn); his words are hers to say.
@@ -891,9 +894,10 @@ class Asking(private val app: PocketApp) {
                             // The greeting is his tomorrow line (the app's), then her one question: nothing else.
                             // Sundial 0.10.2: the example in her line is a frame for her question, not a line she plays back: six of its words
                             // in a row ("How did you get on with") are hers to use; eight of anything she was handed never are.
+                            // Sundial 0.13.7: the greeting stays out of her conversation: the line asking her for one question, and her
+                            // question, were its first exchange and the one example there of how she replies. The question is handed her
+                            // beside his first words instead, as what Sundial asked him.
                             Talking.oneQuestion(said, HerWindow.echoLines(message).filter { it.startsWith("It is ") }, handed)
-                                // Her conversation holds the question he answers, as it was shown.
-                                ?.also { remember(MindJob.TALK, message, it) }
                         } finally {
                             runCatching { t.close() }
                         }
