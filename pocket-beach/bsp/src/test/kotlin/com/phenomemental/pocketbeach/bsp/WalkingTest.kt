@@ -56,6 +56,8 @@ class WalkingTest {
             "(His block membership, walked to 2: the path from its opening line down to it, then the lines beneath it.)\nThe membership form, step by step.\n  2  ID checks\n    2.1  Finish the remaining checks\n    2.2  Log each one in the register",
             deeper.text,
         )
+        // Sundial 0.13.10: with no pscale named, a place with lines beneath it is walked with them, as a pointer at it is.
+        assertEquals(deeper.text, Walking.walk(pages, mapOf("block" to "membership", "spindle" to "2"), named, h).text)
         val disc = Walking.walk(pages, mapOf("block" to "membership"), named, h)
         assertEquals("membership", disc.chip)
         assertTrue(disc.text.startsWith("(His block membership, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part.)\nThe membership form, step by step.\n  1  Agree the categories with David\n  2  ID checks  (2 beneath)"), disc.text)

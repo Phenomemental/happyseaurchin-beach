@@ -70,7 +70,10 @@ object Walking {
      */
     private fun readable(block: String, view: PositionView, attention: Int?, floor: Int, opening: String?): String = buildString {
         append("(His block $block, walked to ${view.address}: the path from its opening line down to it")
-        val deeper = attention != null && attention < floor - view.address.count { it.isDigit() }
+        // Sundial 0.13.10: with no pscale named, a place is walked with the lines beneath it, as a pointer at it is. On the
+        // laptop (trial/ladder-b, B2), pointed at 2 and handed its lines, she walked 2 herself, was handed only "(2 beneath)",
+        // and answered from that. A pscale named is read as bsp() reads it.
+        val deeper = view.lines.isNotEmpty() && (attention == null || attention < floor - view.address.count { it.isDigit() })
         append(if (deeper) ", then the lines beneath it.)" else ".)")
         append("\n" + path(view, opening, deeper))
     }
