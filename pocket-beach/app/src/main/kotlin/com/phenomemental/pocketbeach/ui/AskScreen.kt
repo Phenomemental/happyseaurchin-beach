@@ -222,10 +222,10 @@ fun helpLine(model: Model): String =
 private fun NearlyFull(asking: Asking, f: Float) {
     val ink = LocalInk.current
     val pct = (f * 100).toInt().coerceIn(0, 100)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("fullness-nearly")) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             "This conversation is $pct% full. As it fills, her replies slow and can break down. A new chat starts her afresh.",
-            style = Type.small, color = ink.crimson,
+            style = Type.small, color = ink.crimson, modifier = Modifier.testTag("fullness-nearly"),
         )
         TextLink("Start a new chat", { asking.newConversation() }, tag = "fullness-new-chat")
     }
