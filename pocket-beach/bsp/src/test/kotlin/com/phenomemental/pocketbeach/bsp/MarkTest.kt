@@ -296,49 +296,67 @@ class MarkTest {
 
     @Test
     fun theSpiralOfDays() {
-        near(DialMath.Pt(232.0, -42.0), DialMath.dayAt(1), "day 1")
-        near(DialMath.Pt(349.18018124585615, 0.3500980194102965), DialMath.dayAt(2), "day 2")
-        near(DialMath.Pt(113.46996477380212, -1.2585953111395156), DialMath.dayAt(9), "day 9")
-        near(DialMath.Pt(231.99999999999997, -44.69999999999999), DialMath.dayAt(10), "day 10")
-        near(DialMath.Pt(99.58575240457242, -17.805155282509048), DialMath.dayAt(81), "day 81")
+        // Sundial 0.13.8, the rings (spine:pocket-beach 1.1111787199998912): each completed nine on a clear ring outside the last.
+        near(DialMath.Pt(232.0, -42.0), DialMath.dayAt(1), "day 1, at the top of the first ring, 182 out")
+        near(DialMath.at(-90.0 + 40, 182.0), DialMath.dayAt(2), "day 2")
+        near(DialMath.at(-90.0 + 320, 182.0), DialMath.dayAt(9), "day 9, the fold, still on the first ring")
+        near(DialMath.Pt(232.0, 140.0 - 198.0), DialMath.dayAt(10), "day 10 opens the second ring, 16 further out")
         val d81 = DialMath.dayAt(81)
-        near(206.0, kotlin.math.hypot(d81.x - DialMath.CX, d81.y - DialMath.CY), "day 81 at 206")
+        near(310.0, kotlin.math.hypot(d81.x - DialMath.CX, d81.y - DialMath.CY), "day 81 on the ninth ring, at 310 (mark.js: 206)")
+        for (k in 1..72) {
+            val r = kotlin.math.hypot(DialMath.dayAt(k).x - DialMath.CX, DialMath.dayAt(k).y - DialMath.CY)
+            val next = kotlin.math.hypot(DialMath.dayAt(k + 9).x - DialMath.CX, DialMath.dayAt(k + 9).y - DialMath.CY)
+            near(DialMath.RING_STEP, next - r, "day ${k + 9} a ring outside day $k")
+        }
+        assertEquals(listOf(0, 0, 0, 1, 1, 8), listOf(1, 8, 9, 10, 18, 81).map { DialMath.ringOf(it) })
 
+        // The line: along each ring between its days; from a ring's ninth to the next ring's first, the fold, out to the next ring.
         assertEquals(emptyList<DialMath.Pt>(), DialMath.spiralPoints(0))
         assertEquals(emptyList<DialMath.Pt>(), DialMath.spiralPoints(1))
         assertEquals(81, DialMath.spiralPoints(9).size)
         assertEquals(91, DialMath.spiralPoints(10).size)
         assertEquals(801, DialMath.spiralPoints(81).size)
         for (n in listOf(9, 10, 81)) {
-            near(DialMath.dayAt(1), DialMath.spiralPoints(n).first(), "spiral $n first")
-            near(DialMath.dayAt(n), DialMath.spiralPoints(n).last(), "spiral $n last")
+            near(DialMath.dayAt(1), DialMath.spiralPoints(n).first(), "line $n first")
+            near(DialMath.dayAt(n), DialMath.spiralPoints(n).last(), "line $n last")
         }
-        near(DialMath.Pt(294.2989691067706, -31.165010876153218), DialMath.spiralPoints(10)[5], "spiral 10 at day 1.5")
-        near(DialMath.Pt(257.50903767497044, 321.50623431964243), DialMath.spiralPoints(10)[43], "spiral 10 at day 5.3")
-        near(DialMath.Pt(219.11807199367234, -44.22015316148173), DialMath.spiralPoints(10)[89], "spiral 10 at day 9.9")
-        near(DialMath.Pt(69.74070572483936, 13.229145615694407), DialMath.spiralPoints(81)[797], "spiral 81 at day 80.7")
-        // mark.js's spiralPath(2), each point to one decimal.
-        val path = "M 232.0,-42.0 L 244.7,-41.6 L 257.3,-40.3 L 269.9,-38.1 L 282.2,-35.1 L 294.3,-31.2 L 306.1,-26.4 L 317.5,-20.9 L 328.6,-14.5 L 339.1,-7.5 L 349.2,0.4"
-        val drawn = path.removePrefix("M ").split(" L ").map { p -> p.split(",").let { DialMath.Pt(it[0].toDouble(), it[1].toDouble()) } }
-        val two = DialMath.spiralPoints(2)
-        assertEquals(drawn.size, two.size)
-        drawn.forEachIndexed { i, p ->
-            near(p.x, two[i].x, "spiral 2 point $i x", 0.05 + 1e-9)
-            near(p.y, two[i].y, "spiral 2 point $i y", 0.05 + 1e-9)
-        }
+        near(DialMath.at(-90 + 40 * 4.3, 182.0), DialMath.spiralPoints(10)[43], "line at day 5.3, on the first ring")
+        near(DialMath.at(-90 + 40 * 8.5, 190.0), DialMath.spiralPoints(10)[85], "line at day 9.5, half way through the fold")
 
-        val ninth = DialMath.Dot("ninth", 5.0, 1.0)
+        // The current ring in full ink; each ring further back softer and finer; every ninth open, softened with its ring.
         val full = DialMath.Dot("full", 6.0, 1.0)
-        val faint = DialMath.Dot("faint", 2.0, 0.35)
+        val ninth = DialMath.Dot("ninth", 5.0, 1.0)
         assertEquals(full, DialMath.dotOf(1, 1))
         assertEquals(listOf(full, full, full, ninth), listOf(1, 2, 8, 9).map { DialMath.dotOf(it, 9) })
-        assertEquals(listOf(faint, full, ninth, full), listOf(1, 2, 9, 10).map { DialMath.dotOf(it, 10) })
         assertEquals(
-            listOf(faint, faint, ninth, ninth, ninth, ninth, full, full, ninth),
-            listOf(1, 2, 9, 18, 27, 72, 73, 80, 81).map { DialMath.dotOf(it, 81) },
+            listOf(DialMath.Dot("faint", 4.0, 0.75), DialMath.Dot("ninth", 5.0, 0.75), full),
+            listOf(1, 9, 10).map { DialMath.dotOf(it, 10) },
+            "day 10 opens a ring of its own: days 1 to 9 a step softer",
         )
-        // mark.js's own: the latest nine full, earlier faint, every ninth open.
-        assertEquals(listOf(full, full, faint, ninth, ninth), listOf(22, 14, 13, 9, 18).map { DialMath.dotOf(it, 22) })
+        assertEquals(DialMath.Dot("faint", 3.0, 0.6), DialMath.dotOf(1, 19))
+        assertEquals(
+            listOf(DialMath.Dot("faint", 2.5, 0.25), DialMath.Dot("ninth", 5.0, 0.25), DialMath.Dot("ninth", 5.0, 0.75), full, full, ninth),
+            listOf(1, 9, 72, 73, 80, 81).map { DialMath.dotOf(it, 81) },
+        )
+
+        // The view eases back as rings open: unchanged for the first nine; the outer ring always inside the square.
+        assertEquals(1.0, DialMath.viewOf(0))
+        assertEquals(1.0, DialMath.viewOf(9))
+        assertTrue(DialMath.viewOf(10) < 1.0 && DialMath.viewOf(19) < DialMath.viewOf(10) && DialMath.viewOf(81) < DialMath.viewOf(19))
+        for (n in listOf(1, 9, 10, 27, 81, 243)) {
+            val z = DialMath.viewOf(n)
+            val out = DialMath.ringRadius(DialMath.ringOf(n)) + 8
+            assertTrue(out * z <= 205.0 + 1e-9, "ring of day $n inside the square at $z")
+        }
+        // A tap is tested where the pool is drawn, whatever the view: a pool's centre, drawn, comes back to itself.
+        val pools = DialMath.poolsAt(listOf(3, 1, 0, 2, 0, 1))
+        for (z in listOf(1.0, DialMath.viewOf(30), DialMath.viewOf(81))) for (p in pools) {
+            val drawn = DialMath.screenPoint(DialMath.Pt(p.x, p.y), 1080.0, 1200.0, z)
+            near(DialMath.Pt(p.x, p.y), DialMath.dialPoint(drawn.x, drawn.y, 1080.0, 1200.0, z), "pool at zoom $z")
+        }
+        // At no zoom, the touch maps as Dial.kt always mapped it: (x - ox) / sc + 17, (y - oy) / sc - 75.
+        val sc = 1080.0 / 430
+        near(DialMath.Pt((540.0 - (1080 - 430 * sc) / 2) / sc + 17, (600.0 - (1200 - 430 * sc) / 2) / sc - 75), DialMath.dialPoint(540.0, 600.0, 1080.0, 1200.0, 1.0), "as before")
     }
 
     @Test

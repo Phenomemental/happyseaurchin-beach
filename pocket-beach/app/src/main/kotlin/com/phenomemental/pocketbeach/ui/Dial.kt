@@ -142,6 +142,9 @@ fun Dial(
     }
 
     val n = state.days.size
+    // Sundial 0.13.8, the rings: the view eases back about the heart's centre as each ring opens, so the heart stays at the
+    // centre and the outer ring on the screen (DialMath.viewOf). mark.js never eased back: its turns lay on one another.
+    val zoom by animateFloatAsState(DialMath.viewOf(n).toFloat(), tween(1200), label = "zoom")
     // Sundial 0.10.1: the captions on hold, each set clear of the heart's lines, the centre, the pools and the dial's edge; worked out once for these counts.
     val captions = remember(state.counts) {
         val paint = captionPaint(ink)
@@ -163,15 +166,12 @@ fun Dial(
                         onHold()
                         waitForUpOrCancellation()
                     } else if (pooled) {
-                        // A tap on a pool picks it; a tap elsewhere gathers them back.
-                        val sc = size.width.coerceAtMost(size.height) / 430f
-                        val ox = (size.width - 430f * sc) / 2f
-                        val oy = (size.height - 430f * sc) / 2f
-                        val x = (up.position.x - ox) / sc + 17f
-                        val y = (up.position.y - oy) / sc - 75f
+                        // A tap on a pool picks it; a tap elsewhere gathers them back. Sundial 0.13.8: tested in the dial's own
+                        // units with the view eased back as it is drawn, so a pool is hit where it is seen.
+                        val at = DialMath.dialPoint(up.position.x.toDouble(), up.position.y.toDouble(), size.width.toDouble(), size.height.toDouble(), zoom.toDouble())
                         val hit = DialMath.poolsAt(state.counts).withIndex().firstOrNull { (_, p) ->
                             val r = max(p.r, 22.0)
-                            (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) <= r * r
+                            (at.x - p.x) * (at.x - p.x) + (at.y - p.y) * (at.y - p.y) <= r * r
                         }
                         if (hit != null) onPool(hit.index) else onTap()
                     } else onTap()
@@ -179,11 +179,13 @@ fun Dial(
                 }
             },
     ) {
-        val sc = size.minDimension / 430f
-        translate((size.width - 430f * sc) / 2f, (size.height - 430f * sc) / 2f) {
+        val view = DialMath.VIEW.toFloat()
+        val sc = size.minDimension / view
+        translate((size.width - view * sc) / 2f, (size.height - view * sc) / 2f) {
             scale(sc, sc, pivot = Offset.Zero) {
-                translate(-17f, 75f) {
+                translate(DialMath.OFFSET_X.toFloat(), DialMath.OFFSET_Y.toFloat()) {
                     val c = Offset(DialMath.CX.toFloat(), DialMath.CY.toFloat())
+                    scale(zoom, zoom, pivot = c) {
                     scale(breathe, breathe, pivot = c) {
                         // The night glow (mark.js:305-317).
                         if (glowAlpha > 0f) drawCircle(
@@ -238,6 +240,7 @@ fun Dial(
                         drawMoments(state, ink)
                         drawSpiral(state, bloomed.value, ink)
                     }
+                    }
                 }
             }
         }
@@ -270,7 +273,11 @@ private fun DrawScope.drawMoments(state: DialState, inks: Ink) {
     }
 }
 
-/** The spiral of days kept: day n the nth day kept, nine to a turn; each full dot in the light of its hour (mark.js:255-283, 386-409). */
+/**
+ * The days kept: day n the nth day kept, nine to a ring; each full dot in the light of its hour (mark.js:255-283, 386-409).
+ * Sundial 0.13.8: each completed nine opens a clear ring outside the last, the current ring in full ink, earlier rings softer
+ * the further back, every ninth's open circle the fold between them (DialMath.dayAt, dotOf).
+ */
 private fun DrawScope.drawSpiral(state: DialState, bloom: Float, inks: Ink) {
     val ink = inks.ink
     val n = state.days.size
@@ -292,7 +299,7 @@ private fun DrawScope.drawSpiral(state: DialState, bloom: Float, inks: Ink) {
         val c = Offset(at.x.toFloat(), at.y.toFloat())
         val dot = DialMath.dotOf(k, n)
         when (dot.kind) {
-            "ninth" -> drawCircle(ink, radius = dot.r.toFloat(), center = c, style = Stroke(1.5f))
+            "ninth" -> drawCircle(ink, radius = dot.r.toFloat(), center = c, style = Stroke(1.5f), alpha = dot.opacity.toFloat())
             "full" -> {
                 val lit = state.lightOfKeep(day.keptMs, inks.glow)
                 drawCircle(lit ?: ink, radius = dot.r.toFloat(), center = c)
