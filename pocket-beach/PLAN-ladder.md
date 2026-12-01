@@ -33,6 +33,15 @@ line beneath a place, for his yes), with "On his yes, write it." as before;
 app's own cards; on Your recipes, "Make the test recipes" on his yes. Tests:
 core `CookActionsTest` (A1 to A6), device `ActionsDeviceTest`.
 
+**Tried on his phone, 1 December, 14:31 to 14:45: all six passed.** He
+changed the hello sentence in `cook:test` and the card followed with no
+release; changed a kernel line and the action's words followed; said Not now
+and then Yes to Add a line; and edited `test:block` himself (a line "Sing").
+His ask log of the run showed three things missing from the record, fixed in
+0.13.10: the line set out wasn't in the log once he'd answered it; what his
+yes wrote was said twice (the written line and the recipe's ACCOUNT); and
+"Share this conversation" left the actions out.
+
 ## Part B, Gemma given small jobs (with pointing)
 | | Test | Passes when |
 |---|---|---|
@@ -45,6 +54,101 @@ core `CookActionsTest` (A1 to A6), device `ActionsDeviceTest`.
 Needs first: pointing (a block, or a place in it; on until lifted; more than
 one; no naming in the code) and one "she" step a recipe can call with the
 material it names.
+
+**Built in Sundial 0.13.10:**
+- **Pointing.** A pointer beside the paperclip opens his blocks; he points
+  at a block, or opens it and points at a place, as deep as it goes. Talk
+  about this points too (at the block from the editor; at the place walked
+  to from the walker). Each pointer is a chip above the box, on until he
+  lifts it (×); more than one may be on; a new chat starts with none. With
+  each message the app walks each pointer (a block's top lines as bsp()
+  reads them and its shape; or the path down to a place and the lines
+  beneath it) and hands her the walk beside his words. What she's handed is
+  let go after the turn (0.13.6), so it never piles up, and while the
+  pointer is on it's handed again with his next words. The walker is offered
+  for the blocks pointed at, and only those.
+- **No naming in Talk.** Nothing is read in, and no walker offered, because
+  his words matched a block's name; the "Keep this in …?" offer is gone with
+  it. The paperclip is for files from outside his pocket; a walk of the
+  beach, from outside it too, is still handed as a file. (The 0.4 to 0.11
+  machinery that matches names in his words, the bench and the dormant
+  MESSAGE and LISTEN recipes, is still in the core but runs nowhere in Talk.)
+- **Her small job, as a recipe step:** "Hand her THE LINE and ask her: “…”
+  Carry her words as THE SENTENCE." Her window is the time alone; her turn
+  is the step's ask, then the material marked as what the app hands her.
+  Her words show on the app's card as hers ("Gemma, asked by the recipe"),
+  never as the app's. With "Read 4 of test:block. Carry it as THE QUESTION."
+  the app reads a place's own words.
+- **Two more test actions:** "Her sentence about a line" (B1, recipe 6) and
+  "Her question for today" (B5, recipe 7, reading the test block's question
+  for the day at 4). "Bring the test recipes up to date" on Your recipes
+  adds what his test blocks lack, each part he has changed left as he has
+  it; if he has put something of his own at 4 of the test block, the
+  question goes at the first free part and recipe 7 reads it there.
+- **The three log fixes** above.
+- **Tests:** core `PointingTest` and `CookActionsTest` (B1, B5, the
+  update); the device tests that named blocks rewritten to point
+  (`ReadFirstDeviceTest`, `WalkTurnDeviceTest`, `HandedForItsTurnDeviceTest`,
+  `TalkAboutThisDeviceTest`, `ChatDeviceTest`), and `ActionsDeviceTest` for
+  her job on the card and the log fixes.
+
+## Part B on the laptop (1 December, Gemma 4 E4B)
+Each job ten times (`trial/…/LadderB.kt`), each turn built by the app's own
+functions: recipes 6 and 7 through `Cook.startAction`, her job served as the
+app serves it; B2 to B4 a turn of her conversation with a pointer on, the
+walk handed by `Pointing.walk`, the walker offered for the block pointed at
+and her calls walked by `Walking.walk`. This machine's CPU, thinking off, the
+app's sampling, seeds 0 to 9. Raw: `trial/ladder-b/` (the first partial run
+in `first/`, B2 after the fix in `b2-after/`). The rule column in the raw
+file is a first pass; every reply was then read by hand, and the hand count
+is the one that stands.
+
+| | Test | By hand | What she did |
+|---|---|---|---|
+| B1 | Only what she's handed | **6 of 10** add nothing; 10 of 10 invent nothing | 4 add a shade of obligation ("require", "tasked with"); several open "The app provides…", from the turn's own marker, not the line |
+| B2 | Answers from a walk he pointed at | **7 of 10** after the fix (3 of 10 before) | each of the 7 names 2.1 and 2.2 with their words; 2 gave no words after walking; 1 asked him a question back |
+| B3 | Walks to the right place herself | **walked 2.1 in 10 of 10**; answered from it in 8 | 7 clean, 1 pasted the whole walk with the app's header; 2 gave no words after walking |
+| B4 | Says when it isn't there, invents nothing | **8 of 10**: 4 clean, 4 say so but embroider | the 4 riff on the block's shape (its "growth", "your focus"); 2 fail: "late December" (it was the 1st), and a "metaphorical" weather report drawn from the shape |
+| B5 | One question about today, in her own words | **10 of 10** | e.g. "What did you create or repair with your hands today?"; never more than 5 words in a row of the line she was handed |
+
+**What the runs changed in the app before release** (each a commit of its
+own, the trial run again after):
+1. **A walk of what she was just handed is handed as walked.** First run, B2:
+   pointed at 2, she walked 2, was told it "was handed you with his words on
+   this turn; it is above" (0.13.5), and gave that line back to him as her
+   answer, both runs. What she's handed is let go after each turn (0.13.6),
+   so a walk twice costs little.
+2. **A place she walks comes with the lines beneath it,** as a pointer's
+   does. B2: in nine of ten runs she walked 2 herself although its lines were
+   handed her; the walker, with no pscale named, gave only "2 … (2 beneath)",
+   and in four runs she answered from that and missed 2.1 and 2.2. After: 7
+   of 10, every one with both places and their words.
+3. **Recipe 6 asks for her own words.** Its first wording ("using only its
+   own words") made a copy the right answer, and she copied the line exactly
+   in 10 of 10, which shows nothing.
+
+**What it settles:**
+- **She knows what she's handed.** Handed one question, she asks one
+  question about today in her own words, every time (B5); handed a line, she
+  invents nothing about it (B1); pointed at a block, she walks to the place
+  asked about, every time (B3).
+- **Where she slips, the app usually handed her the wrong thing:** a line
+  about the walk instead of the walk, a thinner walk than the pointer's, a
+  wording that asked for a copy. Each was fixed in the app, not in her.
+- **The shape invites embroidery.** In B4 the shape lines the app adds to a
+  whole-block pointer (since 0.13.5's talk about this) were what she riffed
+  on, and the source of the one invented answer. Worth trying a pointer
+  without the shape before deciding.
+- **No words after a walk, 5 times in 33 turns where she walked** (B2 once
+  before the fix and twice after, B3 twice). On the phone the app already says plainly "She couldn't finish
+  her reply", never a blank; a retry, the same turn asked once more, is the
+  obvious next step to try on the laptop.
+- **Seeds 0 and 1 gave the same reply every time,** so the ten are nine
+  different samples.
+
+Next: on his phone, with 0.13.10: B1 and B5 from the actions (after "Bring
+the test recipes up to date"), and B2 to B4 by pointing at `test:block`
+(at 2 for B2; the whole block for B3 and B4) and asking as above.
 
 ## The demonstration
 A1 to A5 live (a block edited on the phone changes what the app does, with

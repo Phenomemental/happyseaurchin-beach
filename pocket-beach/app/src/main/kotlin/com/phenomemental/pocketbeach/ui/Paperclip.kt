@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.phenomemental.pocketbeach.bsp.Chats
-import com.phenomemental.pocketbeach.bsp.Region
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,11 +77,11 @@ fun FileChips(files: List<Chats.Attached>, remove: ((Chats.Attached) -> Unit)? =
                 // Sundial 0.13.6: the name, then what was given beneath it, each on its own line and as wide as the chip,
                 // so a long name doesn't squeeze the words beside it into a column of letters.
                 Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text((if (f.block) "▤ " else "▢ ") + f.name, style = Type.small, color = ink.ink, modifier = Modifier.testTag("file-chip-name"))
+                    Text((if (f.pointed) "▸ " else if (f.block) "▤ " else "▢ ") + f.chip, style = Type.small, color = ink.ink, modifier = Modifier.testTag("file-chip-name"))
+                    // Sundial 0.13.10: a block or place he pointed at, walked by Sundial and handed her beside his words.
+                    if (f.pointed) Text(if (f.at.isEmpty()) "you pointed here: Sundial walked its top lines" else "you pointed here: Sundial walked to it", style = Type.small, color = ink.soft, modifier = Modifier.testTag("file-chip-pointed"))
                     // Sundial 0.13.5: talk about this, with its shape; Sundial 0.13.6: from the editor, its top lines as bsp() reads them.
-                    if (f.view) Text(if (f.walked) "your walk of it, and its shape" else "its top lines and its shape", style = Type.small, color = ink.soft, modifier = Modifier.testTag("file-chip-view"))
-                    // Sundial 0.13.3: a block his words named, read by Sundial before she answered. Sundial 0.13.6: its top lines, as bsp() reads them.
-                    else if (f.byApp) Text("read by Sundial: its top lines", style = Type.small, color = ink.soft, modifier = Modifier.testTag("file-chip-read"))
+                    else if (f.view) Text(if (f.walked) "your walk of it, and its shape" else "its top lines and its shape", style = Type.small, color = ink.soft, modifier = Modifier.testTag("file-chip-view"))
                     // Too big for her window whole: she has its root and each part's opening line, and the chip says so.
                     else if (f.block && !f.whole) Text("its opening lines only", style = Type.small, color = ink.soft, modifier = Modifier.testTag("file-chip-partial"))
                 }
@@ -116,9 +115,10 @@ private fun readPicked(context: Context, uri: Uri): Chats.Attached? = runCatchin
 }.getOrNull()
 
 /**
- * The paperclip's sheet: his blocks, and the text files in his Sundial
- * folder when Sundial can reach it, each added on a tap; and Android's picker
- * for a text file from anywhere else. Nothing is written: they are read.
+ * The paperclip's sheet: the text files in his Sundial folder when Sundial
+ * can reach it, each added on a tap; and Android's picker for a text file from
+ * anywhere else. Nothing is written: they are read. Sundial 0.13.10: his own
+ * blocks aren't attached; he points at them (PointSheet), as on the beach.
  */
 @Composable
 fun AttachSheet(model: Model, onDone: () -> Unit) {
@@ -127,9 +127,6 @@ fun AttachSheet(model: Model, onDone: () -> Unit) {
     val asking = app.asking
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val blocks by produceState(emptyList<com.phenomemental.pocketbeach.bsp.BlockSummary>(), model.version) {
-        value = withContext(Dispatchers.IO) { runCatching { app.pages.shore().mine }.getOrDefault(emptyList()) }
-    }
     val texts by produceState(emptyList<java.io.File>(), model.version) {
         value = withContext(Dispatchers.IO) { if (app.inFolder && app.allFilesAccess()) runCatching { Chats.textFiles(app.folderDir) }.getOrDefault(emptyList()) else emptyList() }
     }
@@ -145,24 +142,13 @@ fun AttachSheet(model: Model, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Add a file", style = Type.heading, color = ink.ink)
-            Text("It is read into the conversation as text, and nothing is written. A block too big to read whole is given as its opening lines.", style = Type.small, color = ink.soft)
+            Text(
+                "A file from outside your pocket, read into the conversation as text; nothing is written. Your own blocks you point at instead, with the pointer beside the paperclip.",
+                style = Type.small, color = ink.soft, modifier = Modifier.testTag("attach-said"),
+            )
             FileChips(asking.attached.toList(), remove = { asking.attached.remove(it) })
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (blocks.isNotEmpty()) Label("Your blocks")
-                for (b in blocks) Row(
-                    Modifier.fillMaxWidth().clickable {
-                        scope.launch {
-                            val read = withContext(Dispatchers.IO) { runCatching { Chats.blockFile(app.pages, Region.POCKET, b.name) }.getOrNull() }
-                            if (read != null) asking.attach(read)
-                        }
-                    }.padding(vertical = 7.dp).testTag("attach-block:${b.name}"),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(b.name, style = Type.body, color = ink.ink)
-                        b.opening?.let { Text(Words.quoted(it, 90), style = Type.small, color = ink.soft) }
-                    }
-                }
-                if (texts.isNotEmpty()) Label("Text files in your Sundial folder", Modifier.padding(top = 8.dp))
+                if (texts.isNotEmpty()) Label("Text files in your Sundial folder")
                 for (f in texts) Row(
                     Modifier.fillMaxWidth().clickable {
                         scope.launch {
@@ -218,6 +204,8 @@ fun TalkScreen(model: Model, nav: Nav, startedMs: Long) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Text(s.his, style = Type.body, color = ink.ink, modifier = Modifier.widthIn(max = 300.dp).background(ink.wash, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 9.dp))
                 }
+                // Sundial 0.13.10: an action he tapped, answered by the app itself, said so above its card.
+                if (s.hers.isNotBlank() && s.app) Text("The app", style = Type.small, color = ink.soft, modifier = Modifier.testTag("talk-app"))
                 if (s.hers.isNotBlank()) Text(s.hers, style = Type.body, color = ink.ink)
             }
         }

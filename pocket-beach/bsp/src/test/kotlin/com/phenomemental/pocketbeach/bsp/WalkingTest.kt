@@ -9,37 +9,22 @@ import kotlin.test.assertTrue
 
 /**
  * Sundial 0.13, the walk (spine:pocket-beach 1.1111787199994 and
- * 1.1111787199995): the blocks his words name, the guard before a walk, and
- * what she is handed, readable text, never JSON.
+ * 1.1111787199995): her call resolved among the blocks he points at
+ * (Sundial 0.13.10), the guard before a walk, and what she is handed,
+ * readable text, never JSON.
  */
 class WalkingTest {
     private val shelf = Shelf(DirShelfSource(File(System.getProperty("pocket.shelf") ?: "../shelf")))
     private val nowMs = 1_795_000_000_000L
     private val h = "Phenomemental"
-    private val mine = listOf("passport:$h", "shell:$h", "history:$h", "garden", "membership", "pocket-companion", "spine:demo")
 
     @Test
-    fun hisWordsNameABlockByItsNameOrItsPlainForm() {
-        assertEquals(listOf("membership"), Walking.named("What's left on my membership block?", mine, h))
-        assertEquals(listOf("passport:$h"), Walking.named("Read my passport for me", mine, h))
-        assertEquals(listOf("shell:$h"), Walking.named("What's in the shell?", mine, h))
-        assertEquals(listOf("garden"), Walking.named("How's the Garden looking?", mine, h))
-        assertEquals(listOf("pocket-companion"), Walking.named("open pocket companion", mine, h))
-        assertEquals(listOf("spine:demo"), Walking.named("What does spine:demo say at 2?", mine, h))
-        assertEquals(listOf("passport:$h", "garden"), Walking.named("Compare my passport with the garden", mine, h))
-        // Not named: a part of a word, a role word with no "my", a day's talk.
-        assertEquals(emptyList(), Walking.named("I walked Haven then the gardener came", mine, h))
-        assertEquals(emptyList(), Walking.named("I need a new passport photo", mine, h))
-        assertEquals(emptyList(), Walking.named("I walked Haven this morning then spent an hour on the membership form.", mine.filter { it != "membership" }, h))
-    }
-
-    @Test
-    fun herCallsBlockIsResolvedAmongThoseHeNamed() {
+    fun herCallsBlockIsResolvedAmongThoseHePointsAt() {
         val named = listOf("passport:$h", "garden")
         assertEquals("passport:$h", Walking.resolve("passport", named, h))
         assertEquals("passport:$h", Walking.resolve("passport:Phenomemental", named, h))
         assertEquals("garden", Walking.resolve("Garden", named, h))
-        assertNull(Walking.resolve("history", named, h), "a block he didn't name isn't walked")
+        assertNull(Walking.resolve("history", named, h), "a block he doesn't point at isn't walked")
         assertEquals("garden", Walking.resolve(null, listOf("garden"), h))
     }
 
@@ -71,6 +56,8 @@ class WalkingTest {
             "(His block membership, walked to 2: the path from its opening line down to it, then the lines beneath it.)\nThe membership form, step by step.\n  2  ID checks\n    2.1  Finish the remaining checks\n    2.2  Log each one in the register",
             deeper.text,
         )
+        // Sundial 0.13.10: with no pscale named, a place with lines beneath it is walked with them, as a pointer at it is.
+        assertEquals(deeper.text, Walking.walk(pages, mapOf("block" to "membership", "spindle" to "2"), named, h).text)
         val disc = Walking.walk(pages, mapOf("block" to "membership"), named, h)
         assertEquals("membership", disc.chip)
         assertTrue(disc.text.startsWith("(His block membership, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part.)\nThe membership form, step by step.\n  1  Agree the categories with David\n  2  ID checks  (2 beneath)"), disc.text)
@@ -95,7 +82,7 @@ class WalkingTest {
         }
         val other = Walking.walk(pages, mapOf("block" to "history", "spindle" to "1"), named, h)
         assertFalse(other.found)
-        assertTrue(other.text.startsWith("There is no block called history among those he named"), other.text)
+        assertTrue(other.text.startsWith("There is no block called history among those he points at"), other.text)
         // A number sent as JSON is read as the address it was, and checked like any other.
         assertTrue(Walking.walk(pages, mapOf("block" to "membership", "spindle" to 2.2), named, h).found)
     }

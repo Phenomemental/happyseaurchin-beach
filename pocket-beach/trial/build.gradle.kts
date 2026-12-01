@@ -25,6 +25,8 @@ sourceSets {
             // Trials of core code Sundial 0.12's lean removed (Trial and WindowDry run them): kept as the record of their trials, each building at its own commit.
             listOf(
                 "Echo", "Eight", "EightDry", "Friend", "FreeReading", "Greeting", "Kept", "Sand", "Seven", "SevenDry", "Shapes", "ToolCall", "Trial", "Window", "WindowDry",
+                // Sundial 0.13.10: the 0.13 line in the sand replayed naming, gone from the app with pointing.
+                "Sand13",
             ).forEach { exclude("**/trial/$it.kt") }
         }
     }

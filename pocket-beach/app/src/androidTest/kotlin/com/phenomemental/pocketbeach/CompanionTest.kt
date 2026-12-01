@@ -190,8 +190,16 @@ class StandIn : Mind {
     val sortWords = mutableMapOf<String, String>()
     var about: (String) -> Boolean = { false }
 
+    /** Sundial 0.13.10: a small job a recipe's step gave her, as she was handed it, and her words for each, in turn. */
+    val jobTurns = mutableListOf<String>()
+    val jobScript = mutableListOf<String>()
+
     override suspend fun ask(instruction: String?, message: String, settings: JobSettings): Mind.Answer {
         sortAsks += instruction to message
+        if (message.contains("(What the app hands you:)")) {
+            jobTurns += message
+            return Mind.Answer(jobScript.removeFirstOrNull() ?: "", 0, null, processor, null, null)
+        }
         val text = when {
             // Sundial 0.10: the day's sheet, in plain lines (cook 6.1.5 on E2B).
             instruction?.contains("draw the day's sheet") == true -> sheet

@@ -417,11 +417,12 @@ class ScreenTour {
                 compose.waitFor("say", "I'm the pocket companion.")
                 compose.waitUntil(10_000) { app.asking.settled }
                 shot("$theme-32-ask-talk", keyboard = false)
-                compose.tap("paperclip")
-                compose.waitFor("attach-sheet")
-                compose.tap("attach-block:orchard")
-                compose.waitUntil(10_000) { app.asking.attached.isNotEmpty() }
-                compose.tap("attach-done")
+                // Sundial 0.13.10: his block pointed at, not attached.
+                compose.tap("point")
+                compose.waitFor("point-sheet")
+                compose.tap("point-block:orchard")
+                compose.tap("point-here")
+                compose.waitUntil(10_000) { app.asking.pointers.isNotEmpty() }
                 compose.onNodeWithTag("question").performTextClearance()
                 compose.onNodeWithTag("question").performTextInput("What do you make of my orchard?")
                 shot("$theme-33-ask-file-added")

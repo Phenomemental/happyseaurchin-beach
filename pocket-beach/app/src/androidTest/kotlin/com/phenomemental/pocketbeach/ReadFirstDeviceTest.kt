@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.phenomemental.pocketbeach.bsp.NothingRead
+import com.phenomemental.pocketbeach.bsp.Pointing
 import com.phenomemental.pocketbeach.net.HttpsWire
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,13 +20,12 @@ import org.junit.runner.RunWith
 
 /**
  * Sundial 0.13.3 (spine:pocket-beach 1.1111787199994, revised 23 November),
- * his two turns on his phone at 14:58: offered the walker for his passport,
- * she asked his leave and walked nothing; on his next words no block was
- * named, no walker was offered, and she wrote a pretend bsp call and an
- * invented passport as if read. Now the app reads a block his words name
- * first, its disc at pscale 0, beside his words with a chip; the walker is
- * offered on that turn and the next; and a reply that writes a tool call or
- * "data received" with nothing read is marked so, plainly.
+ * his two turns on his phone at 14:58: she wrote a pretend bsp call and an
+ * invented passport as if read. A reply that writes a tool call or "data
+ * received" with nothing read is marked so, plainly. Sundial 0.13.10,
+ * pointing, not naming (1.1111787199998922): his words naming his passport
+ * read nothing in; he points at it, and the app walks it and hands her the
+ * walk, turn after turn, until he lifts the pointer.
  */
 @RunWith(AndroidJUnit4::class)
 class ReadFirstDeviceTest {
@@ -55,63 +55,77 @@ class ReadFirstDeviceTest {
 
     private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
+    private val passport = Pointing.Pointer("passport:Phenomemental")
+
     @Test
-    fun hisTwoTurnsOnHisPhone() {
+    fun hisWordsNamingHisPassportReadNothingAndAPretendReadIsMarked() {
         Fresh.hatched()
-        mind.talkScript += "Would you like me to read your passport to find out?"
         mind.talkScript += "```tool_code\nprint(bsp(block=\"passport:Phenomemental\"))\n```\nData received. Your passport says you belong to the Temporal Weavers Guild, as a Sovereign Observer."
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             say("what does my passport tell you about how to work with me")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
-            // The app read his passport first, its opening lines, and handed it her beside his words; the chip on his message says so.
             val first = mind.talkMessages[0]
-            assertTrue(
-                first,
-                first.contains(
-                    "what does my passport tell you about how to work with me\n\n" +
-                        "(His block passport:Phenomemental, which his words named, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part:)\n" +
-                        "Matthew Bushell — digital social innovator.\n  1  The heart.",
-                ),
-            )
-            assertEquals("the walker offered", 1, mind.toolTurns.size)
-            assertTrue(mind.toolJsons[0], mind.toolJsons[0].contains("his words named passport:Phenomemental. Read it,"))
-            compose.waitFor("file-chip-read", "read by Sundial")
-            assertEquals("she asked his leave: nothing to mark", 0, count("nothing-read"))
-
-            say("do what you think is best")
-            compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 2 }
-            val second = mind.talkMessages[1]
-            assertFalse("no block named, nothing read this turn: $second", second.contains("(His block"))
-            assertTrue(second, second.endsWith("\ndo what you think is best"))
-            // The walker still offered, on the turn after the one that named it.
-            assertEquals(2, mind.toolTurns.size)
-            assertTrue(mind.toolJsons[1], mind.toolJsons[1].contains("passport:Phenomemental"))
-            // She wrote a pretend call and data as if read, and walked nothing: marked so, plainly, her words as she wrote them.
+            assertFalse("nothing read in because his words named it: $first", first.contains("(His block") || first.contains("(He is pointing"))
+            assertTrue(first, first.endsWith("\nwhat does my passport tell you about how to work with me"))
+            assertEquals("no walker offered", 0, mind.toolTurns.size)
+            // She wrote a pretend call and data as if read, with nothing read: marked so, plainly, her words as she wrote them.
             compose.waitFor("nothing-read", NothingRead.SAID)
             compose.waitFor("say", "Temporal Weavers Guild")
-            assertEquals(1, count("nothing-read"))
             assertTrue(app.asking.transcript(), app.asking.transcript().contains(NothingRead.SAID))
-
-            // A third turn naming none: the walker is offered on that turn and the next only.
-            mind.talkScript += "Of course."
-            say("thanks")
-            compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 3 }
-            assertEquals(2, mind.toolTurns.size)
         }
     }
 
     @Test
-    fun aRealWalkOnTheNextTurnIsNotMarked() {
+    fun aPointerIsWalkedWithEachMessageUntilHeLiftsIt() {
         Fresh.hatched()
-        mind.talkScript += "Shall I read it?"
+        mind.talkScript += "It says short sentences, one thing at a time."
+        mind.talkScript += "Kindness first, at its heart."
+        mind.talkScript += "Of course."
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("what does my passport tell you about how to work with me")
+            app.asking.point(passport)
+            compose.waitFor("pointer-chip-name", "▸ passport:Phenomemental")
+            say("how should you work with me?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
+            val first = mind.talkMessages[0]
+            assertTrue(
+                first,
+                first.contains(
+                    "how should you work with me?\n\n" +
+                        "(He is pointing at his block passport:Phenomemental. The app walked it, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part; then its shape, worked out by the app:)\n" +
+                        "Matthew Bushell — digital social innovator.\n  1  The heart.",
+                ),
+            )
+            assertEquals("the walker offered", 1, mind.toolTurns.size)
+            assertTrue(mind.toolJsons[0], mind.toolJsons[0].contains("he is pointing at passport:Phenomemental. Read it,"))
+            compose.waitFor("file-chip-pointed", "you pointed here: Sundial walked its top lines")
+            // Still pointed at: walked and handed again with his next words, as what she was handed is let go after each turn.
+            say("and at its heart?")
+            compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 2 }
+            assertTrue(mind.talkMessages[1], mind.talkMessages[1].contains("(He is pointing at his block passport:Phenomemental."))
+            assertEquals(2, mind.toolTurns.size)
+            assertEquals(2, mind.forgotten.size)
+            // Lifted: nothing handed, no walker.
+            compose.tap("pointer-lift")
+            compose.waitUntil(5_000) { app.asking.pointers.isEmpty() }
+            say("thanks")
+            compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 3 }
+            assertFalse(mind.talkMessages[2], mind.talkMessages[2].contains("(He is pointing"))
+            assertEquals(2, mind.toolTurns.size)
+            assertTrue(app.asking.transcript(), app.asking.transcript().contains("He pointed at passport:Phenomemental: walked by the app, handed beside his words."))
+        }
+    }
+
+    @Test
+    fun aRealWalkIsNotMarked() {
+        Fresh.hatched()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitFor("dial")
+            app.asking.point(passport)
             mind.walkArgs = mapOf("block" to "passport:Phenomemental", "spindle" to "1")
             mind.talkScript += "Data received: at 1 it says The heart."
-            say("do what you think is best")
+            say("what's at 1?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.isNotEmpty() }
             assertTrue(mind.walkResults.single(), mind.walkResults.single().contains("1  The heart."))
             compose.waitFor("walked-chip", "walked passport:Phenomemental at 1")

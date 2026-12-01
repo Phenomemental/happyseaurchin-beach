@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.phenomemental.pocketbeach.PocketApp
-import com.phenomemental.pocketbeach.bsp.Acts
 import com.phenomemental.pocketbeach.bsp.Answer
 import com.phenomemental.pocketbeach.bsp.Asked
 import com.phenomemental.pocketbeach.bsp.Chats
@@ -26,6 +25,7 @@ import com.phenomemental.pocketbeach.bsp.HerWindow
 import com.phenomemental.pocketbeach.bsp.JsObj
 import com.phenomemental.pocketbeach.bsp.Keep
 import com.phenomemental.pocketbeach.bsp.parseJson
+import com.phenomemental.pocketbeach.bsp.Pointing
 import com.phenomemental.pocketbeach.bsp.PoolMessage
 import com.phenomemental.pocketbeach.bsp.Posted
 import com.phenomemental.pocketbeach.bsp.Region
@@ -112,20 +112,20 @@ class Asking(private val app: PocketApp) {
         /** Sundial 0.12: the files he added to this message, read in as text beneath his words; shown as chips on it. */
         var files: List<Chats.Attached> = emptyList()
             internal set
-        /** Sundial 0.13: the blocks his words named, the walker offered her on this turn only; and what she walked, for the chip on her reply. */
-        var named: List<String> = emptyList()
-            internal set
-        var walked: List<String> = emptyList()
-            internal set
         /**
-         * Sundial 0.13.3: the blocks his words named, read by the app before she answered (each its disc at pscale 0) and handed her
-         * beside his words, shown as chips on his message; the blocks the walker was offered for (named on this turn and the turn before);
-         * and whether her reply wrote a tool call or "data received" with nothing read from his blocks, marked so beneath it.
+         * Sundial 0.13.10, pointing (spine:pocket-beach 1.1111787199998922): the pointers on when he sent it; what the app walked
+         * for them and handed her beside his words, shown as chips on his message; the blocks the walker was offered for, those
+         * pointed at; and what she walked, for the chip on her reply. Nothing is read in because his words named a block.
          */
-        var read: List<Chats.Attached> = emptyList()
+        var pointed: List<Pointing.Pointer> = emptyList()
+            internal set
+        var handed: List<Chats.Attached> = emptyList()
             internal set
         var offered: List<String> = emptyList()
             internal set
+        var walked: List<String> = emptyList()
+            internal set
+        /** Sundial 0.13.3: whether her reply wrote a tool call or "data received" with nothing read from his blocks, marked so beneath it. */
         var nothingRead by mutableStateOf(false)
             internal set
         /** Sundial 0.13.6: what she was handed on this turn was let go after it, her conversation keeping his words and her reply. */
@@ -151,9 +151,6 @@ class Asking(private val app: PocketApp) {
             internal set
         /** How it ended, with what was written and posted, once it has. */
         var over by mutableStateOf<Stage.Over?>(null)
-            internal set
-        /** The block his words named when she only talked: the app offers to keep them there ("Keep this in Million?"). */
-        var keepIn by mutableStateOf<String?>(null)
             internal set
         /** 0.6.1, for the saved conversation: which model and settings answered each job. */
         var jobs = ""
@@ -540,10 +537,11 @@ class Asking(private val app: PocketApp) {
         question = ""
         // Sundial 0.10.1: the bring-up line goes once he sends a message.
         app.hatching.dismissNotice()
-        history.lastOrNull()?.keepIn = null
         val e = Exchange(q)
         e.files = attached.toList()
         attached.clear()
+        // Sundial 0.13.10: the pointers on as he sends; they stay on until he lifts them.
+        e.pointed = pointers.toList()
         history += e
         live = ""
         e.answeredBy += MindJob.TALK
@@ -583,24 +581,20 @@ class Asking(private val app: PocketApp) {
                         val saidAt = java.time.Instant.ofEpochMilli(e.at).atZone(now.zone)
                         val last = lastMessageBefore(e.at)
                         e.stamp = HerWindow.stamp(saidAt, last)
-                        // Sundial 0.13 (spine:pocket-beach 1.1111787199994): the blocks of his his words name. Sundial 0.13.3: the app reads each
-                        // first, its root and each part's opening line, and hands it her beside his words as the paperclip does; the walker is
-                        // offered for the blocks named on this turn and the turn before, so she can go deeper where she chooses.
-                        e.named = runCatching { Walking.named(q, app.pages.shore().mine.map { it.name }, h) }.getOrDefault(emptyList())
-                        // Sundial 0.13.6: what she is handed is hers for this turn only (her conversation lets it go after), so a block his
-                        // words name is handed her each turn they name it: its top lines as bsp() reads them, a few hundred tokens. What she
-                        // was handed on this turn isn't handed again within it, as a walk of the same top.
-                        val given = mutableSetOf<String>()
-                        e.read = e.named.mapNotNull { n -> runCatching { Chats.readByApp(app.pages, Region.POCKET, n) }.getOrNull() }
+                        // Sundial 0.13.10, pointing, not naming (spine:pocket-beach 1.1111787199998922): the app walks each block or place
+                        // he points at and hands her the walk beside his words; the walker is offered for the blocks pointed at, and only
+                        // those, so she can go deeper where she chooses. Nothing is read in because his words matched a block's name.
+                        // Sundial 0.13.6 holds: what she is handed is hers for this turn only (her conversation lets it go after), so a
+                        // pointer's walk is handed her on each turn while it is on.
+                        e.handed = e.pointed.mapNotNull { p -> runCatching { Pointing.walk(app.pages, p) }.getOrNull() }
                         val files = e.files
-                        given += e.read.map { it.name } + files.filter { it.block || it.view }.map { it.name }
-                        conversation.read += e.read.map { "his ${it.name}, its opening lines, read by the app" }
-                        e.offered = (e.named + history.dropLast(1).lastOrNull()?.named.orEmpty()).distinct()
+                        conversation.read += e.handed.map { "his ${it.chip}, pointed at, walked by the app" }
+                        e.offered = Pointing.offered(e.pointed)
                         // Sundial 0.12, Gemma released: her turn is the time and his words, and nothing added to shape how she answers.
                         // Sundial 0.13.7: his first words in a conversation the greeting opened carry its question beside them, as what
                         // Sundial asked him, never as a turn of hers.
                         val greetedWith = greeting?.takeIf { first && it.day == Keep.dayOf(e.at) }?.question
-                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.read), saidAt, last, greetedWith)
+                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.handed), saidAt, last, greetedWith)
                         sent = message
                         val echo = HerWindow.echoLines(message)
                         // Sundial 0.12: the echo filter is given only the app's own lines (the time it stamps on his turn); his words are hers to say.
@@ -633,21 +627,20 @@ class Asking(private val app: PocketApp) {
                         val walks = mutableListOf<Walking.Walked>()
                         val reply = if (e.offered.isEmpty()) t.stream.say(message, piece)
                         else t.sayWithTool(message, WalkTool.forBlocks(e.offered), call = { c ->
+                            // Sundial 0.13.10: what she walks is handed her as walked, even what the app handed her with his words on
+                            // this turn. On the laptop (trial/ladder-b), told instead that it was above (0.13.5), she gave that line
+                            // back to him as her answer; what she is handed is let go after the turn (0.13.6), so a walk twice costs little.
                             val w = Walking.walk(app.pages, c.arguments, e.offered, h)
-                            // Sundial 0.13.5: a block, or a place in it, already handed her on this turn isn't handed her again.
-                            val key = if (w.spindle == null) w.block.orEmpty() else w.block + "\n" + w.text
-                            val again = w.found && (key in given || (w.spindle == null && w.block in given))
-                            val handed = if (again) Walking.again(w) else w.also { if (it.found) given += key }
-                            walks += handed
-                            handed.text
+                            walks += w
+                            w.text
                         }, piece = piece).reply
                         e.walked = walks.map { it.said }
                         // Sundial 0.13.5: how full her conversation is now, shown beneath it.
                         held = t.tokens()
                         contextSize = app.running(MindJob.TALK).context
                         // Sundial 0.13.6: what she was handed on this turn is let go: the turn stays in her conversation as his words and
-                        // her reply. If she needs a block again, his words name it again or she walks it.
-                        if (e.read.isNotEmpty() || files.isNotEmpty() || walks.any { it.found }) {
+                        // her reply. While a pointer is on, its walk is handed her again with his next words.
+                        if (e.handed.isNotEmpty() || files.isNotEmpty() || walks.any { it.found }) {
                             t.forgetHanded(Talking.said(q))
                             e.letGo = true
                         }
@@ -655,7 +648,7 @@ class Asking(private val app: PocketApp) {
                         // blocks on this turn, is marked so beneath her reply. Her words stay as she wrote them.
                         // A file he added with the paperclip is something given her: a reply answering from it is never marked (his
                         // phone, 19:21: "Read the attached", and the mark fired on her summary of the file).
-                        e.nothingRead = walks.none { it.found } && e.read.isEmpty() && e.files.isEmpty() && NothingRead.pretends(reply)
+                        e.nothingRead = walks.none { it.found } && e.handed.isEmpty() && e.files.isEmpty() && NothingRead.pretends(reply)
                         conversation.read += walks.filter { it.found }.map { "his ${it.chip}" }
                         pace = t.pace.copy(if (first) t.pace.loadMs else null).also { p ->
                             p.turns.addAll(t.pace.turns.drop(before))
@@ -721,11 +714,22 @@ class Asking(private val app: PocketApp) {
 
     // ── Sundial 0.13.9, part A: the actions his kernel offers, run by the cook's walker, answered in the app's own cards ──
 
-    /** What an action came to, as the app's own card beneath his tap: what the app said, a line set out for his yes, and how it ended. */
+    /**
+     * What an action came to, as the app's own card beneath his tap: what the app said, and her words where a step gave her a
+     * small job, each marked as hers (Sundial 0.13.10); a line set out for his yes; and how it ended. Sundial 0.13.10: the line
+     * set out is kept once he has answered ([asked]), with his answer, for the log.
+     */
     class AppCard(val action: String) {
-        var lines by mutableStateOf<List<String>>(emptyList())
+        var lines by mutableStateOf<List<Cook.Spoken>>(emptyList())
             internal set
         var setOut by mutableStateOf<Cook.Card.Line?>(null)
+            internal set
+        var asked: Cook.Card.Line? = null
+            internal set
+        var answer: String? = null
+            internal set
+        /** Sundial 0.13.10: she is answering the small job a step gave her. */
+        var herNow by mutableStateOf(false)
             internal set
         var outcome by mutableStateOf<String?>(null)
             internal set
@@ -737,7 +741,7 @@ class Asking(private val app: PocketApp) {
 
     /** Run [a]: his tap shown as his, the app's card beneath it. Nothing of it is handed her. */
     fun runAction(a: Cook.Action) {
-        if (stage is Stage.Thinking || benchRunning || history.any { it.app?.setOut != null }) return
+        if (stage is Stage.Thinking || benchRunning || history.any { it.app?.setOut != null || it.app?.herNow == true }) return
         val h = hatched() ?: return
         val e = Exchange("⋯ ${a.words}")
         e.app = AppCard(a.words)
@@ -748,7 +752,7 @@ class Asking(private val app: PocketApp) {
             }
             val w = started.walk
             if (w == null) {
-                e.app?.lines = listOf("“${a.words}” didn't run: ${started.refused.joinToString("; ")}.")
+                e.app?.lines = listOf(Cook.Spoken("“${a.words}” didn't run: ${started.refused.joinToString("; ")}."))
                 endAction(e, null)
             } else {
                 e.app?.walk = w
@@ -761,14 +765,30 @@ class Asking(private val app: PocketApp) {
         val card = e.app ?: return
         card.lines = w.said.toList()
         val asked = (w.waiting as? Cook.Wait.Him)?.card
+        val her = w.waiting as? Cook.Wait.HerAsked
         when {
-            asked is Cook.Card.Line -> card.setOut = asked
+            asked is Cook.Card.Line -> { card.setOut = asked; card.asked = asked }
+            // Sundial 0.13.10, part B: a step gives her a small job, with the material it names; her words are shown as hers.
+            her != null -> {
+                card.herNow = true
+                scope.launch {
+                    val words = withContext(Dispatchers.IO) {
+                        runCatching {
+                            talking.withLock { app.mind.ask(HerWindow.released(ZonedDateTime.now()), her.turn, app.running(MindJob.TALK)).text }
+                        }.getOrNull()
+                    }
+                    card.herNow = false
+                    withContext(Dispatchers.IO) { runCatching { w.herWords(words) } }
+                    showWalk(e, w)
+                }
+            }
             w.waiting != null -> {
                 w.notNow()
-                card.lines = card.lines + "This action waits on something the app can't show here yet, so it stopped."
+                card.lines = card.lines + Cook.Spoken("This action waits on something the app can't show here yet, so it stopped.")
                 endAction(e, null)
             }
-            else -> endAction(e, w.accounts.takeIf { it.isNotEmpty() }?.joinToString("; ") { it.substringAfter(": ").replaceFirstChar(Char::uppercase) })
+            // Sundial 0.13.10: what his yes wrote, said once; the recipe's own ACCOUNT lines only when nothing was written.
+            else -> endAction(e, (w.wrote.ifEmpty { w.accounts.map { it.substringAfter(": ") } }).takeIf { it.isNotEmpty() }?.joinToString("; ") { it.replaceFirstChar(Char::uppercase) })
         }
         changed()
     }
@@ -777,6 +797,7 @@ class Asking(private val app: PocketApp) {
     fun actionYes(e: Exchange) {
         val w = e.app?.walk ?: return
         e.app?.setOut = null
+        e.app?.answer = "yes"
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { w.yes() } }
             showWalk(e, w)
@@ -788,6 +809,7 @@ class Asking(private val app: PocketApp) {
         val w = e.app?.walk ?: return
         w.notNow()
         e.app?.setOut = null
+        e.app?.answer = "not now"
         endAction(e, "Nothing was written.")
     }
 
@@ -796,6 +818,8 @@ class Asking(private val app: PocketApp) {
         val note = outcome ?: "The app answered."
         e.over = Stage.Over(null, null, null, note)
         e.note = note
+        // Sundial 0.13.10: the conversation in hand is kept with the action in it.
+        keepTalk()
         changed()
     }
 
@@ -1000,36 +1024,7 @@ class Asking(private val app: PocketApp) {
     /** Her reply is in: Sundial 0.12, the plain chat, she talked, and the exchange ends with her words. */
     private fun answered(e: Exchange) {
         val shown = Stage.Shown(asAsked(Talks.Answered(Talks.Route.TALK, e.said, emptyList(), null, null, e.talk)), e.took ?: 0, e.pace, e.firstShown)
-        // What he told her names one of his blocks: the app offers to keep it there, while it's the last thing said.
-        if (e === history.lastOrNull()) e.keepIn = Talks.keepIn(e.question, app.pages)
         finish(e, shown, "She talked.")
-    }
-
-    /** Matthew tapped "Keep this in …?": his words, as he said them, planned as a line added to that block, for Yes. */
-    fun keep(e: Exchange? = history.lastOrNull()) {
-        val block = e?.keepIn ?: return
-        e.keepIn = null
-        byApp(e, listOf(Acts.Action.Add(block, null, e.question)), "It couldn't be kept in $block")
-    }
-
-    /**
-     * A proposal the app makes itself from his words (0.6.4), planned on a
-     * copy, for his Yes. Shown as her talk was timed: the app's offer is made
-     * in no time.
-     */
-    private fun byApp(e: Exchange, actions: List<Acts.Action>, couldnt: String) {
-        scope.launch {
-            val planned = withContext(Dispatchers.IO) {
-                Acts.propose("", actions, app.storage, app.shelf, shellOpening(), HelloWorld.seal(), System.currentTimeMillis())
-            }
-            val a = Talks.Answered(Talks.Route.ACT, "", emptyList(), planned, planned.problem, e.talk, actions)
-            val shown = Stage.Shown(asAsked(a), e.took ?: 0, e.pace, e.firstShown)
-            when {
-                planned.problem != null -> finish(e, shown, "$couldnt: ${planned.problem}")
-                planned.proposal?.asks != true -> finish(e, shown, planned.proposal?.refusal?.let { "$couldnt: $it" } ?: "Nothing to say yes to.")
-                else -> e.waiting = shown
-            }
-        }
     }
 
     /** The exchange whose [waiting] is of [kind], the newest. */
@@ -1162,6 +1157,8 @@ class Asking(private val app: PocketApp) {
         stage = Stage.Writing
         history.clear()
         context.values.forEach { it.clear() }
+        // Sundial 0.13.10: a new chat starts with nothing pointed at.
+        pointers.clear()
         // Sundial 0.10.1 (item 10): the new conversation opens with the greeting alone: his tomorrow line, then her one question.
         keptShell = null
         keepNote = null
@@ -1193,13 +1190,43 @@ class Asking(private val app: PocketApp) {
         if (attached.none { it.name == file.name }) attached += file
     }
 
+    /**
+     * Sundial 0.13.10, pointing (spine:pocket-beach 1.1111787199998922): what he points at, each a chip above the box. A
+     * pointer stays on until he lifts it, and more than one may be on; a new chat starts with none.
+     */
+    val pointers = mutableStateListOf<Pointing.Pointer>()
+
+    /** Point at [p]: on until he lifts it; once only. */
+    fun point(p: Pointing.Pointer) {
+        if (p !in pointers) pointers += p
+    }
+
+    /** Lift the pointer [p]. */
+    fun lift(p: Pointing.Pointer) {
+        pointers.remove(p)
+    }
+
     /** Sundial 0.12: his kept conversations, newest first (the app's own files, never blocks). */
     fun keptTalks(): List<Chats.Kept> = runCatching { Chats.all(java.io.File(app.filesDir, TALKS)) }.getOrDefault(emptyList())
 
-    /** Sundial 0.12: the conversation in hand, as kept and shared. */
-    fun talkInHand(): Chats.Kept? = history.filter { it.said.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { ex ->
-        Chats.Kept(ex.first().at, ex.map { Chats.Said(it.question, it.files, it.said, it.at) })
+    /**
+     * Sundial 0.12: the conversation in hand, as kept and shared. Sundial 0.13.10: an action he tapped is in it too, with what the
+     * app's card said and her words where a step asked her (marked as hers), so the conversation shared is the one he had.
+     */
+    fun talkInHand(): Chats.Kept? = history.filter { it.said.isNotBlank() || it.app?.lines?.isNotEmpty() == true }.takeIf { it.isNotEmpty() }?.let { ex ->
+        Chats.Kept(ex.first().at, ex.map { x ->
+            val c = x.app
+            if (c == null) Chats.Said(x.question, x.files + x.handed, x.said, x.at)
+            else Chats.Said(x.question, emptyList(), appText(c), x.at, app = true)
+        })
     }
+
+    /** Sundial 0.13.10: an action's card as text: the app's lines, hers marked as hers, the line set out and his answer, how it ended. */
+    private fun appText(c: AppCard): String = buildString {
+        for (l in c.lines) appendLine(if (l.hers) "Gemma: ${l.words}" else l.words)
+        c.asked?.let { appendLine("Set out for your yes: “${it.words}” beneath ${it.address} of ${it.block}" + (c.answer?.let { a -> "; you said $a." } ?: ".")) }
+        c.outcome?.let { appendLine(it) }
+    }.trim()
 
     /** Sundial 0.12: the conversation in hand kept inside the app after each reply, for the list of older ones. */
     private fun keepTalk() {
@@ -1210,8 +1237,9 @@ class Asking(private val app: PocketApp) {
     /** Forget the Ask in hand and the conversation without logging them, as the device tests begin. */
     fun reset() {
         job?.cancel()
-        // Sundial 0.12: the files waiting for his next message go with the Ask in hand.
+        // Sundial 0.12: the files waiting for his next message go with the Ask in hand; Sundial 0.13.10, and the pointers on.
         attached.clear()
+        pointers.clear()
         question = ""
         live = ""
         stage = Stage.Writing
@@ -1249,9 +1277,10 @@ class Asking(private val app: PocketApp) {
             appendLine()
             appendLine("${time.format(at(e.at))} Matthew: ${e.question}")
             // Sundial 0.13.9: an action he tapped, answered by the app, never by her.
+            // Sundial 0.13.10: her words where a step gave her a small job, marked as hers; the line set out kept with his answer.
             e.app?.let { c ->
-                for (line in c.lines) appendLine("The app: " + line.replace("\n", "\n  "))
-                c.setOut?.let { appendLine("  Set out for his yes: “${it.words}” beneath ${it.address} of ${it.block}.") }
+                for (line in c.lines) appendLine((if (line.hers) "Gemma, asked by the recipe: " else "The app: ") + line.words.replace("\n", "\n  "))
+                c.asked?.let { appendLine("  Set out for his yes: “${it.words}” beneath ${it.address} of ${it.block}" + (c.answer?.let { a -> "; he said $a." } ?: "; waiting on his answer.")) }
                 c.outcome?.let { appendLine("  How it ended: $it") }
                 continue
             }
@@ -1261,8 +1290,13 @@ class Asking(private val app: PocketApp) {
             e.unfinished?.let { appendLine("  $it") }
             e.slower?.let { appendLine("  $it") }
             if (e.copied.isNotEmpty()) appendLine("  Left out of her reply, as her turn played back: " + e.copied.joinToString(" / "))
-            if (e.named.isNotEmpty()) appendLine("  His words named ${e.named.joinToString()}: read by the app, " + e.read.joinToString { it.name }.ifEmpty { "nothing" } + ", its opening lines beside his words.")
-            if (e.offered.isNotEmpty()) appendLine("  The walker offered for ${e.offered.joinToString()}" + (e.offered.filter { it !in e.named }.takeIf { it.isNotEmpty() }?.let { " (${it.joinToString()} named the turn before)" } ?: "") + "; she " + (e.walked.joinToString("; ").ifEmpty { "walked nothing" }) + ".")
+            // Sundial 0.13.10: what he pointed at, what the app walked for it, and the walker offered for those blocks.
+            if (e.pointed.isNotEmpty()) {
+                val gone = e.pointed.filter { p -> e.handed.none { it.name == p.block && it.at == p.address } }
+                appendLine("  He pointed at ${e.pointed.joinToString { it.chip }}: walked by the app, handed beside his words" +
+                    (if (gone.isEmpty()) "." else "; ${gone.joinToString { it.chip }} no longer stands, so nothing was handed for it."))
+            }
+            if (e.offered.isNotEmpty()) appendLine("  The walker offered for ${e.offered.joinToString()}; she " + (e.walked.joinToString("; ").ifEmpty { "walked nothing" }) + ".")
             if (e.files.isNotEmpty()) appendLine("  He added: " + e.files.joinToString { f -> f.name + if (f.view) " (" + (if (f.walked) "his walk of it" else "its top lines") + ", and its shape)" else "" } + ".")
             if (e.letGo) appendLine("  What she was handed on this turn was let go after it: her conversation keeps his words and her reply.")
             if (e.nothingRead) appendLine("  ${NothingRead.SAID} (Her reply wrote a tool call, or said data was received.)")

@@ -15,20 +15,28 @@ object Chats {
      * as JSON (spine:pocket-beach 1.111178719993, revised 22 November): it is
      * readable text, its root line and parts indented; [whole] is false when it
      * was too big for her window, so she has its root and each part's opening
-     * line, and the chip says so. Sundial 0.13.3: [byApp], a block his words
-     * named, read by the app itself before she answers (its disc at pscale 0),
-     * beside his words as the paperclip's are; its chip says Sundial read it.
-     * Sundial 0.13.5: [view], talk about this; Sundial 0.13.6: [walked], from
-     * the walker (what the walk printed), else from the editor (the block's
-     * top lines as bsp() reads them).
+     * line, and the chip says so. Sundial 0.13.5: [view], talk about this;
+     * Sundial 0.13.6: [walked], from the walker (what the walk printed), else
+     * from the editor (the block's top lines as bsp() reads them). Sundial
+     * 0.13.10, pointing (spine:pocket-beach 1.1111787199998922): [pointed], a
+     * block he points at, or the place [at] in it, walked by the app and
+     * handed her beside his words; nothing is read in because his words
+     * matched a block's name.
      */
     data class Attached(
-        val name: String, val text: String, val block: Boolean, val whole: Boolean = true, val byApp: Boolean = false,
-        val view: Boolean = false, val walked: Boolean = false,
-    )
+        val name: String, val text: String, val block: Boolean, val whole: Boolean = true,
+        val view: Boolean = false, val walked: Boolean = false, val pointed: Boolean = false, val at: String = "",
+    ) {
+        /** What it is, as a chip says it: the block, and the place when he pointed at one. */
+        val chip: String get() = if (at.isEmpty()) name else "$name at $at"
+    }
 
-    /** One exchange: his words, the files with them, her reply, and when he sent it. */
-    data class Said(val his: String, val files: List<Attached>, val hers: String, val atMs: Long)
+    /**
+     * One exchange: his words, the files with them, her reply, and when he
+     * sent it. Sundial 0.13.10: [app], an action he tapped, answered by the
+     * app itself, never by her: [hers] is then what the app's card said.
+     */
+    data class Said(val his: String, val files: List<Attached>, val hers: String, val atMs: Long, val app: Boolean = false)
 
     /** A conversation as kept: when it began, and its exchanges in order. */
     data class Kept(val startedMs: Long, val exchanges: List<Said>) {
@@ -49,9 +57,10 @@ object Chats {
             append("\n\n(")
             append(
                 when {
+                    f.pointed && f.at.isEmpty() -> "He is pointing at his block ${f.name}. The app walked it, as bsp() reads it: $TOP_LINES; then its shape, worked out by the app:"
+                    f.pointed -> "He is pointing at ${f.at} in his block ${f.name}. The app walked to it: the path from the block's opening line down to it, then the lines beneath it:"
                     f.view && f.walked -> "What he is looking at: his walk of the block ${f.name}, then its shape, worked out by the app:"
                     f.view -> "His block ${f.name}, which he is looking at, as bsp() reads it: $TOP_LINES; then its shape, worked out by the app:"
-                    f.byApp -> "His block ${f.name}, which his words named, as bsp() reads it: $TOP_LINES:"
                     f.block && f.whole -> "His block ${f.name}: its opening line, then each part beneath it:"
                     f.block -> "His block ${f.name}, too big to read whole here, as bsp() reads it: $TOP_LINES:"
                     else -> "His file ${f.name}:"
@@ -75,17 +84,8 @@ object Chats {
         return Attached(name, discText(pages, region, name) ?: return null, block = true, whole = false)
     }
 
-    /**
-     * Sundial 0.13.3 (spine:pocket-beach 1.1111787199994, revised 23
-     * November): a block his words named, read by the app before she answers:
-     * its root and each part's opening line, the disc at pscale 0. Null when
-     * there is no such block.
-     */
     /** What a block's top lines are, in words, wherever she is handed them (Sundial 0.13.6). */
     const val TOP_LINES = "the start of its opening line and of each part's, and how many lines stand beneath each part"
-
-    fun readByApp(pages: Pages, region: Region, name: String): Attached? =
-        discText(pages, region, name)?.let { Attached(name, it, block = true, whole = false, byApp = true) }
 
     /**
      * Sundial 0.13.5, talk about this: what he is looking at ([view], as his
@@ -143,12 +143,12 @@ object Chats {
         (dir.listFiles() ?: emptyArray()).filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in TEXT_KINDS }
             .sortedByDescending { it.lastModified() }
 
-    /** A conversation as text, to share out or save: his words and hers, a line between each. */
+    /** A conversation as text, to share out or save: his words and hers, a line between each; an action he tapped, with the app's answer. */
     fun asText(kept: Kept, his: String = "Matthew", hers: String = "Gemma"): String = kept.exchanges.joinToString("\n\n") { s ->
         buildString {
             append("$his: ${s.his.trim()}")
-            if (s.files.isNotEmpty()) append("\n(with ${s.files.joinToString(", ") { it.name }})")
-            if (s.hers.isNotBlank()) append("\n\n$hers: ${s.hers.trim()}")
+            if (s.files.isNotEmpty()) append("\n(with ${s.files.joinToString(", ") { if (it.pointed) "pointing at ${it.chip}" else it.name }})")
+            if (s.hers.isNotBlank()) append("\n\n${if (s.app) "Sundial" else hers}: ${s.hers.trim()}")
         }
     }
 
@@ -158,8 +158,13 @@ object Chats {
         "started" to JsNum(kept.startedMs.toDouble()),
         "exchanges" to JsArr(kept.exchanges.map { s ->
             JsObj.of(
-                "his" to str(s.his), "hers" to str(s.hers), "at" to JsNum(s.atMs.toDouble()),
-                "files" to JsArr(s.files.map { f -> JsObj.of("name" to str(f.name), "text" to str(f.text), "block" to JsBool(f.block), "whole" to JsBool(f.whole)) as Js? }.toMutableList()),
+                "his" to str(s.his), "hers" to str(s.hers), "at" to JsNum(s.atMs.toDouble()), "app" to JsBool(s.app),
+                "files" to JsArr(s.files.map { f ->
+                    JsObj.of("name" to str(f.name), "text" to str(f.text), "block" to JsBool(f.block), "whole" to JsBool(f.whole)).also { o ->
+                        // Sundial 0.13.10: a block or place he pointed at, kept as such.
+                        if (f.pointed) { o["pointed"] = JsBool(true); o["at"] = str(f.at) }
+                    } as Js?
+                }.toMutableList()),
             ) as Js?
         }.toMutableList()),
     ))!!
@@ -173,9 +178,12 @@ object Chats {
                 Said(
                     (x["his"] as JsStr).value, ((x["files"] as? JsArr)?.items ?: emptyList()).map { f ->
                         val g = f as JsObj
-                        Attached((g["name"] as JsStr).value, (g["text"] as JsStr).value, (g["block"] as? JsBool)?.value ?: false, (g["whole"] as? JsBool)?.value ?: true)
+                        Attached(
+                            (g["name"] as JsStr).value, (g["text"] as JsStr).value, (g["block"] as? JsBool)?.value ?: false, (g["whole"] as? JsBool)?.value ?: true,
+                            pointed = (g["pointed"] as? JsBool)?.value ?: false, at = (g["at"] as? JsStr)?.value ?: "",
+                        )
                     },
-                    (x["hers"] as? JsStr)?.value ?: "", (x["at"] as JsNum).value.toLong(),
+                    (x["hers"] as? JsStr)?.value ?: "", (x["at"] as JsNum).value.toLong(), (x["app"] as? JsBool)?.value ?: false,
                 )
             },
         )

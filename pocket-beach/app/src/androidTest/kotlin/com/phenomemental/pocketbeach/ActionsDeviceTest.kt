@@ -9,6 +9,7 @@ import com.phenomemental.pocketbeach.bsp.TestRecipes
 import com.phenomemental.pocketbeach.net.HttpsWire
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -111,6 +112,52 @@ class ActionsDeviceTest {
             val log = app.asking.transcript()
             assertTrue(log, log.contains("The app: Good morning from your cook."))
             assertTrue("nothing of any of it handed her", mind.talkMessages.isEmpty())
+            // Sundial 0.13.10: the line set out kept with his answer, and what his yes wrote said once.
+            assertTrue(log, log.contains("Set out for his yes: “A line added by the test cook.” beneath 3 of test:block; he said not now."))
+            assertTrue(log, log.contains("Set out for his yes: “A line added by the test cook.” beneath 3 of test:block; he said yes."))
+            assertTrue(log, log.contains("How it ended: Wrote “A line added by the test cook.” beneath 3 of test:block\n"))
+            assertFalse("the recipe's ACCOUNT line not said again", log.contains("A line added beneath 3 of test:block, on his yes"))
+            // Shared, the conversation has the actions in it, as the app answered them.
+            val shared = com.phenomemental.pocketbeach.bsp.Chats.asText(app.asking.talkInHand()!!)
+            assertTrue(shared, shared.contains("Matthew: ⋯ Hello\n\nSundial: Good morning from your cook."))
+        }
+    }
+
+    /**
+     * Sundial 0.13.10, part B: a recipe's step gives her one small job with
+     * the material it names; her words are shown as hers, on the app's card,
+     * never as the app's. Old test recipes are brought up to date, his own
+     * changes kept.
+     */
+    @Test
+    fun aStepGivesHerASmallJobAndHerWordsShowAsHers() {
+        Fresh.hatched()
+        // The test recipes as 0.13.9 made them, his hello changed.
+        val oldKernel = TestRecipes.kernel().also { it.remove("6"); it.remove("7") }
+        val oldCook = TestRecipes.cook().also { it.remove("6"); it.remove("7"); (it["1"] as com.phenomemental.pocketbeach.bsp.JsObj)["1"] = com.phenomemental.pocketbeach.bsp.str("SAY. Hello from Matthew's cook.") }
+        val oldBlock = TestRecipes.block().also { it.remove("4") }
+        for ((n, b) in listOf(TestRecipes.KERNEL to oldKernel, TestRecipes.COOK to oldCook, TestRecipes.BLOCK to oldBlock)) check(app.pages.carryOut(app.pages.planKeep(n, b)).ok)
+        mind.jobScript += "The test block has a few parts to read, walk and add to."
+        mind.jobScript += "What did you make or mend with your hands today?"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitFor("dial")
+            compose.menu("places-recipes")
+            compose.tap("update-test-recipes")
+            compose.waitFor("update-test-said")
+            compose.tap("update-test-yes")
+            compose.waitFor("make-test-note", "Brought up to date.")
+            assertEquals("SAY. Hello from Matthew's cook.", app.pages.position(Region.POCKET, TestRecipes.COOK, "1.1")?.text)
+            assertEquals(TestRecipes.QUESTION, app.pages.position(Region.POCKET, TestRecipes.BLOCK, "4")?.text)
+            compose.menu("places-today")
+            act("Her sentence about a line")
+            compose.waitFor("app-her-words", "The test block has a few parts to read, walk and add to.")
+            assertTrue(mind.jobTurns[0], mind.jobTurns[0].endsWith("(What the app hands you:)\nThe test block: a few parts to read, walk and add to."))
+            act("Her question for today")
+            compose.waitFor("app-her-words", "What did you make or mend with your hands today?")
+            assertTrue(mind.jobTurns[1], mind.jobTurns[1].endsWith("(What the app hands you:)\n" + TestRecipes.QUESTION))
+            assertTrue("never in her conversation", mind.talkMessages.isEmpty())
+            val log = app.asking.transcript()
+            assertTrue(log, log.contains("Gemma, asked by the recipe: What did you make or mend with your hands today?"))
         }
     }
 }

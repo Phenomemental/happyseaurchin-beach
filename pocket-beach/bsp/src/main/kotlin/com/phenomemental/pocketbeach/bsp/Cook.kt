@@ -120,6 +120,11 @@ object Cook {
         class WalkTo(val block: String, val address: String, val into: String) : Verb()
         /** [words] set out beneath [address] of [block], for his yes. */
         class SetLine(val words: String, val address: String, val block: String) : Verb(Reader.HIM)
+        /** Sundial 0.13.10: the words at [address] of [block], carried as [into]. */
+        class ReadPlace(val block: String, val address: String, val into: String) : Verb()
+        // Sundial 0.13.10, part B: Gemma given a small job.
+        /** She is handed what [material] carries and asked [ask]; her words, shown as hers, carried as [into]. */
+        class AskHer(val ask: String, val material: String, val into: String) : Verb(Reader.SHE)
     }
 
     private const val CAP = """THE [A-Z][A-Z ]*[A-Z](?![A-Za-z])"""
@@ -255,6 +260,9 @@ object Cook {
         rx("""Read the opening line of ([\w:.\-]+)\. Carry it as ($CAP)\.""") to { m -> Verb.ReadOpening(m.groupValues[1], m.groupValues[2]) },
         rx("""Walk ([\w:\-]+) to (\d+(?:\.\d+)?)\. Carry it as ($CAP)\.""") to { m -> Verb.WalkTo(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
         rx("""Set out “(.+?)” beneath (\d+(?:\.\d+)?) of ([\w:\-]+), for his yes\.""") to { m -> Verb.SetLine(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
+        rx("""Read (\d+(?:\.\d+)?) of ([\w:\-]+)\. Carry it as ($CAP)\.""") to { m -> Verb.ReadPlace(m.groupValues[2], m.groupValues[1], m.groupValues[3]) },
+        // Sundial 0.13.10, part B: one small job of hers, with the material the recipe names; her words are shown as hers.
+        rx("""Hand her ($CAP) and ask her: “(.+?)” Carry her words as ($CAP)\.""") to { m -> Verb.AskHer(m.groupValues[2], m.groupValues[1], m.groupValues[3]) },
         rx("""On his tap, send it\.""") to { _ -> Verb.OnTapSend },
         rx("""On his tap, run cook (\d(?:\.\d)?)\.""") to { m -> Verb.OnTapRun(m.groupValues[1]) },
         rx("""Cut ($CAP) into its sentences\. Carry them as ($CAP)\.""") to { m -> Verb.Cut(m.groupValues[1], m.groupValues[2]) },
@@ -620,7 +628,15 @@ object Cook {
         }
         /** Sundial: her sheet for the day, drawn from [material] as [line] says. */
         data class HerSheet(val line: String, val material: String) : Wait()
+        /** Sundial 0.13.10: a small job of hers, [ask], with [material] handed her; answered with [Walk.herWords]. */
+        data class HerAsked(val ask: String, val material: String) : Wait() {
+            /** Her turn for it, as she is handed it: the ask, then the material, marked as what the app hands her. */
+            val turn: String get() = "$ask\n\n(What the app hands you:)\n$material"
+        }
     }
+
+    /** Sundial 0.13.10: a line of an action's card: the app's own words, or [hers], Gemma's, shown as hers. */
+    data class Spoken(val words: String, val hers: Boolean = false)
 
     /** His moments, oldest first: as words, his words alone, a moment a line; as she is handed them, each with its time on the phone's clock. */
     class Gathered(val moments: List<Keep.Moment>, val zone: java.time.ZoneId) {
@@ -652,11 +668,13 @@ object Cook {
 
     class Walk(val parsed: Parsed, val world: World, message: String, private val matched: String? = null) {
         val carried = LinkedHashMap<String, Any>()
-        /** Sundial 0.13.9: what the app says, in order, each a card of its own: never her words. */
-        val said = mutableListOf<String>()
+        /** Sundial 0.13.9: what the app says, in order, each a card of its own. Sundial 0.13.10: with her words, each marked as hers. */
+        val said = mutableListOf<Spoken>()
         val trace = mutableListOf<Trace>()
         val handed = mutableListOf<Handed>()
         val accounts = mutableListOf<String>()
+        /** Sundial 0.13.10: what his yes wrote, in words, kept apart from the recipe's own ACCOUNT lines so a card says it once. */
+        val wrote = mutableListOf<String>()
         val reads = mutableListOf<String>()
         var writingCheck = false
             private set
@@ -975,7 +993,7 @@ object Cook {
                 Verb.OnYes -> {
                     val c = card
                     val why = if (c == null) "nothing was set out" else world.write(c)
-                    if (why == null) accounts += written(c!!)
+                    if (why == null) written(c!!).let { accounts += it; wrote += it }
                     note(s, if (why == null) "wrote it" else "couldn't write it: $why")
                     if (why != null) done = true
                 }
@@ -1034,8 +1052,15 @@ object Cook {
                 }
                 is Verb.Say -> {
                     val words = v.words ?: str(v.name!!)
-                    said += words
+                    said += Spoken(words)
                     note(s, "said “${shortly(words)}”")
+                }
+                is Verb.AskHer -> {
+                    if (!has(v.material)) stopSaying(s, "There was nothing to hand her: ${v.material.lowercase().removePrefix("the ")} wasn't read.")
+                    else {
+                        pendingHer = s
+                        wait(s, Wait.HerAsked(v.ask, str(v.material)), "asks her: “${shortly(v.ask)}”, handing her ${v.material}")
+                    }
                 }
                 is Verb.ReadOpening -> {
                     val top = world.pages.position(Region.POCKET, v.block)
@@ -1044,6 +1069,19 @@ object Cook {
                         put(v.into, top.text ?: "(no opening line)")
                         reads += v.block
                         note(s, "read ${v.block}'s opening line", v.into)
+                    }
+                }
+                is Verb.ReadPlace -> {
+                    val at = world.pages.position(Region.POCKET, v.block, v.address)
+                    when {
+                        world.pages.position(Region.POCKET, v.block) == null -> stopSaying(s, "There is no block called ${v.block} in your pocket.")
+                        at == null || at.address.isEmpty() -> stopSaying(s, "There is no place ${v.address} in ${v.block}.")
+                        at.text.isNullOrBlank() -> stopSaying(s, "Nothing is written at ${v.address} of ${v.block}.")
+                        else -> {
+                            put(v.into, at.text)
+                            reads += "${v.block} at ${v.address}"
+                            note(s, "read ${v.address} of ${v.block}", v.into)
+                        }
                     }
                 }
                 is Verb.WalkTo -> {
@@ -1089,7 +1127,7 @@ object Cook {
 
         /** Sundial 0.13.9: the app says plainly why it can't go on, and the walk ends there. */
         private fun stopSaying(s: Step, words: String) {
-            said += words
+            said += Spoken(words)
             note(s, "stopped: $words")
             done = true
             stack.clear()
@@ -1198,6 +1236,28 @@ object Cook {
             note(s, "placed $placedHere of ${moments.size} moment${if (moments.size == 1) "" else "s"}" +
                 (if (six > 0) "; $six named all ${s.ring.size}, counted as none" else "") +
                 (if (union.isEmpty()) "" else ": ${Mark.placesWords(union)}"), v.into)
+        }
+
+        /**
+         * Sundial 0.13.10: her words for the small job she was asked, shown as
+         * hers; null or blank when none came, and the app says so plainly.
+         */
+        fun herWords(words: String?): Walk {
+            val s = pendingHer ?: error("the walker isn't waiting for her")
+            pendingHer = null
+            waiting = null
+            val v = s.verb as Verb.AskHer
+            val w = words?.trim().orEmpty()
+            if (w.isEmpty()) {
+                carried.remove(v.into)
+                said += Spoken("Her words didn't come.")
+                note(s, "her words didn't come")
+            } else {
+                carried[v.into] = w
+                said += Spoken(w, hers = true)
+                note(s, "she answered", v.into)
+            }
+            return go()
         }
 
         /** Sundial: her sheet for the day, or null when she gave none. */

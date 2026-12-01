@@ -449,16 +449,38 @@ private fun TestRecipesPart(model: Model, nav: Nav) {
     var note by remember { mutableStateOf<String?>(null) }
     val names = com.phenomemental.pocketbeach.bsp.TestRecipes.all().map { it.first }
     val standing = remember(model.version) { names.filter { app.pages.exists(it) } }
+    // Sundial 0.13.10: test recipes made before part B lack its actions; brought up to date on his yes, his own changes kept.
+    var updating by remember { mutableStateOf(false) }
+    fun had(n: String) = runCatching { app.storage.read(n)?.let { com.phenomemental.pocketbeach.bsp.parseJson(it) as? com.phenomemental.pocketbeach.bsp.JsObj } }.getOrNull()
+    val behind = remember(model.version) { if (standing.size == names.size) runCatching { com.phenomemental.pocketbeach.bsp.TestRecipes.upToDate(::had) }.getOrDefault(emptyList()) else emptyList() }
     Column(Modifier.fillMaxWidth().testTag("test-recipes"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Rule()
         Text("Test recipes", style = Type.heading, color = ink.ink)
         Text(
-            "Three small blocks that show your blocks driving the app: a test kernel listing five actions, a test cook of the recipes they run, " +
+            "Three small blocks that show your blocks driving the app: a test kernel listing its actions, a test cook of the recipes they run, " +
                 "and a test block for them to read, walk and add to. Your own kernel and cook aren't touched. The actions appear in Talk, beside the paperclip.",
             style = Type.small, color = ink.soft,
         )
         if (standing.size == names.size) {
             for (n in names) TextLink(n, { nav.go(Screen.Editor(n)) }, style = Type.body, tag = "open-test:$n")
+            if (behind.isNotEmpty() && !updating) Action("Bring the test recipes up to date", { updating = true; note = null }, Modifier.fillMaxWidth(), tag = "update-test-recipes")
+            else if (behind.isNotEmpty()) {
+                Text(
+                    "Add what ${behind.joinToString(", ") { it.first }} ${if (behind.size == 1) "lacks" else "lack"} from this version of Sundial? Anything you've changed in them stays as you have it.",
+                    style = Type.body, color = ink.ink, modifier = Modifier.testTag("update-test-said"),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Action("Yes, bring them up to date", {
+                        val problems = com.phenomemental.pocketbeach.bsp.TestRecipes.upToDate(::had).mapNotNull { (n, b) ->
+                            runCatching { app.pages.carryOut(app.pages.planWhole(n, b)) }.fold({ if (it.ok) null else "$n: ${it.problem}" }, { "$n: ${it.message}" })
+                        }
+                        updating = false
+                        note = if (problems.isEmpty()) "Brought up to date. The new actions are in Talk." else problems.joinToString("; ")
+                        model.changed()
+                    }, Modifier.weight(1f), strong = true, tag = "update-test-yes")
+                    Action("Not now", { updating = false }, Modifier.weight(1f), tag = "update-test-not-now")
+                }
+            }
         } else if (!asking) Action("Make the test recipes", { asking = true; note = null }, Modifier.fillMaxWidth(), tag = "make-test-recipes")
         else {
             Text("Make ${names.filter { it !in standing }.joinToString(", ")} in your pocket? Nothing of yours changes.", style = Type.body, color = ink.ink, modifier = Modifier.testTag("make-test-said"))

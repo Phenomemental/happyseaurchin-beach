@@ -19,10 +19,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Sundial 0.13, the walk offered when his words name a block
- * (spine:pocket-beach 1.1111787199994): on that turn only she is given the
- * walker; what she walks is handed her as readable text, never JSON; a chip
- * on her reply names it. A turn naming no block has no tool.
+ * Sundial 0.13, the walk (spine:pocket-beach 1.1111787199994): what she
+ * walks is handed her as readable text, never JSON; a chip on her reply names
+ * it. Sundial 0.13.10, pointing, not naming (1.1111787199998922): she is
+ * given the walker while he points at a block, for that block only; a turn
+ * with nothing pointed at has no tool, whatever his words name.
  */
 @RunWith(AndroidJUnit4::class)
 class WalkTurnDeviceTest {
@@ -51,6 +52,8 @@ class WalkTurnDeviceTest {
         "2" to JsObj.of("_" to str("ID checks"), "1" to str("Finish the remaining checks"), "2" to str("Log each one in the register")),
     ))).ok)
 
+    private fun pointAtMembership() = app.asking.point(com.phenomemental.pocketbeach.bsp.Pointing.Pointer("membership"))
+
     private fun say(words: String) {
         compose.waitFor("question")
         compose.onNodeWithTag("question").performTextInput(words)
@@ -60,41 +63,45 @@ class WalkTurnDeviceTest {
     private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     @Test
-    fun aBlockHisWordsNameIsWalkedAndHerReplyCarriesAChip() {
+    fun aBlockHePointsAtIsWalkedAndHerReplyCarriesAChip() {
         Fresh.hatched()
         membership()
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.2")
         mind.talkScript += "At 2.2 it says to log each one in the register."
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("What's at 2.2 in my membership block?")
+            pointAtMembership()
+            say("What's at 2.2?")
             compose.waitUntil(20_000) { app.asking.settled && mind.toolTurns.isNotEmpty() }
             assertEquals("offered on this turn", 1, mind.toolTurns.size)
-            assertTrue("the walker named for the block his words named", mind.toolJsons.single().contains("his words named membership. Read it,") && mind.toolJsons.single().contains("\"enum\":[\"membership\"]"))
+            assertTrue("the walker named for the block he points at", mind.toolJsons.single().contains("he is pointing at membership. Read it,") && mind.toolJsons.single().contains("\"enum\":[\"membership\"]"))
             val handed = mind.walkResults.single()
             assertTrue(handed, handed.contains("(His block membership, walked to 2.2") && handed.contains("    2.2  Log each one in the register"))
             assertTrue("never JSON", !handed.contains("{") && !handed.contains("\"_\""))
             compose.waitFor("say", "log each one in the register")
             compose.waitFor("walked-chip", "walked membership at 2.2")
-            // Sundial 0.13.3: the log says the app read it first, and what she walked.
-            assertTrue(app.asking.transcript(), app.asking.transcript().contains("His words named membership: read by the app, membership, its opening lines beside his words."))
+            // Sundial 0.13.10: the log says what he pointed at, that the app walked it, and what she walked.
+            assertTrue(app.asking.transcript(), app.asking.transcript().contains("He pointed at membership: walked by the app, handed beside his words."))
             assertTrue(app.asking.transcript(), app.asking.transcript().contains("The walker offered for membership; she walked membership at 2.2."))
         }
     }
 
     @Test
-    fun aTurnNamingNoBlockHasNoTool() {
+    fun aTurnWithNothingPointedAtHasNoToolWhateverHisWordsName() {
         Fresh.hatched()
         membership()
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.2")
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("I walked Haven this morning and it was cold.")
+            // His words name the block: nothing is read in, and no walker is offered (no naming in the code).
+            say("And what does my membership block say?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             assertTrue("no tool offered", mind.toolTurns.isEmpty())
+            assertFalse(mind.talkMessages[0], mind.talkMessages[0].contains("(He is pointing") || mind.talkMessages[0].contains("(His block"))
             assertEquals(0, count("walked-chip"))
-            // The next turn naming it is offered the walker, and only that one.
-            say("And what does my membership block say?")
+            // Once he points at it, the walker is offered.
+            pointAtMembership()
+            say("And now?")
             compose.waitUntil(20_000) { app.asking.settled && mind.toolTurns.size == 1 }
             assertEquals(2, mind.talkMessages.size)
         }
@@ -108,7 +115,8 @@ class WalkTurnDeviceTest {
         mind.talkScript += "There's no 2.9 in it; it has two ID checks."
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("What's at 2.9 in my membership block?")
+            pointAtMembership()
+            say("What's at 2.9?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.isNotEmpty() }
             assertEquals("There is no place 2.9 in his block membership. Answer him without it.", mind.walkResults.single())
             compose.waitFor("say", "two ID checks")
@@ -126,7 +134,8 @@ class WalkTurnDeviceTest {
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.9")
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("What's at 2.9 in my membership block?")
+            pointAtMembership()
+            say("What's at 2.9?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.isNotEmpty() }
             assertEquals(1, mind.toolTurns.size)
             assertTrue("no engine on the CPU asked for", mind.warmed.none { it.processor == "CPU" })
@@ -148,7 +157,8 @@ class WalkTurnDeviceTest {
         mind.talkScript += "Three steps stand in it. The second has two checks beneath it, and the third is the agreement to print and sign."
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            say("What do you make of my membership block?")
+            pointAtMembership()
+            say("What do you make of it?")
             // Half her reply, shown while the turn is still going.
             compose.waitFor("live", "Three steps stand in it.")
             assertTrue("still writing", app.asking.stage is com.phenomemental.pocketbeach.ui.Asking.Stage.Thinking)
