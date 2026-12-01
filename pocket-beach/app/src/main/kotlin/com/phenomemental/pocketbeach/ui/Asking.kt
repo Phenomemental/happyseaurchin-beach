@@ -585,11 +585,9 @@ class Asking(private val app: PocketApp) {
                         // he points at and hands her the walk beside his words; the walker is offered for the blocks pointed at, and only
                         // those, so she can go deeper where she chooses. Nothing is read in because his words matched a block's name.
                         // Sundial 0.13.6 holds: what she is handed is hers for this turn only (her conversation lets it go after), so a
-                        // pointer's walk is handed her on each turn while it is on; what was handed isn't handed again within the turn.
-                        val given = mutableSetOf<String>()
+                        // pointer's walk is handed her on each turn while it is on.
                         e.handed = e.pointed.mapNotNull { p -> runCatching { Pointing.walk(app.pages, p) }.getOrNull() }
                         val files = e.files
-                        given += e.handed.map { if (it.at.isEmpty()) it.name else it.name + "@" + it.at } + files.filter { it.block || it.view }.map { it.name }
                         conversation.read += e.handed.map { "his ${it.chip}, pointed at, walked by the app" }
                         e.offered = Pointing.offered(e.pointed)
                         // Sundial 0.12, Gemma released: her turn is the time and his words, and nothing added to shape how she answers.
@@ -629,13 +627,12 @@ class Asking(private val app: PocketApp) {
                         val walks = mutableListOf<Walking.Walked>()
                         val reply = if (e.offered.isEmpty()) t.stream.say(message, piece)
                         else t.sayWithTool(message, WalkTool.forBlocks(e.offered), call = { c ->
+                            // Sundial 0.13.10: what she walks is handed her as walked, even what the app handed her with his words on
+                            // this turn. On the laptop (trial/ladder-b), told instead that it was above (0.13.5), she gave that line
+                            // back to him as her answer; what she is handed is let go after the turn (0.13.6), so a walk twice costs little.
                             val w = Walking.walk(app.pages, c.arguments, e.offered, h)
-                            // Sundial 0.13.5: a block, or a place in it, already handed her on this turn isn't handed her again.
-                            val key = if (w.spindle == null) w.block.orEmpty() else w.block + "@" + w.spindle
-                            val again = w.found && (key in given || (w.spindle == null && w.block in given))
-                            val handed = if (again) Walking.again(w) else w.also { if (it.found) given += key }
-                            walks += handed
-                            handed.text
+                            walks += w
+                            w.text
                         }, piece = piece).reply
                         e.walked = walks.map { it.said }
                         // Sundial 0.13.5: how full her conversation is now, shown beneath it.

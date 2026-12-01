@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
  * about 9,700 of its 10,900 tokens and her words broke down past about 4,000.
  * What she is handed (a block's top lines as bsp() reads them, a walk, a
  * file) is hers for its turn only: the turn stays as his words and her reply.
- * Within a turn, what she was handed isn't handed twice. How full the
+ * How full the
  * conversation is still shows beneath it (0.13.5). Sundial 0.13.10: what is
  * handed comes of what he points at, never of a block his words name.
  */
@@ -83,30 +83,29 @@ class HandedForItsTurnDeviceTest {
         }
     }
 
+    /**
+     * Sundial 0.13.10: a walk of what the app handed her on the turn is
+     * handed her as walked. On the laptop (trial/ladder-b), told instead that
+     * it was above (0.13.5), she gave that line back to him as her answer.
+     */
     @Test
-    fun aWalkOfWhatWasHandedOnItsTurnIsNotHandedTwice() {
+    fun aWalkOfWhatWasHandedOnItsTurnIsHandedAsWalked() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             app.asking.point(passport)
-            // She walks the passport's top, which the app has just handed her for his pointer.
             mind.walkArgs = mapOf("block" to "passport:Phenomemental")
             say("what does it tell you about how to work with me")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.size == 1 }
-            assertTrue(mind.walkResults[0], mind.walkResults[0].startsWith("His block passport:Phenomemental was handed you with his words on this turn; it is above."))
-            compose.waitFor("walked-chip", "already handed: passport:Phenomemental")
+            assertTrue(mind.walkResults[0], mind.walkResults[0].startsWith("(His block passport:Phenomemental, as bsp() reads it:"))
+            assertFalse(mind.walkResults[0], mind.walkResults[0].contains("it is above"))
+            compose.waitFor("walked-chip", "walked passport:Phenomemental")
             // A place of it is walked whole.
             mind.walkArgs = mapOf("block" to "passport:Phenomemental", "spindle" to "1")
             say("and at 1?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.size == 2 }
             assertTrue(mind.walkResults[1], mind.walkResults[1].contains("1  The heart."))
             assertEquals("each turn's handing let go after it", 2, mind.forgotten.size)
-            // Pointed at that place, a walk to it on the same turn isn't handed twice.
-            app.asking.lift(passport)
-            app.asking.point(com.phenomemental.pocketbeach.bsp.Pointing.Pointer("passport:Phenomemental", "1"))
-            say("and again?")
-            compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.size == 3 }
-            assertTrue(mind.walkResults[2], mind.walkResults[2].startsWith("His block passport:Phenomemental at 1 was handed you with his words on this turn"))
         }
     }
 

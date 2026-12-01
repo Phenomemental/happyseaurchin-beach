@@ -21,13 +21,12 @@ object Walking {
     }
 
     /** What the walk she asked for came to: the block, the address, and what she is handed. */
-    class Walked(val block: String?, val spindle: String?, val text: String, val found: Boolean, val again: Boolean = false) {
+    class Walked(val block: String?, val spindle: String?, val text: String, val found: Boolean) {
         /** What she walked: the block, and the address when she gave one. */
         val chip: String get() = block + (spindle?.let { " at $it" } ?: "")
 
         /** The chip on her reply, in words: "walked membership at 2.2", or for a walk the guard refused, "looked for 2.9 in membership". */
         val said: String get() = when {
-            again -> "already handed: $chip"
             found -> "walked $chip"
             else -> "looked for ${spindle?.let { "$it in " }.orEmpty()}${block ?: "a block"}"
         }
@@ -62,18 +61,6 @@ object Walking {
         val top = pages.position(Region.POCKET, block) ?: return Walked(block, null, "There is no block called $block in his pocket. Answer him without it.", false)
         return Walked(block, null, "(His block $block, as bsp() reads it: ${Chats.TOP_LINES}.)\n" + Chats.topLines(top), true)
     }
-
-    /**
-     * Sundial 0.13.5: [w], a walk of a block or a place in it already handed
-     * her, not handed again: she is told plainly it is above. Sundial 0.13.6:
-     * what she is handed is hers for that turn only, so this holds within the
-     * turn: a walk of a block's top when the app has just handed it her.
-     */
-    fun again(w: Walked): Walked = Walked(
-        w.block, w.spindle,
-        "His block ${w.block}${w.spindle?.let { " at $it" }.orEmpty()} was handed you with his words on this turn; it is above. Answer from it, or walk to one of its places.",
-        found = false, again = true,
-    )
 
     /**
      * A place walked to, as readable text: the path from the opening line down

@@ -45,8 +45,8 @@ import java.time.ZonedDateTime
  * (her window the time alone, the step's ask and the material it names); B2
  * to B4 are turns of her conversation with a pointer on, the walk handed by
  * Pointing.walk and Chats.withFiles, the walker offered for the block
- * pointed at (WalkTool.forBlocks) and her calls walked by Walking.walk, a
- * walk of what she was handed on the turn answered as the app answers it.
+ * pointed at (WalkTool.forBlocks) and her calls walked by Walking.walk and
+ * handed her as walked, as the app does.
  * Thinking off, the app's sampling, seeds 0 to 9.
  *
  *   gradlew :trial:run -Ptrial -PmainClass=com.phenomemental.pocketbeach.trial.LadderBKt --args="<E4B.litertlm|dry> <out dir> [runs] [b1,b2,b3,b4,b5]"
@@ -74,7 +74,6 @@ private fun job(e: Engine, window: String, turn: String, seed: Int): Ran {
 /** A turn of her conversation with [pointers] on, as Asking.ask runs it. */
 private fun pointedTurn(e: Engine, pages: Pages, window: String, said: String, pointers: List<Pointing.Pointer>, now: ZonedDateTime, seed: Int): Ran {
     val handed = pointers.mapNotNull { Pointing.walk(pages, it) }
-    val given = handed.map { if (it.at.isEmpty()) it.name else it.name + "@" + it.at }.toMutableSet()
     val offered = Pointing.offered(pointers)
     val message = HerWindow.releasedTurn(Chats.withFiles(said, handed), now)
     val t = object : OpenApiTool { override fun getToolDescriptionJsonString() = WalkTool.forBlocks(offered); override fun execute(p0: String) = "unused" }
@@ -94,11 +93,8 @@ private fun pointedTurn(e: Engine, pages: Pages, window: String, said: String, p
             rounds++
             send = Message.tool(Contents.of(got.map { tc ->
                 val w = Walking.walk(pages, tc.arguments, offered, HANDLE_B)
-                val key = if (w.spindle == null) w.block.orEmpty() else w.block + "@" + w.spindle
-                val again = w.found && key in given
-                val back = if (again) Walking.again(w) else w.also { if (it.found) given += key }
-                calls += back.said
-                Content.ToolResponse(tc.name, back.text)
+                calls += w.said
+                Content.ToolResponse(tc.name, w.text)
             }))
         }
     }

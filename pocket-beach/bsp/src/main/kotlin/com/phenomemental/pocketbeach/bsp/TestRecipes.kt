@@ -56,7 +56,7 @@ object TestRecipes {
         "6" to JsObj.of(
             "_" to str("HER SENTENCE — she uses only what she's handed."),
             "1" to str("READ. Read the opening line of test:block. Carry it as THE LINE."),
-            "2" to str("ASK HER. Hand her THE LINE and ask her: “Say in one sentence what this line says, using only its own words and adding nothing.” Carry her words as THE SENTENCE."),
+            "2" to str("ASK HER. Hand her THE LINE and ask her: “Tell him in one sentence, in your own words, what this line says, adding nothing that isn't in it.” Carry her words as THE SENTENCE."),
         ),
         "7" to JsObj.of(
             "_" to str("HER QUESTION — handed a place's question, she asks one question about today, in her own words."),

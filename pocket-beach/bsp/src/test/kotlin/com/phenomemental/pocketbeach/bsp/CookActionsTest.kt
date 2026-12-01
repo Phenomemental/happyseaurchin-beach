@@ -120,7 +120,7 @@ class CookActionsTest {
         val asked = run(w, "Her sentence about a line").walk!!
         val wait = asked.waiting as Cook.Wait.HerAsked
         assertEquals("The test block: a few parts to read, walk and add to.", wait.material, "handed exactly what the recipe read")
-        assertEquals("Say in one sentence what this line says, using only its own words and adding nothing.", wait.ask)
+        assertEquals("Tell him in one sentence, in your own words, what this line says, adding nothing that isn't in it.", wait.ask)
         asked.herWords("  The test block has a few parts to read, walk and add to.  ")
         assertTrue(asked.done)
         assertEquals(listOf(Cook.Spoken("The test block has a few parts to read, walk and add to.", hers = true)), asked.said)
