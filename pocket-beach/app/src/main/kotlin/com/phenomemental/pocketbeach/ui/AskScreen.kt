@@ -252,6 +252,11 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
     val voice = rememberVoice { words -> asking.question = if (asking.question.isBlank()) words else asking.question.trimEnd() + " " + words }
     var attaching by remember { mutableStateOf(false) }
     if (attaching) AttachSheet(model) { attaching = false }
+    // Sundial 0.13.9: the actions his test kernel offers, each by its own words; a tap runs its recipe.
+    var choosing by remember { mutableStateOf(false) }
+    val actions = remember(model.version, asking.history.size) { if (welcome) emptyList() else asking.actions() }
+    // Read afresh as the sheet opens, so a line changed in his kernel shows at once.
+    if (choosing) ActionsSheet(asking.actions(), onPick = { a -> choosing = false; asking.runAction(a) }, onDone = { choosing = false })
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // Sundial 0.13.5: how full her conversation is; nearly full, said plainly, with a new chat offered.
         if (!welcome) asking.fullness?.let { f -> Fullness(asking, f) }
@@ -273,6 +278,7 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                     modifier = Modifier.fillMaxWidth().testTag("question"),
                 )
             }
+            if (actions.isNotEmpty()) RoundMark("Actions", { choosing = true }, tag = "actions", enabled = asking.stage !is Asking.Stage.Thinking) { c -> drawDots(c) }
             if (!welcome) RoundMark("Add a file", { attaching = true }, tag = "paperclip") { c -> drawClip(c) }
             RoundMark(if (voice.listening) "Listening…" else "Speak", { voice.tap() }, tag = "speak", lit = voice.listening) { c -> drawMic(c) }
             if (asking.stage is Asking.Stage.Thinking) RoundMark("Stop", { asking.stop() }, tag = "stop", strong = true) { c -> drawStop(c) }
@@ -391,6 +397,11 @@ private fun Turn(model: Model, e: Asking.Exchange, latest: Boolean, details: Boo
         // Sundial 0.13.5: a block given her earlier in this conversation says so on its chip, and wasn't given again.
         FileChips(e.files + e.read, alignEnd = true)
         His(e.question)
+        // Sundial 0.13.9: an action he tapped is answered by the app's own card, never by her.
+        e.app?.let { c ->
+            AppCardView(asking, e, c)
+            return@Column
+        }
         when {
             e.said.isNotEmpty() -> Text(replyShaped(e.said), style = Type.body, color = ink.ink, modifier = Modifier.testTag("say"))
             // Her words as she writes them.
@@ -753,3 +764,45 @@ private fun Offer(model: Model, y: com.phenomemental.pocketbeach.bsp.Cook.Yours)
     }
 }
 
+/** Sundial 0.13.9: three dots, the actions his kernel offers. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDots(color: androidx.compose.ui.graphics.Color) {
+    for (x in listOf(0.22f, 0.5f, 0.78f)) drawCircle(color, radius = size.minDimension * 0.08f, center = androidx.compose.ui.geometry.Offset(size.width * x, size.height / 2))
+}
+
+/** Sundial 0.13.9: the actions his test kernel offers, by their own words; a tap runs one. */
+@Composable
+private fun ActionsSheet(actions: List<com.phenomemental.pocketbeach.bsp.Cook.Action>, onPick: (com.phenomemental.pocketbeach.bsp.Cook.Action) -> Unit, onDone: () -> Unit) {
+    val ink = LocalInk.current
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
+        Column(
+            Modifier.fillMaxWidth().background(ink.paper, RoundedCornerShape(12.dp)).padding(20.dp).testTag("actions-sheet"),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Actions", style = Type.heading, color = ink.ink)
+            Text("Each is a line of your test kernel, and runs a recipe in your test cook. Change them in your pocket, and these change.", style = Type.small, color = ink.soft)
+            for (a in actions) TextLink(a.words, { onPick(a) }, style = Type.body, tag = "action:${a.words}")
+            TextLink("Not now", onDone, tag = "actions-not-now")
+        }
+    }
+}
+
+/** Sundial 0.13.9: the app's own card: what it said, a line set out for his yes, and how it ended. Never dressed as her. */
+@Composable
+private fun AppCardView(asking: Asking, e: Asking.Exchange, c: Asking.AppCard) {
+    val ink = LocalInk.current
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, ink.rule, RoundedCornerShape(10.dp)).padding(12.dp).testTag("app-card"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("Sundial", style = Type.small, color = ink.soft)
+        for (line in c.lines) Text(line, style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-line"))
+        c.setOut?.let { l ->
+            Text("Add “${l.words}” beneath ${l.address} of ${l.block}?", style = Type.body, color = ink.ink, modifier = Modifier.testTag("app-set-out"))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Action("Not now", { asking.actionNotNow(e) }, Modifier.weight(1f), tag = "app-not-now")
+                Action("Yes, write it", { asking.actionYes(e) }, Modifier.weight(1f), strong = true, tag = "app-yes")
+            }
+        }
+        c.outcome?.let { Text(it, style = Type.small, color = ink.soft, modifier = Modifier.testTag("app-outcome")) }
+    }
+}

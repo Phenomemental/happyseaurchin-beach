@@ -18,6 +18,7 @@ import com.phenomemental.pocketbeach.bsp.Carried
 import com.phenomemental.pocketbeach.bsp.Close
 import com.phenomemental.pocketbeach.bsp.Cook
 import com.phenomemental.pocketbeach.bsp.CookActs
+import com.phenomemental.pocketbeach.bsp.TestRecipes
 import com.phenomemental.pocketbeach.bsp.Days
 import com.phenomemental.pocketbeach.bsp.Hatch
 import com.phenomemental.pocketbeach.bsp.HelloWorld
@@ -130,6 +131,9 @@ class Asking(private val app: PocketApp) {
         /** Sundial 0.13.6: what she was handed on this turn was let go after it, her conversation keeping his words and her reply. */
         var letGo: Boolean = false
             internal set
+        /** Sundial 0.13.9: an action he tapped, answered by the app's own card, never by her; null for his words to her. */
+        var app: AppCard? = null
+            internal set
         /** Her reply, as shown: never a line playing her turn back. */
         var said by mutableStateOf("")
             internal set
@@ -230,7 +234,7 @@ class Asking(private val app: PocketApp) {
         override fun moments(): List<Keep.Moment> = momentsOf(keepDay)
         override fun cards(): Map<String, String> = aheadCards(handle)
         override fun write(card: Cook.Card): String? =
-            if (card is Cook.Card.Day || card is Cook.Card.Whisper) CookActs.carryOut(card, handle, app.pages, app.storage, app.shelf, System.currentTimeMillis()) else null
+            if (card is Cook.Card.Day || card is Cook.Card.Whisper || card is Cook.Card.Line) CookActs.carryOut(card, handle, app.pages, app.storage, app.shelf, System.currentTimeMillis()) else null
         override fun send(words: String): String? = null
         override fun close(): String? = closing?.let { t ->
             runCatching { Close.plan(t, app.pages, app.storage)?.let { plan -> app.pages.carryOut(plan).let { if (it.ok) null else it.problem ?: "it didn't land" } } }.getOrElse { it.message }
@@ -310,7 +314,7 @@ class Asking(private val app: PocketApp) {
      * null when there is none.
      */
     private fun lastMessageBefore(atMs: Long): Long? =
-        (history.map { it.at } + runCatching { app.waiting.all.map { it.atMs } }.getOrDefault(emptyList())).filter { it < atMs }.maxOrNull()
+        (history.filter { it.app == null }.map { it.at } + runCatching { app.waiting.all.map { it.atMs } }.getOrDefault(emptyList())).filter { it < atMs }.maxOrNull()
 
     /** 0.8: the handle his shell on this phone is of, once he has hatched; null before. */
     fun hatched(): String? = runCatching { Hatch.hatched(app.storage) }.getOrNull()
@@ -571,7 +575,7 @@ class Asking(private val app: PocketApp) {
                         kept[MindJob.TALK]?.talker?.tokens()?.let { held -> if (held > app.running(MindJob.TALK).context * 3 / 4) stale += MindJob.TALK }
                         val t = talker(MindJob.TALK)
                         val before = t.pace.turns.size
-                        val first = history.size == 1
+                        val first = history.count { it.app == null } == 1
                         conversation.said += q
                         conversation.read += e.files.map { "his ${it.name}" }
                         // Sundial 0.10.2: in her one conversation, only his new message and what is new with it; her recipe is in her instruction.
@@ -713,6 +717,86 @@ class Asking(private val app: PocketApp) {
             stage = Stage.Writing
             answered(e)
         }
+    }
+
+    // ── Sundial 0.13.9, part A: the actions his kernel offers, run by the cook's walker, answered in the app's own cards ──
+
+    /** What an action came to, as the app's own card beneath his tap: what the app said, a line set out for his yes, and how it ended. */
+    class AppCard(val action: String) {
+        var lines by mutableStateOf<List<String>>(emptyList())
+            internal set
+        var setOut by mutableStateOf<Cook.Card.Line?>(null)
+            internal set
+        var outcome by mutableStateOf<String?>(null)
+            internal set
+        internal var walk: Cook.Walk? = null
+    }
+
+    /** The actions the test kernel offers, by its own words (TestRecipes); none until it stands in his pocket. */
+    fun actions(): List<Cook.Action> = runCatching { Cook.actions(app.storage.read(TestRecipes.KERNEL)?.let(::parseJson)) }.getOrDefault(emptyList())
+
+    /** Run [a]: his tap shown as his, the app's card beneath it. Nothing of it is handed her. */
+    fun runAction(a: Cook.Action) {
+        if (stage is Stage.Thinking || benchRunning || history.any { it.app?.setOut != null }) return
+        val h = hatched() ?: return
+        val e = Exchange("⋯ ${a.words}")
+        e.app = AppCard(a.words)
+        history += e
+        scope.launch {
+            val started = withContext(Dispatchers.IO) {
+                runCatching { Cook.startAction(a, AppWorld(h, emptyList())) }.getOrElse { Cook.Started(null, listOf(it.message ?: "it couldn't run")) }
+            }
+            val w = started.walk
+            if (w == null) {
+                e.app?.lines = listOf("“${a.words}” didn't run: ${started.refused.joinToString("; ")}.")
+                endAction(e, null)
+            } else {
+                e.app?.walk = w
+                showWalk(e, w)
+            }
+        }
+    }
+
+    private fun showWalk(e: Exchange, w: Cook.Walk) {
+        val card = e.app ?: return
+        card.lines = w.said.toList()
+        val asked = (w.waiting as? Cook.Wait.Him)?.card
+        when {
+            asked is Cook.Card.Line -> card.setOut = asked
+            w.waiting != null -> {
+                w.notNow()
+                card.lines = card.lines + "This action waits on something the app can't show here yet, so it stopped."
+                endAction(e, null)
+            }
+            else -> endAction(e, w.accounts.takeIf { it.isNotEmpty() }?.joinToString("; ") { it.substringAfter(": ").replaceFirstChar(Char::uppercase) })
+        }
+        changed()
+    }
+
+    /** His yes to the line an action set out: written through the guard, and the card says so. */
+    fun actionYes(e: Exchange) {
+        val w = e.app?.walk ?: return
+        e.app?.setOut = null
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { w.yes() } }
+            showWalk(e, w)
+        }
+    }
+
+    /** His "not now": nothing written, and the card says so. */
+    fun actionNotNow(e: Exchange) {
+        val w = e.app?.walk ?: return
+        w.notNow()
+        e.app?.setOut = null
+        endAction(e, "Nothing was written.")
+    }
+
+    private fun endAction(e: Exchange, outcome: String?) {
+        e.app?.outcome = outcome
+        val note = outcome ?: "The app answered."
+        e.over = Stage.Over(null, null, null, note)
+        e.note = note
+        changed()
     }
 
     // ── Sundial 0.10: Keep today, the greeting, and the day before ──
@@ -1164,6 +1248,13 @@ class Asking(private val app: PocketApp) {
         for (e in history) {
             appendLine()
             appendLine("${time.format(at(e.at))} Matthew: ${e.question}")
+            // Sundial 0.13.9: an action he tapped, answered by the app, never by her.
+            e.app?.let { c ->
+                for (line in c.lines) appendLine("The app: " + line.replace("\n", "\n  "))
+                c.setOut?.let { appendLine("  Set out for his yes: “${it.words}” beneath ${it.address} of ${it.block}.") }
+                c.outcome?.let { appendLine("  How it ended: $it") }
+                continue
+            }
             appendLine("Companion: ${e.said.ifBlank { "(nothing of hers shown)" }}")
             e.stamp?.let { appendLine("  The time she was given: $it") }
             e.steps.forEach { appendLine("  Step: $it") }

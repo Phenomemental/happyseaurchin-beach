@@ -430,7 +430,51 @@ fun RecipesScreen(model: Model, nav: Nav) {
             TextLink("Your cook", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), "")) }, style = Type.body, tag = "recipes-cook")
             TextLink("Your kernel", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.kernelOf(h), "")) }, style = Type.body, tag = "recipes-kernel")
             Text("Sundial's ways are at 6 of your cook: keeping today (6.1), placing (6.2), the greeting (6.3) and listening (6.4).", style = Type.small, color = ink.soft)
+            TestRecipesPart(model, nav)
         }
+    }
+}
+
+/**
+ * Sundial 0.13.9, part A (the app alone): three small blocks that show your
+ * blocks driving the app, your own kernel and cook untouched: a test kernel
+ * listing five actions, a test cook of their recipes, and a test block they
+ * read, walk and add to. Made on his yes; each opens in the editor.
+ */
+@Composable
+private fun TestRecipesPart(model: Model, nav: Nav) {
+    val ink = LocalInk.current
+    val app = model.app
+    var asking by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    val names = com.phenomemental.pocketbeach.bsp.TestRecipes.all().map { it.first }
+    val standing = remember(model.version) { names.filter { app.pages.exists(it) } }
+    Column(Modifier.fillMaxWidth().testTag("test-recipes"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Rule()
+        Text("Test recipes", style = Type.heading, color = ink.ink)
+        Text(
+            "Three small blocks that show your blocks driving the app: a test kernel listing five actions, a test cook of the recipes they run, " +
+                "and a test block for them to read, walk and add to. Your own kernel and cook aren't touched. The actions appear in Talk, beside the paperclip.",
+            style = Type.small, color = ink.soft,
+        )
+        if (standing.size == names.size) {
+            for (n in names) TextLink(n, { nav.go(Screen.Editor(n)) }, style = Type.body, tag = "open-test:$n")
+        } else if (!asking) Action("Make the test recipes", { asking = true; note = null }, Modifier.fillMaxWidth(), tag = "make-test-recipes")
+        else {
+            Text("Make ${names.filter { it !in standing }.joinToString(", ")} in your pocket? Nothing of yours changes.", style = Type.body, color = ink.ink, modifier = Modifier.testTag("make-test-said"))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Action("Yes, make them", {
+                    val problems = com.phenomemental.pocketbeach.bsp.TestRecipes.all().filter { (n, _) -> !app.pages.exists(n) }.mapNotNull { (n, b) ->
+                        runCatching { app.pages.carryOut(app.pages.planKeep(n, b)) }.fold({ if (it.ok) null else "$n: ${it.problem}" }, { "$n: ${it.message}" })
+                    }
+                    asking = false
+                    note = if (problems.isEmpty()) "Made. Their actions are in Talk, beside the paperclip." else problems.joinToString("; ")
+                    model.changed()
+                }, Modifier.weight(1f), strong = true, tag = "make-test-yes")
+                Action("Not now", { asking = false }, Modifier.weight(1f), tag = "make-test-not-now")
+            }
+        }
+        note?.let { Text(it, style = Type.small, color = ink.soft, modifier = Modifier.testTag("make-test-note")) }
     }
 }
 
