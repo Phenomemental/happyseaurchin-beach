@@ -69,6 +69,23 @@ class BringAcrossDeviceTest {
 
     private fun rows(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
+    private fun ticked(n: String): Boolean {
+        val key = androidx.compose.ui.semantics.SemanticsProperties.ToggleableState
+        val config = compose.onAllNodes(hasTestTag("tick:$n"), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.config ?: return false
+        return key in config && config[key] == androidx.compose.ui.state.ToggleableState.On
+    }
+
+    /**
+     * Tick [n] and see the count come to [count]. On the release run of 0.13.7 one tick, tapped as the list settled after a
+     * search, didn't take; a tap that didn't take is tapped once more, never one that did.
+     */
+    private fun tick(n: String, count: Int) {
+        compose.tap("tick:$n")
+        val took = runCatching { compose.waitUntil(3_000) { ticked(n) } }.isSuccess
+        if (!took) compose.tap("tick:$n")
+        compose.waitFor("bring-go", "Bring $count across")
+    }
+
     private fun search(words: String) {
         compose.onNodeWithTag("bring-find").performTextReplacement(words)
         compose.waitForIdle()
@@ -103,15 +120,16 @@ class BringAcrossDeviceTest {
             compose.waitFor("bring-go", "Bring 62 across")
             compose.tap("bring-tick-yours")
             compose.waitFor("bring-go", "Bring 0 across")
-            for (n in listOf("passport:Phenomemental", "shell:Phenomemental")) compose.tap("tick:$n")
+            tick("passport:Phenomemental", 1)
+            tick("shell:Phenomemental", 2)
             // Of the rest, what his search finds; a ticked block stays shown as he searches on.
             search("demo")
             compose.waitFor("bring-row:spine:demo")
             assertEquals("his search narrows his blocks too", 0, rows("bring-row:notes-1:Phenomemental"))
             assertEquals("a ticked block stays shown", 1, rows("bring-row:passport:Phenomemental"))
-            compose.tap("tick:spine:demo")
+            tick("spine:demo", 3)
             search("broken")
-            compose.tap("tick:broken")
+            tick("broken", 4)
             compose.waitFor("bring-row:spine:demo")
             compose.waitFor("bring-row:passport:Phenomemental")
             assertEquals(0, rows("bring-row:notes-1:Phenomemental"))

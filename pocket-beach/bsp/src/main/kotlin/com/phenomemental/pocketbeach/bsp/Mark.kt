@@ -220,7 +220,23 @@ object DialMath {
     const val EVENING = 0xFFEDB98AL
 
     private const val SPIRAL_IN = 182.0
-    private const val SPIRAL_STEP = 0.3
+
+    /**
+     * Sundial 0.13.8, the rings (spine:pocket-beach 1.1111787199998912): how
+     * far out each completed nine opens the next ring. Here the port parts
+     * from mark.js, which stepped 0.3 a day (2.7 a turn), so its turns lay on
+     * one another and read as one crowded ring.
+     */
+    const val RING_STEP = 16.0
+
+    /** The dial is drawn in a square of this many units, its centre at the square's middle (mark.js's own frame). */
+    const val VIEW = 430.0
+    const val OFFSET_X = -17.0
+    const val OFFSET_Y = 75.0
+
+    /** How far from the heart's centre the drawing may reach and stay inside the square, and the outer ring's dots with it. */
+    private const val VIEW_REACH = 205.0
+    private const val DOT_REACH = 8.0
     private const val POOL_RING = 128.0
     private const val POOL_EMPTY = 14.0
     private const val POOL_MIN = 16.0
@@ -287,10 +303,31 @@ object DialMath {
     fun centre(days: Int, even: Double, lit: Boolean): Centre =
         if (days != 0) Centre(0.55 + 0.45 * even, 1.0) else Centre(0.5, if (lit) 1.0 else 0.45)
 
-    /** Day [n] (from 1) on the spiral: at -90 + 40(n - 1) degrees, 182 + 0.3(n - 1) out, so the 81st lies at 206 (mark.js:255-262). */
-    fun dayAt(n: Int): Pt = spiralAt(n.toDouble())
+    /** Which ring day [k] (from 1) lies on, from 0: each nine kept is a ring, the first nine the innermost. */
+    fun ringOf(k: Int): Int = (k - 1) / 9
 
-    private fun spiralAt(n: Double): Pt = at(-90 + 40 * (n - 1), SPIRAL_IN + SPIRAL_STEP * (n - 1))
+    /** How far out ring [ring] lies: 182, then [RING_STEP] further for each nine completed. */
+    fun ringRadius(ring: Int): Double = SPIRAL_IN + RING_STEP * ring
+
+    /**
+     * Day [n] (from 1): at -90 + 40(n - 1) degrees, as mark.js puts it, on its
+     * ring. Sundial 0.13.8: each completed nine opens a clear ring outside
+     * the last, so the 81st lies on the ninth ring, at 310 (mark.js put it at
+     * 206, 182 + 0.3(n - 1), on one spiral; mark.js:255-262).
+     */
+    fun dayAt(n: Int): Pt = at(-90.0 + 40 * (n - 1), ringRadius(ringOf(n)))
+
+    /**
+     * The line at day [n] (fractional): along its ring between a ring's days,
+     * and between a ring's ninth day and the next ring's first, the fold,
+     * out from one ring to the next.
+     */
+    private fun spiralAt(n: Double): Pt {
+        val ring = ((n - 1) / 9).toInt()
+        val inRing = n - 1 - 9.0 * ring
+        val r = if (inRing <= 8) ringRadius(ring) else ringRadius(ring) + RING_STEP * (inRing - 8)
+        return at(-90 + 40 * (n - 1), r)
+    }
 
     /** The spiral's line from day 1 to day [n], a point every tenth of a day and day [n] last; none before the second day (mark.js:263-270). */
     fun spiralPoints(n: Int): List<Pt> {
@@ -308,11 +345,49 @@ object DialMath {
     /** "ninth" | "full" | "faint"; a ninth's opacity is its stroke's, 1. */
     data class Dot(val kind: String, val r: Double, val opacity: Double)
 
-    /** How day [k] of [n] is drawn: every ninth an open circle, the latest nine full, earlier ones fine and faint (mark.js:271-277). */
-    fun dotOf(k: Int, n: Int): Dot = when {
-        k % 9 == 0 -> Dot("ninth", 5.0, 1.0)
-        k > n - 9 -> Dot("full", 6.0, 1.0)
-        else -> Dot("faint", 2.0, 0.35)
+    /**
+     * How day [k] of [n] is drawn. Sundial 0.13.8, by ring: the current ring
+     * (the nine being kept now, through its ninth until a tenth opens the
+     * next) in full ink; each ring further back softer and finer; every ninth
+     * an open circle, the fold, softened with its ring. mark.js drew the
+     * latest nine full and every earlier day alike faint (mark.js:271-277).
+     */
+    fun dotOf(k: Int, n: Int): Dot {
+        val back = ringOf(n) - ringOf(k)
+        val soft = if (back == 0) 1.0 else maxOf(0.25, 0.75 - 0.15 * (back - 1))
+        return when {
+            k % 9 == 0 -> Dot("ninth", 5.0, soft)
+            back == 0 -> Dot("full", 6.0, 1.0)
+            else -> Dot("faint", when (back) { 1 -> 4.0; 2 -> 3.0; else -> 2.5 }, soft)
+        }
+    }
+
+    /**
+     * Sundial 0.13.8: how far the view eases back for [n] days kept, about the
+     * heart's centre, so the heart stays at the centre and the outer ring
+     * stays inside the dial's square: 1 while there is one ring, less as each
+     * ring opens.
+     */
+    fun viewOf(n: Int): Double = if (n <= 0) 1.0 else minOf(1.0, VIEW_REACH / (ringRadius(ringOf(n)) + DOT_REACH))
+
+    /**
+     * Where a touch at ([px], [py]) on a dial [width] by [height] lands in the
+     * dial's own units, the view eased back by [zoom] about the heart's
+     * centre: what a tap on a pool at Hold is tested against.
+     */
+    fun dialPoint(px: Double, py: Double, width: Double, height: Double, zoom: Double): Pt {
+        val sc = minOf(width, height) / VIEW
+        val x = (px - (width - VIEW * sc) / 2) / sc - OFFSET_X
+        val y = (py - (height - VIEW * sc) / 2) / sc - OFFSET_Y
+        return Pt(CX + (x - CX) / zoom, CY + (y - CY) / zoom)
+    }
+
+    /** Where [p], in the dial's own units, is drawn on a dial [width] by [height], the view eased back by [zoom]: [dialPoint] the other way. */
+    fun screenPoint(p: Pt, width: Double, height: Double, zoom: Double): Pt {
+        val sc = minOf(width, height) / VIEW
+        val x = CX + (p.x - CX) * zoom
+        val y = CY + (p.y - CY) * zoom
+        return Pt((width - VIEW * sc) / 2 + sc * (x + OFFSET_X), (height - VIEW * sc) / 2 + sc * (y + OFFSET_Y))
     }
 
     /** A place's stretch of colour inside the ink: 0.35 + 1.6 × its share, at most 1; nothing for a place with no days (mark.js:278-282). */
