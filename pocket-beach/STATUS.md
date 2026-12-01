@@ -4,6 +4,39 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.11 is released (1 December): the message box redone, a fresh seed, her walk calls logged:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.11
+- **Install:** `sundial-v0.13.11.apk` over 0.13.10. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.11 (43), from main at `db652dd` (PR #303), release run
+  396. APK SHA-256 `79a5d939…`.
+- **Tests:** 371 core (1 new), the app's own 21 and all 116 device tests,
+  on the branch's CI run and again in the release run.
+- **What it changes** (from his phone on 1 December):
+  1. **The message box:** his words its whole width; the controls in a row
+     beneath (actions, pointer, paperclip; how full; Speak, Send); pointers
+     and files as one-line chips inside the box, never over the
+     conversation. Mockup: https://claude.ai/artifact/5pFaQmEirdppmzqCgz7KGK
+  2. **⋮ beside + at the top:** Share it, Save it as a file with its
+     workings, Your conversations. The old menu link's never-reset counter,
+     which reopened the save dialog on every return to Today, is gone.
+  3. **Keep today is an action,** first in the actions list, doing what it
+     did until part C; no button beneath the box.
+  4. **A fresh seed for each of her replies:** with the seed always 0 she
+     gave the same reply to the same words ("Her question for today" the
+     same copy every tap).
+  5. **Her walk calls logged as they came,** beside where the app walked.
+  6. **Gone:** "Gemma, wearing your shell" (untrue since 0.12) and "Your
+     phone hears you. Nothing leaves it."
+- **Part B on his phone** (0.13.10): B1, B2, B4 pass; B5 and B3 half (in
+  `PLAN-ladder.md`).
+- **Next:** part C, Keep today the new way (the app chooses a place, she
+  asks its question in her own words, his answer kept there), waiting on
+  his yes to its four choices.
+
 **Sundial 0.13.10 is released (1 December): part B of the ladder, pointing and Gemma's small jobs:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.10
 - **Install:** `sundial-v0.13.10.apk` over 0.13.9. His blocks stay where
