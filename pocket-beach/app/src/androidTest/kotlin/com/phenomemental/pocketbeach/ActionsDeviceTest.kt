@@ -55,7 +55,11 @@ class ActionsDeviceTest {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
-            assertEquals("no actions before the test recipes stand", 0, count("actions"))
+            // Sundial 0.13.11: the actions control stands once he has hatched, Keep today among its actions; no test action before the test recipes stand.
+            compose.tap("actions")
+            compose.waitFor("action-keep-today")
+            assertEquals("no test action before the test recipes stand", 0, count("action:Hello"))
+            compose.tap("actions-not-now")
             // Made on his yes, his own kernel and cook untouched. As the app opens it brings his cook into his pocket, off the main
             // thread; read it once that has landed (the 0.13.10 release run read it before, and saw it appear after).
             val cookName = com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE)

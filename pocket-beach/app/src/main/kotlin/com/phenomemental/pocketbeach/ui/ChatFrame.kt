@@ -60,6 +60,9 @@ fun ChatFrame(
     model: Model,
     nav: Nav,
     details: Boolean,
+    onTalks: () -> Unit = {},
+    onShare: (() -> Unit)? = null,
+    onSave: (() -> Unit)? = null,
     input: (@Composable () -> Unit)?,
     scroll: ScrollState,
     content: @Composable ColumnScope.() -> Unit,
@@ -77,6 +80,27 @@ fun ChatFrame(
                 Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)), style = Type.small.copy(fontFeatureSettings = "smcp, lnum"), color = ink.soft, maxLines = 1, modifier = Modifier.testTag("today-date"))
             }
             RoundMark("New conversation", { asking.newConversation() }, tag = "new-conversation", enabled = asking.stage !is Asking.Stage.Thinking && !asking.benchRunning) { c -> drawNew(c) }
+            // Sundial 0.13.11: this conversation shared or saved as a file, and his others, behind ⋮, never as lines across the thread.
+            Box {
+                var open by remember { mutableStateOf(false) }
+                RoundMark("This conversation", { open = true }, tag = "conversation-menu") { c -> drawDotsUpright(c) }
+                androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = ink.sheet, modifier = Modifier.testTag("conversation-menu-open")) {
+                    Text("THIS CONVERSATION", style = Type.label, color = ink.soft, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Share it", style = Type.body, color = if (onShare != null) ink.ink else ink.soft) },
+                        onClick = { open = false; onShare?.invoke() }, enabled = onShare != null, modifier = Modifier.testTag("share-talk"),
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Save it as a file, with its workings", style = Type.body, color = if (onSave != null) ink.ink else ink.soft) },
+                        onClick = { open = false; onSave?.invoke() }, enabled = onSave != null, modifier = Modifier.testTag("save-conversation"),
+                    )
+                    androidx.compose.material3.HorizontalDivider(color = ink.rule)
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Your conversations", style = Type.body, color = ink.ink) },
+                        onClick = { open = false; onTalks() }, modifier = Modifier.testTag("talks"),
+                    )
+                }
+            }
         }
         Rule()
         LocalSlip.current?.let { Slip(it.text, it.dismiss) }
@@ -109,6 +133,11 @@ fun RoundMark(words: String, onClick: () -> Unit, tag: String, enabled: Boolean 
 }
 
 private fun DrawScope.pen() = Pen(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/** Three dots, one above another: this conversation's menu. */
+fun DrawScope.drawDotsUpright(color: Color) {
+    for (y in listOf(0.18f, 0.5f, 0.82f)) drawCircle(color, radius = size.minDimension * 0.085f, center = Offset(size.width / 2, size.height * y))
+}
 
 /** Three lines: the menu. */
 fun DrawScope.drawMenu(color: Color) {

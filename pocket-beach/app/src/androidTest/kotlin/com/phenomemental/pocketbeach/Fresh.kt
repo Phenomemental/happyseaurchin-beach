@@ -160,6 +160,18 @@ fun ComposeTestRule.waitFor(tag: String, text: String? = null, timeoutMs: Long =
     }
 }
 
+/** Sundial 0.13.11: Keep today, an action now: the actions control in the message box, then Keep today. */
+fun ComposeTestRule.keepToday() {
+    tap("actions")
+    tap("action-keep-today")
+}
+
+/** Sundial 0.13.11: this conversation's menu, ⋮ at the top right: open it, then tap [item] ("talks", "share-talk", "save-conversation"). */
+fun ComposeTestRule.conversationMenu(item: String) {
+    tap("conversation-menu")
+    tap(item)
+}
+
 /** 0.8.1: Ask's menu, top left in the chat's bar: open it, then tap [item]. */
 fun ComposeTestRule.menu(item: String) {
     tap("menu")

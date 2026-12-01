@@ -147,7 +147,7 @@ class ScreenTour {
                 compose.tap("ask")
                 compose.waitUntil(15_000) { app.asking.settled && app.asking.history.isNotEmpty() }
                 shot("$theme-51-today-reply", keyboard = false)
-                compose.tap("keep-today")
+                compose.keepToday()
                 compose.waitFor("keep-title", timeoutMs = 20_000)
                 shot("$theme-52-keep-card", keyboard = false)
                 compose.tap("day-yes")
@@ -394,7 +394,7 @@ class ScreenTour {
             // Sundial 0.12: his conversations, kept and listed, newest first.
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
                 compose.tap("ask-companion")
-                compose.tap("talks")
+                compose.conversationMenu("talks")
                 compose.waitFor("talk:${app.asking.keptTalks().first().startedMs}")
                 shot("$theme-32f-ask-conversations", keyboard = false)
             }

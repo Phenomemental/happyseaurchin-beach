@@ -116,7 +116,7 @@ class RockpoolDeviceTest {
             compose.waitFor("say", timeoutMs = 20_000)
             compose.waitUntil(20_000) { app.asking.settled }
             assertTrue("no card after her reply", compose.onAllNodes(hasTestTag("sort-as-day"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            compose.tap("keep-today")
+            compose.keepToday()
             compose.waitFor("keep-card", timeoutMs = 20_000)
             compose.waitFor("keep-title", "A walk by the river")
             compose.tap("day-yes")

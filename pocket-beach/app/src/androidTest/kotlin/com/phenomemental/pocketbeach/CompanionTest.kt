@@ -593,7 +593,8 @@ class CompanionTest {
             assertEquals(0, mind.writeMessages)
             assertTrue("she talked as Edge does", mind.talkSettings.all { it == JobSettings.of(Job.TALK) })
             assertFalse(app.pages.exists("running"))
-            // Sundial 0.13.11: saved as a file from the conversation itself.
+            // Sundial 0.13.11: saved as a file from this conversation's menu, ⋮ at the top right.
+            compose.tap("conversation-menu")
             compose.waitFor("save-conversation")
         }
         val t = app.asking.transcript()
