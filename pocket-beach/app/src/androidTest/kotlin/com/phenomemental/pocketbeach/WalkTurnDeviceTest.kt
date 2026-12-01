@@ -83,6 +83,8 @@ class WalkTurnDeviceTest {
             // Sundial 0.13.10: the log says what he pointed at, that the app walked it, and what she walked.
             assertTrue(app.asking.transcript(), app.asking.transcript().contains("He pointed at membership: walked by the app, handed beside his words."))
             assertTrue(app.asking.transcript(), app.asking.transcript().contains("The walker offered for membership; she walked membership at 2.2."))
+            // Sundial 0.13.11: her call as it came, beside where the app walked.
+            assertTrue(app.asking.transcript(), app.asking.transcript().contains("Her calls, as they came: bsp(block “membership”, spindle “2.2”)."))
         }
     }
 

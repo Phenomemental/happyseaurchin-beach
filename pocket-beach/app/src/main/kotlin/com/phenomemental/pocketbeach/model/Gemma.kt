@@ -142,8 +142,14 @@ class Gemma(private val stores: (String) -> ModelStore, private val cacheDir: St
     }
 
     /** As Edge draws: the seed left at 0, as Edge leaves it. */
+    /**
+     * Sundial 0.13.11: a fresh seed for each conversation and each one-off ask. With the seed always 0, the same words gave her the
+     * same reply every time: on his phone on 1 December, "Her question for today" tapped again and again gave the same copy of the
+     * line, where the laptop's ten seeds gave ten replies of her own. The likeliest word each time has no seed to speak of.
+     */
     private fun sampler(s: JobSettings) =
-        if (s.greedy) SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0, seed = 0) else SamplerConfig(topK = s.topK, topP = s.topP, temperature = s.temperature, seed = 0)
+        if (s.greedy) SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0, seed = 0)
+        else SamplerConfig(topK = s.topK, topP = s.topP, temperature = s.temperature, seed = kotlin.random.Random.nextInt(1, Int.MAX_VALUE))
 
     /**
      * A kept conversation on her engine: each reply streamed, timed from the

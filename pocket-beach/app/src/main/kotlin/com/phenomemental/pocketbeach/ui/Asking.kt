@@ -125,6 +125,9 @@ class Asking(private val app: PocketApp) {
             internal set
         var walked: List<String> = emptyList()
             internal set
+        /** Sundial 0.13.11: her walk calls as they came, each argument as she sent it, for the log. */
+        var calls: List<String> = emptyList()
+            internal set
         /** Sundial 0.13.3: whether her reply wrote a tool call or "data received" with nothing read from his blocks, marked so beneath it. */
         var nothingRead by mutableStateOf(false)
             internal set
@@ -625,16 +628,19 @@ class Asking(private val app: PocketApp) {
                         // against the block before it is walked (1.1111787199995). Sundial 0.13.2: her walks stay on her own engine, the GPU,
                         // whatever the walk check found; an address not in the block is not walked, and she is told so.
                         val walks = mutableListOf<Walking.Walked>()
+                        val calls = mutableListOf<String>()
                         val reply = if (e.offered.isEmpty()) t.stream.say(message, piece)
                         else t.sayWithTool(message, WalkTool.forBlocks(e.offered), call = { c ->
                             // Sundial 0.13.10: what she walks is handed her as walked, even what the app handed her with his words on
                             // this turn. On the laptop (trial/ladder-b), told instead that it was above (0.13.5), she gave that line
                             // back to him as her answer; what she is handed is let go after the turn (0.13.6), so a walk twice costs little.
+                            calls += Walking.asked(c.arguments)
                             val w = Walking.walk(app.pages, c.arguments, e.offered, h)
                             walks += w
                             w.text
                         }, piece = piece).reply
                         e.walked = walks.map { it.said }
+                        e.calls = calls.toList()
                         // Sundial 0.13.5: how full her conversation is now, shown beneath it.
                         held = t.tokens()
                         contextSize = app.running(MindJob.TALK).context
@@ -1271,7 +1277,8 @@ class Asking(private val app: PocketApp) {
         fun at(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())
         appendLine("Sundial: a conversation in Today, ${day.format(at(history.firstOrNull()?.at ?: System.currentTimeMillis()))}")
         val h = hatched()
-        if (h != null) appendLine("Wearing ${Hatch.shellOf(h)}: her window is the time alone.") else appendLine("Wearing ${HelloWorld.SHELL}: \"${shellOpening()}\"")
+        // Sundial 0.13.11: since 0.12 she is handed no shell, before the hatch or after; the log said she wore one.
+        appendLine("She is handed no shell: her window is the time alone.")
         for (j in MindJob.values()) appendLine("${j.title}: " + settingsLine(app.running(j)) + app.cpuWhy(j)?.let { " On the CPU: $it." }.orEmpty())
         for (e in history) {
             appendLine()
@@ -1297,6 +1304,7 @@ class Asking(private val app: PocketApp) {
                     (if (gone.isEmpty()) "." else "; ${gone.joinToString { it.chip }} no longer stands, so nothing was handed for it."))
             }
             if (e.offered.isNotEmpty()) appendLine("  The walker offered for ${e.offered.joinToString()}; she " + (e.walked.joinToString("; ").ifEmpty { "walked nothing" }) + ".")
+            if (e.calls.isNotEmpty()) appendLine("  Her calls, as they came: " + e.calls.joinToString("; ") + ".")
             if (e.files.isNotEmpty()) appendLine("  He added: " + e.files.joinToString { f -> f.name + if (f.view) " (" + (if (f.walked) "his walk of it" else "its top lines") + ", and its shape)" else "" } + ".")
             if (e.letGo) appendLine("  What she was handed on this turn was let go after it: her conversation keeps his words and her reply.")
             if (e.nothingRead) appendLine("  ${NothingRead.SAID} (Her reply wrote a tool call, or said data was received.)")

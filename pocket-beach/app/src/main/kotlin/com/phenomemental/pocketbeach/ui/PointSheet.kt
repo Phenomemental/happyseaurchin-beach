@@ -1,6 +1,12 @@
 package com.phenomemental.pocketbeach.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,25 +52,25 @@ fun DrawScope.drawPointer(color: Color) {
     drawCircle(color, radius = size.minDimension * 0.09f, center = c)
 }
 
-/** What he points at, each a chip; with [lift], each can be lifted (×). */
+/**
+ * What he points at, each a small chip of one line inside the message box: the pointer's mark, the block (and place), and ×
+ * to lift it. Sundial 0.13.11: a long name is cut short; what a pointer does is said once, in the point sheet, not on every chip.
+ */
 @Composable
 fun PointerChips(pointers: List<Pointing.Pointer>, lift: ((Pointing.Pointer) -> Unit)? = null) {
-    if (pointers.isEmpty()) return
     val ink = LocalInk.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("pointer-chips")) {
-        for (p in pointers) Row(
-            Modifier.widthIn(max = 320.dp).background(ink.sheet, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp).testTag("pointer-chip"),
-            verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("▸ " + p.chip, style = Type.small, color = ink.ink, modifier = Modifier.testTag("pointer-chip-name"))
-                Text("pointed at: Sundial walks it with each message until you lift it", style = Type.small, color = ink.soft, modifier = Modifier.testTag("pointer-chip-said"))
-            }
-            if (lift != null) Text(
-                "×", style = Type.body, color = ink.crimson,
-                modifier = Modifier.clickable { lift(p) }.padding(horizontal = 4.dp).testTag("pointer-lift"),
-            )
-        }
+    for (p in pointers) Row(
+        Modifier.height(32.dp).widthIn(max = 230.dp).background(ink.paper, RoundedCornerShape(16.dp))
+            .border(1.dp, ink.rule, RoundedCornerShape(16.dp)).padding(start = 9.dp, end = if (lift != null) 0.dp else 10.dp).testTag("pointer-chip"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(13.dp)) { drawPointer(ink.crimson) }
+        Text(p.chip, style = Type.small.copy(fontSize = 15.sp), color = ink.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).testTag("pointer-chip-name"))
+        if (lift != null) Box(
+            Modifier.size(32.dp).clickable(onClickLabel = "Lift the pointer at ${p.chip}") { lift(p) }.testTag("pointer-lift"),
+            contentAlignment = Alignment.Center,
+        ) { Text("×", style = Type.body, color = ink.crimson) }
     }
 }
 
@@ -99,7 +105,7 @@ fun PointSheet(model: Model, onDone: () -> Unit) {
             val b = block
             if (b == null) {
                 Text(
-                    "A block of yours, or a place in it. Sundial walks it and hands her the walk with your message; she can walk further in it herself. It stays pointed at until you lift it.",
+                    "A block of yours, or a place in it. Sundial walks it and hands her the walk with each message you send; she can walk further in it herself. It stays pointed at until you lift it with its ×.",
                     style = Type.small, color = ink.soft,
                 )
                 Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -85,7 +85,7 @@ class ReadFirstDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             app.asking.point(passport)
-            compose.waitFor("pointer-chip-name", "▸ passport:Phenomemental")
+            compose.waitFor("pointer-chip-name", "passport:Phenomemental")
             say("how should you work with me?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
             val first = mind.talkMessages[0]

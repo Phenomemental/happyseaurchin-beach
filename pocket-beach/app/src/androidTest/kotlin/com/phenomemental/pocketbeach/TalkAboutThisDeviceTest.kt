@@ -69,7 +69,7 @@ class TalkAboutThisDeviceTest {
             compose.tap("block:orchard")
             compose.waitFor("outline-line:1.1", "pick the apples")
             compose.tap("talk-about-this")
-            compose.waitFor("pointer-chip-name", "▸ orchard")
+            compose.waitFor("pointer-chip-name", "orchard")
             send("What do you see in it?")
             val turn = mind.talkMessages.last()
             // Its top lines as bsp() reads them, never the whole block, then its shape; the detail is hers to walk.
@@ -89,12 +89,12 @@ class TalkAboutThisDeviceTest {
     }
 
     /**
-     * 0.13.6, from his phone on 28 November: a block with a long name squeezed
-     * the chip's words into a column a letter or two wide. Now the words stand
-     * beneath the name, as a line of words.
+     * 0.13.6, from his phone on 28 November: a block with a long name squeezed the chip's words into a column. Sundial 0.13.11,
+     * from his phone on 1 December: two pointer chips of three lines each covered the conversation, and his words had a third of
+     * the box. Now a chip is one line inside the box, a long name cut short, and his words have the box's whole width.
      */
     @Test
-    fun aLongNameLeavesTheChipsWordsReadable() {
+    fun aLongNameMakesAOneLineChipAndHisWordsKeepTheBoxsWidth() {
         Fresh.hatched()
         val long = "soft-llm-conversations-kept-through-the-year:Phenomemental"
         check(app.pages.carryOut(app.pages.planKeep(long, JsObj.of("_" to str("Conversations with soft LLMs."), "1" to str("The first one.")))).ok)
@@ -104,11 +104,14 @@ class TalkAboutThisDeviceTest {
             compose.tap("block:$long")
             compose.waitFor("outline-line:1", "The first one.")
             compose.tap("talk-about-this")
-            compose.waitFor("pointer-chip-said", "pointed at")
-            val name = compose.onNodeWithTag("pointer-chip-name", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val words = compose.onNodeWithTag("pointer-chip-said", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertTrue("the words stand beneath the name: $name, $words", words.top >= name.bottom - 1f)
-            assertTrue("a line of words, not a column of letters: $words", words.width > words.height * 4)
+            compose.waitFor("pointer-chip")
+            val chip = compose.onNodeWithTag("pointer-chip", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val bar = compose.onNodeWithTag("input-bar", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val words = compose.onNodeWithTag("question", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val dp = compose.density.density
+            assertTrue("one line: $chip", chip.height <= 36 * dp)
+            assertTrue("inside the box: $chip in $bar", chip.top >= bar.top && chip.bottom <= bar.bottom && chip.right <= bar.right + 1)
+            assertTrue("his words the box's width: $words in $bar", words.width >= bar.width * 0.85f)
         }
     }
 
@@ -126,7 +129,7 @@ class TalkAboutThisDeviceTest {
             compose.tap("walk-go")
             compose.waitFor("walk-out", "Autumn")
             compose.tap("walker-talk-about")
-            compose.waitFor("pointer-chip-name", "▸ orchard at 1")
+            compose.waitFor("pointer-chip-name", "orchard at 1")
             send("What patterns do you see?")
             val turn = mind.talkMessages.last()
             assertTrue(

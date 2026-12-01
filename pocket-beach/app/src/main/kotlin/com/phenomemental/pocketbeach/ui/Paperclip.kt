@@ -7,6 +7,10 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,11 +67,28 @@ fun DrawScope.drawClip(color: Color) {
     drawLine(color, Offset(w * 0.46f, h * 0.30f), Offset(w * 0.46f, h * 0.68f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
 }
 
-/** The files on a message, each a chip with its name; with [remove], each can be taken off before he sends. */
+/**
+ * The files on a message, each a chip with its name; with [remove], each can be taken off before he sends. Sundial 0.13.11:
+ * [small], as they wait in the message box: one line each, its name and ×, laid into the box's row of chips.
+ */
 @Composable
-fun FileChips(files: List<Chats.Attached>, remove: ((Chats.Attached) -> Unit)? = null, alignEnd: Boolean = false) {
+fun FileChips(files: List<Chats.Attached>, remove: ((Chats.Attached) -> Unit)? = null, alignEnd: Boolean = false, small: Boolean = false) {
     if (files.isEmpty()) return
     val ink = LocalInk.current
+    if (small) {
+        for (f in files) Row(
+            Modifier.height(32.dp).widthIn(max = 230.dp).background(ink.paper, RoundedCornerShape(16.dp))
+                .border(1.dp, ink.rule, RoundedCornerShape(16.dp)).padding(start = 10.dp).testTag("file-chip"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text((if (f.block) "▤ " else "▢ ") + f.chip, style = Type.small.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)), color = ink.ink,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("file-chip-name"))
+            if (remove != null) Box(Modifier.size(32.dp).clickable { remove(f) }.testTag("file-chip-remove"), contentAlignment = Alignment.Center) {
+                Text("×", style = Type.body, color = ink.crimson)
+            }
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
             for (f in files) Row(

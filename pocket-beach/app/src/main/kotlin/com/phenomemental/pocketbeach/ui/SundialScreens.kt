@@ -115,7 +115,7 @@ fun PlacesSheet(model: Model, nav: Nav, close: () -> Unit) {
             for ((words, screen, tag) in yours) PlaceRow(words.first, words.second, tag) { close(); nav.toPlace(screen) }
             Rule()
             for ((words, screen, tag) in more) PlaceRow(words.first, words.second, tag) { close(); if (screen == Screen.Settings || screen == Screen.About) nav.go(screen) else nav.toPlace(screen) }
-            // The workings, quietly at the foot: the teaching blocks, the bench, the conversation saved as a file, and the workings shown.
+            // The workings, quietly at the foot: the teaching blocks, the bench, and the workings shown (Sundial 0.13.11: saving the conversation is in it).
             Rule()
             Label("The workings")
             val asking = app.asking
@@ -124,7 +124,6 @@ fun PlacesSheet(model: Model, nav: Nav, close: () -> Unit) {
                 TextLink(if (asking.benchRunning) "See the bench" else "Bench", { close(); nav.go(Screen.Bench) }, tag = "open-bench")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (asking.history.isNotEmpty()) TextLink("Save this conversation", { close(); nav.toPlace(Screen.Ask); model.saveConversation++ }, tag = "save-conversation")
                 TextLink(if (app.showDetails) "Show the workings: on" else "Show the workings: off", { app.showDetails = !app.showDetails }, tag = "details")
             }
             // Sundial 0.10.1: the help line lives here and in About; beneath her reply only when his words show danger.

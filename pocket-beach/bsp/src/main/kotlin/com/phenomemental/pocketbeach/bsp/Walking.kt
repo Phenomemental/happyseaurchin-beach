@@ -20,6 +20,13 @@ object Walking {
         return offered.firstOrNull { n -> handle != null && n.equals("$a:$handle", ignoreCase = true) }
     }
 
+    /**
+     * Sundial 0.13.11: her call as it came, for the log: each argument as she sent it, a number bare and words in quotes, so a
+     * walk to 2 she asked for as 2.1 can be told from one she asked for as 2.
+     */
+    fun asked(arguments: Map<String, Any?>): String =
+        "bsp(" + arguments.entries.joinToString(", ") { (k, v) -> "$k " + when (v) { null -> "null"; is Number, is Boolean -> v.toString(); else -> "“$v”" } } + ")"
+
     /** What the walk she asked for came to: the block, the address, and what she is handed. */
     class Walked(val block: String?, val spindle: String?, val text: String, val found: Boolean) {
         /** What she walked: the block, and the address when she gave one. */

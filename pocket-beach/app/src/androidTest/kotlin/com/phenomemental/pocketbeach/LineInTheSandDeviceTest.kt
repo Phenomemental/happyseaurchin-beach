@@ -92,7 +92,7 @@ class LineInTheSandDeviceTest {
             compose.waitUntil(20_000) { app.asking.settled && app.waiting.all.isNotEmpty() }
             assertEquals("nothing read from her reply", listOf(emptyList<Int>()), app.waiting.all.map { it.places })
             assertTrue("her places line never shown", compose.onAllNodes(hasTestTag("say") and hasText("Places", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            compose.tap("keep-today")
+            compose.keepToday()
             compose.waitFor("keep-card", timeoutMs = 20_000)
             val before = history().size
             compose.tap("day-yes")
@@ -231,7 +231,7 @@ class LineInTheSandDeviceTest {
             assertEquals(null, second.pace?.whyNotGpu)
             assertEquals("no second engine made", 1, her.one.made)
             // Keeping, on her one engine too.
-            compose.tap("keep-today")
+            compose.keepToday()
             compose.waitFor("keep-card", timeoutMs = 20_000)
             assertEquals(listOf("Gemma 4 E2B at 8192 on the GPU (1)"), her.made.toList())
             assertEquals(1, her.mostOnGpu)

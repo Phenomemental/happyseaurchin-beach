@@ -88,7 +88,7 @@ class SundialDeviceTest {
             assertTrue("nothing written to his now yet", app.storage.read(Days.NOW)?.contains("Took the dog out") != true)
             // Keep today waits while she answers.
             compose.waitUntil(20_000) { app.asking.settled }
-            compose.tap("keep-today")
+            compose.keepToday()
             compose.waitFor("keep-card", timeoutMs = 20_000)
             compose.waitFor("keep-title", "A walk by the river")
             compose.waitFor("keep-places")
@@ -288,7 +288,7 @@ class SundialDeviceTest {
             Thread.sleep(1500)
             assertTrue("her reply is never taken out of view", shows("say", "You've done some of the id checks today") && shows("say", question))
             assertTrue("no card after her reply", none("sort-as-day") && none("keep-card") && none("where-day"))
-            assertTrue("Keep today, the one way", !none("keep-today"))
+            assertTrue("Keep today, the one way, among the actions", !none("actions"))
             assertTrue("no help line beneath an ordinary day", none("help-line"))
             // Fix 9: every step timed, in the workings.
             compose.waitFor("step", "her first words on screen, from his message")
@@ -467,7 +467,7 @@ class SundialDeviceTest {
                 mind.talkMessages.last().contains("(Sundial asked him, as the dial opened: What has this day held for you?)\nTook the dog out with Sam by the river. I felt calm."),
             )
             compose.waitUntil(20_000) { app.asking.settled }
-            compose.tap("keep-today")
+            compose.keepToday()
             compose.waitFor("keep-card", timeoutMs = 20_000)
             compose.tap("day-yes")
             compose.waitFor("kept-shell", timeoutMs = 20_000)

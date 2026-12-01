@@ -86,7 +86,7 @@ class ChatDeviceTest {
             assertTrue(kept.isNotEmpty())
             assertEquals("What do you make of this?", kept.first().exchanges.last().his)
             assertEquals("orchard", kept.first().exchanges.last().files.single().name)
-            compose.tap("talks")
+            compose.conversationMenu("talks")
             compose.waitFor("talk:${kept.first().startedMs}")
         }
     }
@@ -104,7 +104,7 @@ class ChatDeviceTest {
             compose.tap("point")
             compose.tap("point-block:book")
             compose.tap("point-here")
-            compose.waitFor("pointer-chip-name", "▸ book")
+            compose.waitFor("pointer-chip-name", "book")
             say("What do you make of it?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             val turn = mind.talkMessages.last()

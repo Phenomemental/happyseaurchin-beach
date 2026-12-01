@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -119,8 +121,6 @@ fun AskScreen(model: Model, nav: Nav) {
                 .onFailure { model.say(Screen.Ask, "The conversation wasn't saved: ${it.message ?: "the file couldn't be written"}.") }
         }
     }
-    // Sundial 0.10: Your places asked for the conversation saved as a file.
-    LaunchedEffect(model.saveConversation) { if (model.saveConversation > 0 && asking.history.isNotEmpty()) saveTo.launch(asking.fileName()) }
     // The thread keeps its foot in view: her reply as it streams, what comes beneath it.
     val scroll = rememberScrollState()
     val last = asking.history.lastOrNull()
@@ -129,18 +129,12 @@ fun AskScreen(model: Model, nav: Nav) {
     }
 
     // 0.8.1, a standard chat (spine:pocket-beach 1.11117871364): a slim top bar, the thread, one input bar at the foot.
-    val herName by produceState<String?>(null, model.version, hatching.hatched) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { hatching.hatched?.let { com.phenomemental.pocketbeach.bsp.HerWindow.herName(it, model.pages) } ?: com.phenomemental.pocketbeach.bsp.Talking.name(HelloWorld.SHELL, model.pages) }.getOrNull()
-        }
-    }
-    val wearing = when {
-        hatching.hatched != null -> "wearing your shell"
-        shell != null -> "wearing ${HelloWorld.SHELL}"
-        else -> "no shell yet"
-    }
+    // Sundial 0.13.11: his older conversations, this one shared out as text, and this one saved as a file with its workings, behind
+    // the ⋮ at the top, not as lines across the conversation.
     ChatFrame(
-        model, nav, title = herName ?: "Your companion", wearing = wearing, details = details,
+        model, nav, details = details,
+        onTalks = { nav.go(Screen.Talks) },
+        onShare = asking.talkInHand()?.let { t -> { shareText(context, com.phenomemental.pocketbeach.bsp.Chats.asText(t), "A conversation from Sundial") } },
         onSave = if (asking.history.isNotEmpty()) ({ saveTo.launch(asking.fileName()) }) else null,
         input = if (!ready && !hatching.takesTheBox) null else ({ InputBar(model, asking, hatching.takesTheBox, keep = if (hatching.hatched != null) model else null) }),
         scroll = scroll,
@@ -192,11 +186,6 @@ fun AskScreen(model: Model, nav: Nav) {
         // Sundial 0.10.1: under Show the workings, when she talks on the smaller model, said plainly, with the way to the larger.
         if (details && ready) SmallerModel(model)
 
-        // Sundial 0.12: his older conversations, and this one shared out as text; kept before the hatch as after, so listed either way.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TextLink("Your conversations", { nav.go(Screen.Talks) }, tag = "talks")
-            asking.talkInHand()?.let { t -> TextLink("Share this conversation", { shareText(context, com.phenomemental.pocketbeach.bsp.Chats.asText(t), "A conversation from Sundial") }, tag = "share-talk") }
-        }
         // The thread: each thing he said, her reply, and what waits on his answer beneath it.
         asking.history.forEach { e -> Turn(model, e, latest = e === asking.history.lastOrNull(), details = details) }
         if (asking.benchRunning) Notice("The bench is running. Ask can be used once it's over.", tag = "ask-bench-running")
@@ -230,17 +219,13 @@ fun helpLine(model: Model): String =
  * as it fills; a new chat is offered.
  */
 @Composable
-private fun Fullness(asking: Asking, f: Float) {
+private fun NearlyFull(asking: Asking, f: Float) {
     val ink = LocalInk.current
     val pct = (f * 100).toInt().coerceIn(0, 100)
-    if (f < Asking.NEARLY_FULL) {
-        Text("This conversation is $pct% full.", style = Type.small, color = ink.soft, modifier = Modifier.testTag("fullness"))
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.testTag("fullness-nearly")) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             "This conversation is $pct% full. As it fills, her replies slow and can break down. A new chat starts her afresh.",
-            style = Type.small, color = ink.crimson, modifier = Modifier.testTag("fullness"),
+            style = Type.small, color = ink.crimson, modifier = Modifier.testTag("fullness-nearly"),
         )
         TextLink("Start a new chat", { asking.newConversation() }, tag = "fullness-new-chat")
     }
@@ -255,26 +240,37 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
     // Sundial 0.13.10: the pointer, beside the paperclip: a block of his, or a place in it, pointed at until he lifts it.
     var pointing by remember { mutableStateOf(false) }
     if (pointing) PointSheet(model) { pointing = false }
-    // Sundial 0.13.9: the actions his test kernel offers, each by its own words; a tap runs its recipe.
+    // Sundial 0.13.9: the actions a kernel offers, each by its own words; a tap runs its recipe. Sundial 0.13.11: Keep today among
+    // them, from his kernel's KEEP TODAY line, so no button of its own sits beneath the box.
     var choosing by remember { mutableStateOf(false) }
-    val actions = remember(model.version, asking.history.size) { if (welcome) emptyList() else asking.actions() }
+    val canKeep = keep != null
     // Read afresh as the sheet opens, so a line changed in his kernel shows at once.
-    if (choosing) ActionsSheet(asking.actions(), onPick = { a -> choosing = false; asking.runAction(a) }, onDone = { choosing = false })
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Sundial 0.13.5: how full her conversation is; nearly full, said plainly, with a new chat offered.
-        if (!welcome) asking.fullness?.let { f -> Fullness(asking, f) }
-        // Sundial 0.12: the files he has added to his next message, each a chip he can take off.
-        if (!welcome) FileChips(asking.attached.toList(), remove = { asking.attached.remove(it) })
-        // Sundial 0.13.10: what he points at, each a chip he can lift.
-        if (!welcome) PointerChips(asking.pointers.toList(), lift = { asking.lift(it) })
+    if (choosing) ActionsSheet(
+        keepToday = canKeep, keepEnabled = !asking.keeping && !asking.benchRunning, actions = asking.actions(),
+        onKeep = { choosing = false; asking.keepToday() },
+        onPick = { a -> choosing = false; asking.runAction(a) }, onDone = { choosing = false },
+    )
+    val thinking = asking.stage is Asking.Stage.Thinking
+    Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Sundial 0.13.5: nearly full, said plainly, with a new chat offered; short of that, a quiet count in the box's row.
+        if (!welcome) asking.fullness?.takeIf { it >= Asking.NEARLY_FULL }?.let { f -> NearlyFull(asking, f) }
         if (voice.heard.isNotEmpty()) Text(voice.heard, style = Type.aside, color = ink.soft, modifier = Modifier.testTag("speech-heard"))
         voice.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("speech-note")) }
-        Row(
-            Modifier.fillMaxWidth().background(ink.sheet, RoundedCornerShape(24.dp)).border(1.dp, ink.soft.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-                .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp).testTag("input-bar"),
-            verticalAlignment = Alignment.Bottom,
+        // Sundial 0.13.11 (his phone, 1 December): his words the box's whole width, the controls in a row beneath them, and what
+        // he points at and the files he adds as small chips inside the box, above his words, never over the conversation.
+        Column(
+            Modifier.fillMaxWidth().background(ink.sheet, RoundedCornerShape(22.dp)).border(1.dp, ink.soft.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 2.dp).testTag("input-bar"),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+            if (!welcome && (asking.pointers.isNotEmpty() || asking.attached.isNotEmpty())) Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                PointerChips(asking.pointers.toList(), lift = { asking.lift(it) })
+                FileChips(asking.attached.toList(), remove = { asking.attached.remove(it) }, small = true)
+            }
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp, end = 6.dp), contentAlignment = Alignment.CenterStart) {
                 if (asking.question.isEmpty()) Text(if (welcome) "Write your answer" else "Message", style = Type.body, color = ink.soft)
                 androidx.compose.foundation.text.BasicTextField(
                     value = asking.question, onValueChange = { asking.question = it },
@@ -283,17 +279,19 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                     modifier = Modifier.fillMaxWidth().testTag("question"),
                 )
             }
-            if (actions.isNotEmpty()) RoundMark("Actions", { choosing = true }, tag = "actions", enabled = asking.stage !is Asking.Stage.Thinking) { c -> drawDots(c) }
-            if (!welcome) RoundMark("Point at a block", { pointing = true }, tag = "point") { c -> drawPointer(c) }
-            if (!welcome) RoundMark("Add a file", { attaching = true }, tag = "paperclip") { c -> drawClip(c) }
-            RoundMark(if (voice.listening) "Listening…" else "Speak", { voice.tap() }, tag = "speak", lit = voice.listening) { c -> drawMic(c) }
-            if (asking.stage is Asking.Stage.Thinking) RoundMark("Stop", { asking.stop() }, tag = "stop", strong = true) { c -> drawStop(c) }
-            else RoundMark(if (welcome) "Answer" else "Send", { asking.ask() }, tag = "ask", enabled = asking.question.isNotBlank() && !asking.benchRunning, strong = true) { c -> drawSend(c) }
-        }
-        // Sundial 0.10: Keep today beside Send; and the note under Speak (spine:pocket-beach 1.1111787192).
-        if (keep != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Words.sundial(keep.app, "1.6", "Your phone hears you. Nothing leaves it."), style = Type.small, color = ink.soft, modifier = Modifier.weight(1f).testTag("speak-note"))
-            KeepTodayButton(keep, enabled = !asking.keeping && asking.stage !is Asking.Stage.Thinking && !asking.benchRunning)
+            Row(Modifier.fillMaxWidth().offset(x = (-6).dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!welcome && (canKeep || asking.actions().isNotEmpty())) RoundMark("Actions", { choosing = true }, tag = "actions", enabled = !thinking) { c -> drawDots(c) }
+                if (!welcome) RoundMark("Point at a block", { pointing = true }, tag = "point") { c -> drawPointer(c) }
+                if (!welcome) RoundMark("Add a file", { attaching = true }, tag = "paperclip") { c -> drawClip(c) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (!welcome) asking.fullness?.let { f ->
+                        Text("${(f * 100).toInt().coerceIn(0, 100)}% full", style = Type.small, color = if (f >= Asking.NEARLY_FULL) ink.crimson else ink.soft, maxLines = 1, modifier = Modifier.testTag("fullness"))
+                    }
+                }
+                RoundMark(if (voice.listening) "Listening…" else "Speak", { voice.tap() }, tag = "speak", lit = voice.listening) { c -> drawMic(c) }
+                if (thinking) RoundMark("Stop", { asking.stop() }, tag = "stop", strong = true) { c -> drawStop(c) }
+                else RoundMark(if (welcome) "Answer" else "Send", { asking.ask() }, tag = "ask", enabled = asking.question.isNotBlank() && !asking.benchRunning, strong = true) { c -> drawSend(c) }
+            }
         }
     }
 }
@@ -776,7 +774,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDots(color: and
 
 /** Sundial 0.13.9: the actions his test kernel offers, by their own words; a tap runs one. */
 @Composable
-private fun ActionsSheet(actions: List<com.phenomemental.pocketbeach.bsp.Cook.Action>, onPick: (com.phenomemental.pocketbeach.bsp.Cook.Action) -> Unit, onDone: () -> Unit) {
+private fun ActionsSheet(
+    keepToday: Boolean, keepEnabled: Boolean, actions: List<com.phenomemental.pocketbeach.bsp.Cook.Action>,
+    onKeep: () -> Unit, onPick: (com.phenomemental.pocketbeach.bsp.Cook.Action) -> Unit, onDone: () -> Unit,
+) {
     val ink = LocalInk.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onDone) {
         Column(
@@ -784,8 +785,14 @@ private fun ActionsSheet(actions: List<com.phenomemental.pocketbeach.bsp.Cook.Ac
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Actions", style = Type.heading, color = ink.ink)
-            Text("Each is a line of your test kernel, and runs a recipe in your test cook. Change them in your pocket, and these change.", style = Type.small, color = ink.soft)
-            for (a in actions) TextLink(a.words, { onPick(a) }, style = Type.body, tag = "action:${a.words}")
+            Text("Each is a line of a kernel, and runs a recipe in its cook. Change the line in your pocket, and the action changes.", style = Type.small, color = ink.soft)
+            // Sundial 0.13.11: Keep today, his kernel's KEEP TODAY line, the one way a day is kept; no button of its own beneath the box.
+            if (keepToday) TextLink("Keep today", onKeep.takeIf { keepEnabled } ?: {}, style = Type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), tag = "action-keep-today")
+            if (actions.isNotEmpty()) {
+                if (keepToday) Rule()
+                Label("Test recipes")
+                for (a in actions) TextLink(a.words, { onPick(a) }, style = Type.body, tag = "action:${a.words}")
+            }
             TextLink("Not now", onDone, tag = "actions-not-now")
         }
     }

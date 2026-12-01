@@ -166,21 +166,6 @@ fun TodayDial(model: Model, nav: Nav) {
     asking.keepNote?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("keep-note")) }
 }
 
-/** The Keep today button, beside Send: Sundial's small heart and its words (sundial.html:2479-2482). */
-@Composable
-fun KeepTodayButton(model: Model, enabled: Boolean) {
-    val ink = LocalInk.current
-    Row(
-        Modifier.border(1.dp, ink.crimson, RoundedCornerShape(2.dp))
-            .clickable(enabled = enabled, role = Role.Button) { model.app.asking.keepToday() }
-            .padding(horizontal = 10.dp, vertical = 8.dp).testTag("keep-today"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        SmallHeart(Modifier.size(22.dp, 18.dp))
-        Text(Words.sundial(model.app, "2.1", "Keep today"), style = Type.action.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = if (enabled) ink.crimson else ink.soft)
-    }
-}
-
 /**
  * Her reply in Sundial's shape: the reflection upright, the question in
  * italic beneath (sundial.html:2294-2301). Sundial 0.10.2: her words as she

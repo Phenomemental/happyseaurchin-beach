@@ -117,7 +117,7 @@ class HandedForItsTurnDeviceTest {
             mind.heldTokens = 3277
             say("Good morning")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
-            compose.waitFor("fullness", "This conversation is 40% full.")
+            compose.waitFor("fullness", "40% full")
             assertEquals(0, count("fullness-new-chat"))
             val opened = mind.talkInstructions.size
             // Past three quarters when his next message comes, her conversation is opened afresh with the last exchanges, as it
@@ -126,7 +126,8 @@ class HandedForItsTurnDeviceTest {
             say("Tell me more")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 2 }
             assertEquals("opened afresh", opened + 1, mind.talkInstructions.size)
-            compose.waitFor("fullness", "This conversation is 83% full. As it fills, her replies slow and can break down.")
+            compose.waitFor("fullness", "83% full")
+            compose.waitFor("fullness-nearly", "This conversation is 83% full. As it fills, her replies slow and can break down.")
             assertEquals(1, count("fullness-new-chat"))
             compose.tap("fullness-new-chat")
             compose.waitUntil(10_000) { app.asking.history.isEmpty() }

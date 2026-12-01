@@ -130,8 +130,6 @@ class Model(val app: PocketApp) {
     var slip by mutableStateOf<Pair<Screen, String>?>(null)
     var landed by mutableStateOf<Pair<String, String>?>(null)
     var lastSavedMs by mutableStateOf(app.lastSavedMs)
-    /** Sundial 0.10: Your places asked for the conversation saved as a file; Today hears it and asks where. */
-    var saveConversation by mutableIntStateOf(0)
 
     /** Sundial 0.11: how his folder last looked, so a change made outside the app is noticed (FolderWatch). */
     var folderPrint: String? = null

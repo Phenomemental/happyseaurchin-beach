@@ -71,6 +71,14 @@ class WalkingTest {
     }
 
     @Test
+    fun herCallIsLoggedAsItCame() {
+        // Sundial 0.13.11: a number bare and words in quotes, so 2.1 asked as a number, 2.1 as words and 2 can be told apart.
+        assertEquals("bsp(block “test:block”, spindle “2.1”)", Walking.asked(mapOf("block" to "test:block", "spindle" to "2.1")))
+        assertEquals("bsp(block “test:block”, spindle 2.1)", Walking.asked(mapOf("block" to "test:block", "spindle" to 2.1)))
+        assertEquals("bsp(block “test:block”, spindle “2”, pscale_attention -1)", Walking.asked(mapOf("block" to "test:block", "spindle" to "2", "pscale_attention" to -1)))
+    }
+
+    @Test
     fun theGuardWalksNoPlaceThatIsntThere() {
         val pages = pocket()
         val named = listOf("membership")

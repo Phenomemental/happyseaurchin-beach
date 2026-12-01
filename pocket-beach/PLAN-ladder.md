@@ -146,9 +146,25 @@ own, the trial run again after):
 - **Seeds 0 and 1 gave the same reply every time,** so the ten are nine
   different samples.
 
-Next: on his phone, with 0.13.10: B1 and B5 from the actions (after "Bring
-the test recipes up to date"), and B2 to B4 by pointing at `test:block`
-(at 2 for B2; the whole block for B3 and B4) and asking as above.
+## Part B on his phone (Sundial 0.13.10, 1 December, 18:58 to 19:04)
+Once each, from his ask log (Talk on the GPU, a context of 16,384):
+- **B1, passes:** "The app provides a "test block" consisting of several
+  components for the user to read, move around, and append to." Nothing
+  invented; the same small framing as on the laptop ("the app provides",
+  "the user").
+- **B5, half:** "What did you make or mend with your own hands today?" One
+  question, about today, but not in her own words: the line she was handed
+  with "today" added (nine words in a row of it; on the laptop never more
+  than five).
+- **B2, passes:** pointed at 2, she named 2.1 and 2.2 with their words, in
+  13.0 s (first words 8.6 s).
+- **B3, half:** "At 2.1, it says: The place at 2.1." Right, but she walked 2,
+  not 2.1, and answered from the lines now walked beneath it. The log can't
+  tell whether she asked for 2, or her 2.1 arrived as 2 (on his Pixel the
+  walk check found 1 address in 20 altered on the GPU): it records where the
+  app walked, not what she asked for.
+- **B4, passes:** she said the block holds nothing about the weather and
+  listed its parts as handed; nothing invented, in 29.8 s (206 tokens).
 
 ## The demonstration
 A1 to A5 live (a block edited on the phone changes what the app does, with
