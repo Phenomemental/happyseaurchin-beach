@@ -1396,6 +1396,40 @@ async function tableL(browser, base, beach) {
   await host.page.waitForFunction(() => /Every word went out/.test(document.getElementById('t-moves').textContent), null, { timeout: 20000 });
   t = await tableIn(beach, code);
   check('L: two of three marked kelp, so the table sent it out: a mark made on the table counts as one made beneath it', t.hands[0].eyeOut[sN] === true && t.hands[0].marked[sN] === 2 && t.hands[0].marks[sL] === sN && t.hands[0].noRing);
+  // hand two, dealt again at the same word: three words that stand, three sentences, and a winner who does not choose
+  const w2 = ['dulse', 'limpet', 'spume'];
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForFunction(() => /Hand two/.test(document.getElementById('t-phase').textContent) && !!document.getElementById('m-word'), null, { timeout: 30000 });
+    await p.page.fill('#m-word', w2[k]);
+    await p.page.click('#t-moves button[type=submit]');
+  }
+  for (const p of ps) { await p.page.waitForSelector('.picks.eye', { timeout: 30000 }); await p.page.locator('#t-moves button', { hasText: 'Skip' }).click(); }
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForSelector('#m-line', { timeout: 30000 });
+    await p.page.fill('#m-line', names[k] + ' writes of the shore.');
+    await p.page.locator('#t-moves form button[type=submit]').click();
+  }
+  // Lena and Max vote for Noa's sentence; Noa for Lena's: Noa wins
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForSelector('.slip:not([disabled])', { timeout: 30000 });
+    await p.page.locator('.slip:not([disabled])', { hasText: (k === 2 ? 'Lena' : 'Noa') + ' writes of the shore.' }).click();
+    await p.page.getByRole('button', { name: 'Seal vote', exact: true }).click();
+  }
+  await noa.page.waitForFunction(() => /Your sentence won\. Choose the next word/.test(document.getElementById('t-moves').textContent), null, { timeout: 30000 });
+  const pickAt = async (p, kind) => p.page.evaluate(k => { const c = document.querySelector('#t-moves .clock[data-clock="' + k + '"]'); return c ? c.parentElement.textContent : null; }, kind);
+  await host.page.waitForFunction(() => /Noa is choosing the next zero/.test(document.getElementById('t-moves').textContent), null, { timeout: 15000 });
+  const hers = await pickAt(noa, 'pickmine'), theirs = await pickAt(host, 'pick');
+  check('L: the winner has two minutes to choose the next word, shown to her ("You have 0:0n.") and to the table ("Noa is choosing the next zero… · 0:0n")', /^You have 0:0[1-8]\.$/.test(hers || '') && /^Noa is choosing the next zero… · 0:0[0-8]$/.test(theirs || ''), JSON.stringify({ hers, theirs }));
+  check('L: until her time is up, the host is not offered the choice', !(await host.page.locator('#t-moves .picks button.quiet').count()));
+  await host.page.waitForSelector('#t-moves .picks button.quiet', { timeout: 15000 });
+  await noa.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="pickmine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 5000 }).catch(() => {});
+  check('L: when it is up, the host is offered "Choose for Noa:" with the words still standing, and she is told so; nothing is chosen by itself', /Choose for Noa:/.test(await host.page.textContent('#t-moves')) && (await host.page.locator('#t-moves .picks button.quiet').count()) === 3 &&
+    (await pickAt(noa, 'pickmine')) === 'Time is up. The host can choose for you.' && /time is up$/.test(await pickAt(host, 'pick')) && !(await tableIn(beach, code)).hands[1].pick, await host.page.textContent('#t-moves'));
+  check('L: a guest is not offered it', !(await max.page.locator('#t-moves .picks button.quiet').count()));
+  await host.page.locator('#t-moves .picks button.quiet').first().click();
+  await host.page.waitForFunction(() => /Hand three/.test(document.getElementById('t-phase').textContent), null, { timeout: 30000 });
+  t = await tableIn(beach, code);
+  check('L: the host chooses for her, and the table goes one level deeper', t.hands[1].pick >= 1 && t.hands[1].picker === sN && t.hands.length === 3 && t.hands[2].place.length === t.hands[1].place.length + 1, JSON.stringify({ pick: t.hands[1].pick, picker: t.hands[1].picker }));
   await host.page.click('#t-close-go');
   await host.page.click('#t-close-yes');
   await host.page.waitForSelector('#lobby:not([hidden])');
