@@ -166,6 +166,12 @@ Once each, from his ask log (Talk on the GPU, a context of 16,384):
 - **B4, passes:** she said the block holds nothing about the weather and
   listed its parts as handed; nothing invented, in 29.8 s (206 tokens).
 
+## His language engine on his phone (2 December)
+By hand in Talk, before any recipe: pointed at his language engine at 1 and
+1.1, with a passage and one job in the same message, she judged lines she
+had never seen, 7½ of 8 calls right in two runs; rewriting in his voice not
+yet. The five tests: `FINDINGS-language-engine.md`.
+
 ## The demonstration
 A1 to A5 live (a block edited on the phone changes what the app does, with
 no release; nothing written without his yes), then B2 and B3 (he points; she
