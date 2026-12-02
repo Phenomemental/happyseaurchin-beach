@@ -5,6 +5,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
@@ -50,6 +51,10 @@ class HeldDialDeviceTest {
 
     /** A tap on the held dial at its place [position], the first of the nine at the top being [top]. */
     private fun tapPlace(position: Int, top: Int) {
+        // The whole dial in view first: a link tapped beneath it (and the keyboard, after writing) can leave it scrolled part away.
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("dial").performScrollTo()
+        compose.waitForIdle()
         val size = compose.onNodeWithTag("dial").fetchSemanticsNode().size
         val at = DialMath.screenPoint(DialMath.nineAt(top)[position - 1], size.width.toDouble(), size.height.toDouble(), 1.0)
         compose.onNodeWithTag("dial").performTouchInput { click(Offset(at.x.toFloat(), at.y.toFloat())) }

@@ -105,7 +105,8 @@ fun TodayDial(model: Model, nav: Nav) {
     }
     // Sundial 0.10.1: held, the whole dial comes into view, clear of the bar beneath, so no caption is under it.
     val whole = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    LaunchedEffect(held) { if (held) runCatching { whole.bringIntoView() } }
+    // Sundial 0.13.13: and again whenever another view of it opens (a part, a place, Back up), so its nine are seen as they change.
+    LaunchedEffect(held, showing) { if (held) runCatching { whole.bringIntoView() } }
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Dial(
