@@ -103,32 +103,6 @@ class RockpoolDeviceTest {
         }
     }
 
-    /**
-     * Sundial 0.10: Keep today sets his day out on the keep card, and his yes keeps it in Sundial's form, in his now, with no P6.
-     * Sundial 0.10.1 (item 11): Keep today is the one way: no Sort as my day after her reply.
-     */
-    @Test
-    fun hisDayIsKeptInSundialsForm() {
-        hatched()
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("top-bar")
-            say("Took the dog out with Sam this afternoon by the river and it was lovely and crisp. I felt calm for the first time in a while, which surprised me. I need to ring Jo tomorrow about the music for the pilot.")
-            compose.waitFor("say", timeoutMs = 20_000)
-            compose.waitUntil(20_000) { app.asking.settled }
-            assertTrue("no card after her reply", compose.onAllNodes(hasTestTag("sort-as-day"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            compose.keepToday()
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            compose.waitFor("keep-title", "A walk by the river")
-            compose.tap("day-yes")
-            compose.waitUntil(20_000) { app.storage.read(Days.NOW)?.contains("Took the dog out with Sam") == true }
-            val now = app.storage.read(Days.NOW)!!
-            assertTrue(now, now.contains("A walk by the river"))
-            assertTrue(now, now.contains("I need to ring Jo tomorrow"))
-            assertTrue("no P6 written", app.storage.read(Days.p6Of(h))?.contains("Took the dog out") != true)
-            compose.waitUntil(10_000) { app.waiting.all.isEmpty() }
-        }
-    }
-
     @Test
     fun theNameAndTheMark() {
         hatched()

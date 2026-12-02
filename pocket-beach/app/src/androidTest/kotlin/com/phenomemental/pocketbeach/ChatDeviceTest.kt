@@ -60,12 +60,12 @@ class ChatDeviceTest {
         check(app.pages.carryOut(app.pages.planKeep("orchard", JsObj.of("_" to str("The orchard."), "1" to str("Prune the apples")))).ok)
         mind.talkScript += "An orchard with apples to prune. When will you start?"
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
-            compose.tap("paperclip")
+            compose.waitFor("question")
+            compose.plus("paperclip")
             compose.waitFor("attach-said", "Your own blocks you point at instead")
             assertEquals("the paperclip lists none of his blocks", 0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag("attach-block:orchard"), useUnmergedTree = true).fetchSemanticsNodes().size)
             compose.tap("attach-done")
-            compose.tap("point")
+            compose.plus("point")
             compose.waitFor("point-sheet")
             compose.tap("point-block:orchard")
             compose.tap("point-here")
@@ -100,8 +100,8 @@ class ChatDeviceTest {
         for (i in 1..9) big["$i"] = JsObj.of("_" to str("Chapter $i"), *(1..9).map { j -> "$j" to str("Scene $i.$j: $long") }.toTypedArray())
         check(app.pages.carryOut(app.pages.planKeep("book", big)).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
-            compose.tap("point")
+            compose.waitFor("question")
+            compose.plus("point")
             compose.tap("point-block:book")
             compose.tap("point-here")
             compose.waitFor("pointer-chip-name", "book")
@@ -111,7 +111,7 @@ class ChatDeviceTest {
             assertTrue(turn, turn.contains("(He is pointing at his block book. The app walked it, as bsp() reads it: the start of its opening line and of each part's, and how many lines stand beneath each part; then its shape, worked out by the app:)\nThe book, chapter by chapter.\n  1  Chapter 1  (9 beneath)"))
             assertTrue("no scene, and never JSON", !turn.contains("Scene") && !turn.contains("{"))
             // A second pointer, at a place three deep in the sheet: chapter 3, then its second scene.
-            compose.tap("point")
+            compose.plus("point")
             compose.tap("point-block:book")
             compose.tap("point-deeper:3")
             compose.waitFor("point-where", "book at 3")
@@ -134,7 +134,7 @@ class ChatDeviceTest {
     fun textSharedInLandsAsAFileAdded() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.inbox = Received("Bring the seeds and the twine.", "list.txt")
             compose.waitUntil(10_000) { app.asking.attached.any { it.name == "list.txt" } }
             compose.waitFor("file-chip")

@@ -154,7 +154,8 @@ object Keep {
                     node["_"] = stamped(m.words, m.atMs)
                     return Landed(m, address, false)
                 }
-                had.split("\n\n").any { plain(it) == plain(m.words) } -> return Landed(m, address, true)
+                // Sundial 0.13.12: an entry of several paragraphs is the same entry when the whole of it is.
+                plain(had) == plain(m.words) || had.split("\n\n").any { plain(it) == plain(m.words) } -> return Landed(m, address, true)
                 else -> {
                     val f = g.finer()
                     if (f == null) {
@@ -232,13 +233,16 @@ object Keep {
         val places: List<Int>,
         val keptMs: Long?,
         val pieces: List<Pair<Int, String>> = emptyList(),
+        /** Sundial 0.13.12: where he wrote that day, in blocks other than today's page (Writing.daysElsewhere). */
+        val elsewhere: List<String> = emptyList(),
     ) {
         val date: LocalDate? get() = Clock.dateOf(address)
-        /** Its title, as Sundial reads a day; for a day in his own words, its first sentence. */
+        /** Its title, as Sundial reads a day; for a day in his own words, its first sentence; for a day he wrote only elsewhere, where. */
         val title: String get() = text?.let { t ->
             val r = Mark.read(t)
             if (r.places.isNotEmpty() || r.own || r.lines.isNotEmpty()) r.title else Regex("""^.{1,120}?[.!?](?=\s|$)""").find(t.trim())?.value ?: t.trim().take(120)
-        } ?: moments.firstOrNull()?.words?.let { Regex("""^.{1,120}?[.!?](?=\s|$)""").find(it.trim())?.value ?: it.trim().take(120) } ?: ""
+        } ?: moments.firstOrNull()?.words?.let { Regex("""^.{1,120}?[.!?](?=\s|$)""").find(it.trim())?.value ?: it.trim().take(120) }
+            ?: elsewhere.firstOrNull()?.let { "Wrote $it" } ?: ""
     }
 
     /** P6's portals as Sundial's pools (mark.js:11-24, `at`). */

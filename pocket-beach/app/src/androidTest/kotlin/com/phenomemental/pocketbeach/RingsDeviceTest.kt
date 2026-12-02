@@ -51,6 +51,8 @@ class RingsDeviceTest {
     @Test
     fun eightyOneDaysOnNineRingsAndASmallPoolIsPickedWhereItIsDrawn() {
         Fresh.hatched()
+        // Sundial 0.13.12: the dial stands in Write, above the page he writes into.
+        app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
         val today = Keep.dayOf(System.currentTimeMillis())
         val clock = Landing.emptyClock(Days.NOW_OPENING)
         // Eighty-one days kept, each touching what happened; every thirteenth what you felt instead, so its pool is small.
@@ -82,7 +84,7 @@ class RingsDeviceTest {
             // A tap away from the pools gathers them back, as before.
             compose.onNodeWithTag("dial").performTouchInput { click(Offset(4f, 4f)) }
             compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("pool-phrase"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
-            compose.waitFor("dial-invite")
+            compose.waitFor("dial")
         }
     }
 }

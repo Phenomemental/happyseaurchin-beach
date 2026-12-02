@@ -139,7 +139,7 @@ class ScreenTour {
                 "A walk in the cold, and the ideas coming as you went. What stayed with you?",
             )
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitFor("dial")
+                compose.waitFor("question")
                 // A new conversation on a day not kept: his tomorrow line, then her one question.
                 compose.waitFor("greet-question", "What came of ringing Jo about the music?", timeoutMs = 20_000)
                 shot("$theme-50-today-greeting-unkept", keyboard = false)
@@ -147,18 +147,18 @@ class ScreenTour {
                 compose.tap("ask")
                 compose.waitUntil(15_000) { app.asking.settled && app.asking.history.isNotEmpty() }
                 shot("$theme-51-today-reply", keyboard = false)
-                compose.keepToday()
-                compose.waitFor("keep-title", timeoutMs = 20_000)
-                shot("$theme-52-keep-card", keyboard = false)
-                compose.tap("day-yes")
-                compose.waitFor("kept-shell", timeoutMs = 20_000)
-                shot("$theme-53-kept", keyboard = false)
-                // Sundial 0.10.1: the shell's tap opens the kept day's page.
-                compose.tap("kept-shell")
-                compose.waitFor("day-page-title")
-                shot("$theme-53b-day-page", keyboard = false)
-                androidx.test.espresso.Espresso.pressBack()
-                compose.waitFor("dial")
+                // Sundial 0.13.12, Write: the page he writes into, his words kept whole at their minute; and where they go.
+                app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
+                compose.waitFor("write-page")
+                compose.onNodeWithTag("question").performTextInput("Walked along the canal to the river this morning. Cold, but the ideas for the film kept coming.")
+                compose.tap("ask")
+                compose.waitFor("write-entry", "Walked along the canal")
+                shot("$theme-52-write-today", keyboard = false)
+                compose.tap("where")
+                compose.waitFor("where-sheet")
+                shot("$theme-52b-where", keyboard = false)
+                compose.tap("where-not-now")
+                compose.waitFor("question")
                 // Sundial 0.10.1: the dial held, its captions clear of every line, dot and edge: as the emulator is, at his Pixel 9 Pro XL's width, and on a narrow phone.
                 for ((size, density, name) in listOf(Triple(null, null, "54a-dial-held"), Triple("1344x2992", "480", "54b-dial-held-pixel9proxl"), Triple("640x1386", "320", "54c-dial-held-narrow"))) {
                     if (size != null) {
@@ -166,7 +166,7 @@ class ScreenTour {
                         instrumentation.uiAutomation.executeShellCommand("wm density $density").close()
                         Thread.sleep(2500)
                     }
-                    compose.waitFor("dial")
+                    compose.waitFor("question")
                     compose.onNodeWithTag("dial").performScrollTo()
                     if (compose.onAllNodes(hasTestTag("pools-said"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
                         compose.onNodeWithTag("dial").performTouchInput { longClick(durationMillis = 1200) }
@@ -177,11 +177,12 @@ class ScreenTour {
                 instrumentation.uiAutomation.executeShellCommand("wm size reset").close()
                 instrumentation.uiAutomation.executeShellCommand("wm density reset").close()
                 Thread.sleep(2500)
-                compose.waitFor("dial")
+                compose.waitFor("question")
                 // A tap at the heart gathers the pools back.
                 if (compose.onAllNodes(hasTestTag("pools-said"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) compose.onNodeWithTag("dial").performTouchInput { click(center) }
                 compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("pools-said"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
-                // Sundial 0.10.1 (item 10): a new conversation on the day just kept: the greeting alone, no "Kept.", no shell.
+                // Sundial 0.10.1 (item 10): back in Talk, a new conversation: the greeting alone, no "Kept.", no shell.
+                app.asking.chooseMode(com.phenomemental.pocketbeach.ui.Asking.Mode.TALK)
                 compose.tap("new-conversation")
                 compose.waitFor("greet-question", "What came of ringing Jo about the music?", timeoutMs = 20_000)
                 shot("$theme-53c-greeting-kept", keyboard = false)
@@ -285,7 +286,7 @@ class ScreenTour {
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
                 compose.tap("ask-companion")
                 compose.waitFor("question")
-                compose.tap("paperclip")
+                compose.plus("paperclip")
                 compose.waitFor("attach-sheet")
                 shot("$theme-23-ask-paperclip")
                 compose.tap("attach-done")
@@ -418,7 +419,7 @@ class ScreenTour {
                 compose.waitUntil(10_000) { app.asking.settled }
                 shot("$theme-32-ask-talk", keyboard = false)
                 // Sundial 0.13.10: his block pointed at, not attached.
-                compose.tap("point")
+                compose.plus("point")
                 compose.waitFor("point-sheet")
                 compose.tap("point-block:orchard")
                 compose.tap("point-here")

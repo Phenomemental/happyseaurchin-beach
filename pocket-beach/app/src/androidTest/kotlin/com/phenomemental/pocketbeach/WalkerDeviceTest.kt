@@ -160,7 +160,7 @@ class WalkerDeviceTest {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
             // Hatched, Sundial opens on the dial: Your pocket is in the menu.
-            compose.waitFor("dial")
+            compose.waitFor("top-bar")
             compose.menu("menu-blocks")
             walkTheBeach("shell:Phenomemental")
             compose.waitFor("walk-out", "Phenomemental's shell on the beach.")

@@ -53,6 +53,9 @@ object Fresh {
     fun clear() {
         // Rockpool: the test before left Ask, and its close may still be writing his history into the pocket about to be cleared.
         app.asking.awaitClosing()
+        // Sundial 0.13.12: the tests talk with her unless they say otherwise; writing goes to today's page.
+        app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
+        app.asking.chooseMode(com.phenomemental.pocketbeach.ui.Asking.Mode.TALK)
         // Sundial 0.11: every test begins with the blocks in the app's own files, the tests' own folder in place of his, and emptied.
         app.accessForTests = null
         app.folderForTests = testFolder
@@ -160,10 +163,10 @@ fun ComposeTestRule.waitFor(tag: String, text: String? = null, timeoutMs: Long =
     }
 }
 
-/** Sundial 0.13.11: Keep today, an action now: the actions control in the message box, then Keep today. */
-fun ComposeTestRule.keepToday() {
-    tap("actions")
-    tap("action-keep-today")
+/** Sundial 0.13.12: the + in the message box: open it, then tap [item] ("point", "paperclip", "actions"). */
+fun ComposeTestRule.plus(item: String) {
+    tap("plus")
+    tap(item)
 }
 
 /** Sundial 0.13.11: this conversation's menu, ⋮ at the top right: open it, then tap [item] ("talks", "share-talk", "save-conversation"). */

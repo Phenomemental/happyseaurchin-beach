@@ -64,7 +64,7 @@ class TalkAboutThisDeviceTest {
         Fresh.hatched()
         orchard()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("menu-blocks")
             compose.tap("block:orchard")
             compose.waitFor("outline-line:1.1", "pick the apples")
@@ -99,7 +99,7 @@ class TalkAboutThisDeviceTest {
         val long = "soft-llm-conversations-kept-through-the-year:Phenomemental"
         check(app.pages.carryOut(app.pages.planKeep(long, JsObj.of("_" to str("Conversations with soft LLMs."), "1" to str("The first one.")))).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("menu-blocks")
             compose.tap("block:$long")
             compose.waitFor("outline-line:1", "The first one.")
@@ -120,7 +120,7 @@ class TalkAboutThisDeviceTest {
         Fresh.hatched()
         orchard()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("menu-blocks")
             compose.tap("open-walker")
             compose.waitFor("walk-block-name")

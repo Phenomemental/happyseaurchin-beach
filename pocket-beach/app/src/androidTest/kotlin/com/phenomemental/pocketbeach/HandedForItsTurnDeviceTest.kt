@@ -62,7 +62,7 @@ class HandedForItsTurnDeviceTest {
     fun aPointersWalkIsHandedForItsTurnAndLetGoAfter() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.asking.point(passport)
             say("what does it tell you about how to work with me")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
@@ -92,7 +92,7 @@ class HandedForItsTurnDeviceTest {
     fun aWalkOfWhatWasHandedOnItsTurnIsHandedAsWalked() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.asking.point(passport)
             mind.walkArgs = mapOf("block" to "passport:Phenomemental")
             say("what does it tell you about how to work with me")
@@ -113,7 +113,7 @@ class HandedForItsTurnDeviceTest {
     fun howFullTheConversationIsShowsAndNearlyFullOffersANewChat() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             mind.heldTokens = 3277
             say("Good morning")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
