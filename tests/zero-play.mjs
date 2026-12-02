@@ -7,7 +7,8 @@
 //                                       C nine people by the link, D someone leaves and
 //                                       comes back by the link, E the room is locked,
 //                                       F Claude refuses the host's key, G three people, no key,
-//                                       H Look around, I closing the game
+//                                       H Look around, I closing the game, J the foot, K voting again,
+//                                       L the flip and the clock
 // Screenshots, when asked for with SHOTS=<dir>, land there.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ const L = require('../zero-look.js');
 
 const PHONE = devices['iPhone 13'];
 const SHOTS = process.env.SHOTS || '';
-const which = (process.argv[2] || 'ABCDEFGIJHK').toUpperCase();
+const which = (process.argv[2] || 'ABCDEFGIJLHK').toUpperCase();
 
 // ---- Claude, stood in -------------------------------------------------------------------
 const WORDS = {
@@ -34,7 +35,31 @@ const WORDS = {
   'Night nurse': ['ward', 'chart', 'monitor', 'hush', 'lamp', 'pulse']
 };
 const PERSONAS = Object.keys(WORDS);
-const calls = { word: 0, eye: 0, line: 0, vote: 0, pick: 0, headersOk: true, models: new Set(), badWords: [], signed: false, voteOptions: [], sawPoem: 0, limitTold: 0, tooLong: 0, tooLongTold: [] };
+// What each says at the table when asked (vote: after the vote; else after the flop), and how the page should show it.
+const SAYS = {
+  'Child': v => v ? '"I liked that one!"' : 'Look, the same word twice!',
+  'Sailor': v => 'Well now, that is how the wind sits tonight, and I have seen it sit so before on longer watches than this one, mark me.',
+  'Poet': v => v ? 'That line holds the ring.' : 'A hush, then the turn.',
+  'Engineer': v => '',
+  'Grandmother': v => v ? 'Lovely. Well done, dear.' : 'Oh, bless.',
+  'Chef': v => v ? 'Service!' : 'Hot plates, everyone.',
+  'Farmer': v => v ? 'Fair enough.' : 'Aye.',
+  'Night nurse': v => v ? 'Quietly done.' : '“Shh. Look.”'
+};
+// a remark over a hundred characters is cut there, back to the last whole word before it, and closed with …
+const cutAsThePageDoes = x => x.length > 100 ? x.slice(0, 100).split(' ').slice(0, -1).join(' ') + '…' : x;
+const SHOWN = {
+  'Child': v => v ? 'I liked that one!' : 'Look, the same word twice!',
+  'Sailor': v => cutAsThePageDoes(SAYS['Sailor'](v)),
+  'Poet': v => v ? 'That sentence keeps the words.' : 'A hush, then the turn.',
+  'Grandmother': v => v ? 'Lovely. Well done, dear.' : 'Oh, bless.',
+  'Chef': v => v ? 'Service!' : 'Hot plates, everyone.',
+  'Farmer': v => v ? 'Fair enough.' : 'Aye.',
+  'Night nurse': v => v ? 'Quietly done.' : 'Shh. Look.'
+};
+const seatOf = (t, name) => Number(Object.keys(t.roster).find(k => t.roster[k].name === name));
+const hostSeats = [];           // where each table's host was dealt, across the run
+const calls = { word: 0, eye: 0, line: 0, vote: 0, pick: 0, say: 0, sayPrompts: [], headersOk: true, models: new Set(), badWords: [], signed: false, voteOptions: [], sawPoem: 0, limitTold: 0, tooLong: 0, tooLongTold: [] };
 const BANNED = /\b(ring|holds|lines?)\b/i;          // never on screen, nor in the computer players' instructions (spine:zero 4.23)
 const turns = {};
 async function claudeRoute(route) {
@@ -50,7 +75,12 @@ async function claudeRoute(route) {
   const persona = (/playing as the ([A-Za-z ]+)\./.exec(sys) || [])[1] || 'Child';
   const pi = PERSONAS.indexOf(persona);
   let out;
-  if (/Answer as \{"word"/.test(user)) {
+  if (/Answer as \{"say"/.test(user)) {
+    // a remark at the table: the Engineer stays silent, the Sailor runs on, the Poet says it in the old jargon
+    calls.say++;
+    calls.sayPrompts.push({ persona, user });
+    out = { say: SAYS[persona](/^The vote is in/.test(user)) };
+  } else if (/Answer as \{"word"/.test(user)) {
     calls.word++;
     const zero = /The zero word is “([^”]+)”/.exec(user)[1];
     const k = persona + zero;
@@ -225,6 +255,82 @@ async function watchWords(p) {
 }
 const visible = async (loc) => (await loc.count()) > 0 && await loc.first().isVisible();
 
+// The flip, watched from inside the page: every change to which cards are face up while the cards turn.
+async function watchFlip(page) {
+  await page.evaluate(() => {
+    if (window.__flip) return;
+    window.__flip = [];
+    setInterval(() => {
+      const t = document.getElementById('table');
+      if (!t || t.hidden) return;
+      const ph = document.getElementById('t-phase').textContent, moves = document.getElementById('t-moves');
+      const turning = /The cards are turning, one at a time\./.test(moves.textContent);
+      const up = [], struck = [], live = [];
+      document.querySelectorAll('#t-ring .seat').forEach(seat => {
+        const who = seat.querySelector('.who').textContent.replace(/ · left$/, '');
+        if (seat.querySelector('.card .w:not(.soft)')) up.push(who);
+        if (seat.classList.contains('struck')) struck.push(who);
+        if (seat.classList.contains('live')) live.push(who);
+      });
+      const key = [ph, turning, up, struck, live].join('|'), last = window.__flip[window.__flip.length - 1];
+      if (!last || last.key !== key) window.__flip.push({ key, at: Date.now(), ph, turning, up, struck, live,
+        button: Array.from(moves.querySelectorAll('button')).some(b => /Turn the cards/.test(b.textContent)), eye: !!moves.querySelector('.picks.eye') });
+    }, 25);
+  }).catch(() => {});
+}
+// What the flip looked like for one hand, against the record: every sight of the table while the cards turned
+// shows exactly the first so-many cards in the order of their seals, the last of them having its moment,
+// and a word struck only once its match is face up.
+async function flipChecks(label, page, t, n, opts = {}) {
+  const h = t.hands[n - 1], nm = s => Z.nameOf(t, s);
+  const order = Z.flipOrder(h).map(nm), seen = await page.evaluate(() => window.__flip || []);
+  const mine = seen.filter(x => x.turning && x.ph.startsWith('Hand ' + ['', 'one', 'two', 'three', 'four'][n]));
+  const counts = [];
+  let ok = mine.length > 0, why = mine.length ? '' : 'never seen turning';
+  mine.forEach(x => {
+    const up = x.up.filter(w => order.includes(w)), k = up.length;
+    counts.push(k);
+    const wordOf = w => h.words[seatOf(t, w)];
+    const matched = up.filter(w => !wordOf(w) || up.some(o => o !== w && wordOf(o) && Z.same(wordOf(o), wordOf(w))));
+    const good = JSON.stringify(up.slice().sort()) === JSON.stringify(order.slice(0, k).sort()) && JSON.stringify(x.live) === JSON.stringify(k ? [order[k - 1]] : []) &&
+      JSON.stringify(x.struck.filter(w => order.includes(w)).sort()) === JSON.stringify(matched.sort()) && !x.button && !x.eye;
+    if (!good && ok) { ok = false; why = JSON.stringify({ order, up, live: x.live, struck: x.struck, matched }); }
+  });
+  const steps = new Set(counts).size;
+  check(label + ': the cards turn one at a time in the order of their seals, the last turned having its moment, a match struck only when its second card turns; no button turns them (hand ' + n + ', ' + order.length + ' cards)',
+    ok && counts.every((k, i) => !i || k >= counts[i - 1]) && steps >= (opts.steps || Math.min(3, order.length)) && Math.max(...counts) === order.length, why || 'saw ' + counts.join(','));
+  return { first: (mine.find(x => x.up.some(w => order.includes(w))) || {}).at, start: (mine[0] || {}).at };
+}
+// Noted as the game passes: a computer player's remark on screen, and the clocks.
+async function notice(p) {
+  const r = await p.page.evaluate(() => {
+    const t = document.getElementById('table');
+    if (!t || t.hidden) return null;
+    const says = document.getElementById('t-says');
+    return { ph: document.getElementById('t-phase').textContent, says: says && !says.hidden ? says.textContent : '', turning: /The cards are turning/.test(document.getElementById('t-moves').textContent),
+      clocks: Array.from(document.querySelectorAll('#t-moves .clock')).map(c => [c.dataset.clock, c.parentElement.textContent]) };
+  }).catch(() => null);
+  if (!r) return;
+  p.saw = p.saw || {};
+  p.saw.says = p.saw.says || [];
+  if (r.says && !p.saw.says.some(x => x.text === r.says && x.ph === r.ph)) p.saw.says.push({ text: r.says, ph: r.ph, turning: r.turning });
+  p.saw.clocks = p.saw.clocks || [];
+  r.clocks.forEach(c => { if (c[1] && !p.saw.clocks.some(x => x[0] === c[0] && x[1] === c[1])) p.saw.clocks.push(c); });
+}
+// The computer players' remarks, against the record: at most one after the flop and one after the vote a hand, each
+// from a computer seat and asked once; shown at the table in the page's plain words; and no person's name told to Claude.
+function sayChecks(label, t, p, people, asked) {
+  const said = [];
+  t.hands.forEach(h => ['flop', 'vote'].forEach(w => { if (h.says[w]) said.push({ hand: h.n, when: w, name: Z.nameOf(t, h.says[w].seat), seat: h.says[w].seat, text: h.says[w].text }); }));
+  check(label + ': now and then a computer player says a short thing at the table: at most one when the cards are turned and one when the vote is in, each from a computer seat', said.length >= 1 && said.every(x => Z.isComputer(t, x.seat)), said.length + ' said');
+  check(label + ': each remark is asked for once and never again (' + asked + ' asked over ' + t.hands.length + ' hands), and one that comes back empty is simply not said', asked >= said.length && asked <= 2 * t.hands.length && !said.some(x => x.name === 'Engineer'), asked + ' asked, ' + said.length + ' said');
+  check(label + ': a remark is kept short and put in the page\'s plain words (a long one cut at a word, the old jargon never shown)', said.every(x => x.text === SHOWN[x.name](x.when === 'vote') && x.text.length <= 101), JSON.stringify(said.filter(x => x.text !== SHOWN[x.name](x.when === 'vote')).slice(0, 2)));
+  const seen = (p.saw.says || []);
+  check(label + ': the table shows it as a quiet line, “…” · the speaker, and never before the cards it speaks of have turned', seen.length >= 1 && seen.every(x => !x.turning && said.some(y => x.text === '“' + y.text + '” · ' + y.name)), JSON.stringify(seen.slice(0, 3)));
+  const mine = calls.sayPrompts.slice(-asked);
+  check(label + ': no person\'s name is told to Claude for a remark: a person is "a person at the table"', mine.length === asked && mine.every(x => !people.some(n => x.user.includes(n))) && (people.length === 0 || mine.some(x => /a person at the table/.test(x.user))), (mine.find(x => people.some(n => x.user.includes(n))) || {}).user);
+}
+
 // Play whatever the panel asks, until the poem. words(hand) gives this person's word.
 async function play(p, words, opts = {}) {
   const { page } = p;
@@ -233,8 +339,10 @@ async function play(p, words, opts = {}) {
   let hand = 0;
   p.saw = p.saw || {};
   p.footAt = p.footAt || {};
+  await watchFlip(page);
   while (Date.now() < deadline) {
     await watchWords(p);
+    await notice(p);
     if (opts.until && await opts.until(hand)) return true;
     if (await page.locator('#end').isVisible()) return true;
     const phase = (await page.locator('#t-phase').textContent().catch(() => '')) || '';
@@ -245,17 +353,26 @@ async function play(p, words, opts = {}) {
     if (opts.shots && !seen.has(phase)) { seen.add(phase); await shot(page, opts.shots + '-' + phase.replace(/[^a-z]+/gi, '-').toLowerCase()); }
     try {
       if (await visible(page.locator('#m-word'))) {
-        await page.fill('#m-word', words(hand));
-        await page.click('#t-moves button[type=submit]');
-      } else if (await visible(page.getByRole('button', { name: 'Turn the cards' }))) {
-        await page.getByRole('button', { name: 'Turn the cards' }).click();
+        // the word for the hand on screen at this very moment, written and sealed in one step:
+        // a hand read a moment ago may have given way to the next
+        await page.evaluate(list => {
+          const inp = document.getElementById('m-word'), m = /Hand (one|two|three|four)/.exec(document.getElementById('t-phase').textContent);
+          if (!inp || !m) return;
+          inp.value = list[['one', 'two', 'three', 'four'].indexOf(m[1])];
+          inp.form.querySelector('button[type=submit]').click();
+        }, [1, 2, 3, 4].map(n => words(n)));
       } else if (await visible(page.locator('.picks.eye button'))) {
         p.saw.eye = p.saw.eye || /Does any word not belong under .+\? Tap one, or tap Skip\./.test(await page.textContent('#t-moves'));
         if (opts.shots && !seen.has('eye' + hand)) { seen.add('eye' + hand); await shot(page, opts.shots + '-hand-' + hand + '-the-eye'); }
         const target = opts.eye ? opts.eye(hand) : null;
         const tile = target && page.locator('.picks.eye button:not([disabled])', { hasText: new RegExp('^' + target + '$') });
         if (tile && await visible(tile)) {
-          await tile.click();
+          if (opts.eyeByCard) {
+            // the same mark made on the table itself: a tap on the word's card
+            const card = page.locator('#t-ring .seat.markable', { has: page.locator('.w', { hasText: new RegExp('^' + target + '$') }) }).locator('.card');
+            await card.click();
+            p.saw.cardMark = (await tile.getAttribute('aria-pressed')) === 'true' && (await page.locator('#t-ring .seat.marked .w').textContent()) === target && (await card.getAttribute('aria-pressed')) === 'true';
+          } else await tile.click();
           await page.locator('#t-moves .picks:not(.eye) button', { hasText: 'Seal it' }).click();
         } else {
           await page.locator('#t-moves button', { hasText: 'Skip' }).click();
@@ -367,7 +484,7 @@ async function readingChecks(label, page, where, g) {
   // words new to the tree
   const fresh = await page.locator(where + ' .look-list.fresh .lw').allTextContents();
   check(label + ': words new to the tree: the words nobody had played anywhere in it before the game', g.fresh.length ? JSON.stringify(fresh) === JSON.stringify(g.fresh.map(x => x.word)) && K.fresh.text.startsWith(g.fresh.length === keptWords(g).length ? 'All ' + g.fresh.length + ' words' : g.fresh.length + ' of the ' + keptWords(g).length + ' words')
-    : /had been played in it before|put no word/.test(await sec('fresh')), fresh.length + ' new: ' + fresh.slice(0, 6).join(', '));
+    : /had been played in it before|put no word/.test(await sec('fresh')), 'page: ' + fresh.join(', ') + ' | record: ' + g.fresh.map(x => x.word).join(', ') + ' | ' + K.fresh.text + ' | kept ' + keptWords(g).length);
   // who listens to whom
   const ls = await sec('listens');
   check(label + ': who listens to whom: the pairs who voted for each other, and anyone with no votes', R.listens.pairs.every(p => ls.includes(p.join(' and '))) &&
@@ -378,7 +495,7 @@ async function readingChecks(label, page, where, g) {
   check(label + ': bold or careful: each player\'s stakes beside the votes their sentences drew, in a small table', JSON.stringify(bold) === JSON.stringify(R.bold.map(b => [b.name, b.stakes.join(', '), b.votes.join(', '), b.won ? b.won + ' of ' + b.stakes.length : 'none'])), JSON.stringify(bold.slice(0, 2)));
   // the table's eye
   const eye = await sec('eye');
-  const places = new Set(R.eye.marked.map(m => m.place)).size;
+  const places = new Set(R.eye.marked.map(m => m.ri)).size;      // a row for each hand's place
   check(label + ': the table\'s eye: whose words were marked, and who marked most', !R.eye.hands ? /before the table’s eye/.test(eye)
     : !R.eye.marked.length ? /Nobody marked a word/.test(eye)
       : (await items('eye')).length === places && R.eye.most.every(n => eye.includes(n)) && /marked most/.test(eye) && R.eye.marked.every(m => eye.includes(m.word + ' (' + m.name + ', ' + m.n + (m.n === 1 ? ' mark' : ' marks'))), eye.slice(16, 200));
@@ -451,6 +568,10 @@ async function endChecks(label, beach, page, people) {
   await watchWords({ page });
   check(label + ': no screen said ring, holds or line', !seenBanned.length, seenBanned.slice(0, 3).join(' / '));
   check(label + ': four hands played to the end', t.over && t.hands.length === 4, `hands ${t.hands.length}, phase ${t.phase}`);
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('zero.table') || '{}'));
+  hostSeats.push(seatOf(t, t.open.host));
+  check(label + ': the seats were drawn at the deal, each person in a seat of their own, and this phone plays in the seat the deal gave its name', people.every(n => seatOf(t, n) >= 1 && seatOf(t, n) <= 9) &&
+    new Set(people.map(n => seatOf(t, n))).size === people.length && kept.seat === seatOf(t, kept.name) && people.includes(kept.name), JSON.stringify({ kept: kept.seat, roster: t.roster }));
   const chips = Object.values(t.chips).reduce((a, b) => a + b, 0), seats = Object.keys(t.roster).length;
   const book = Z.chipsBook(t), paid = Object.values(book).reduce((a, b) => a + b.words, 0), threads = Object.values(book).reduce((a, b) => a + b.thread, 0);
   check(label + ': chips add up: 10 a seat, the word chips the bank paid, and its chips for the thread (' + (10 * seats + paid + threads) + ')', chips === 10 * seats + paid + threads && paid > 0 &&
@@ -464,6 +585,7 @@ async function endChecks(label, beach, page, people) {
   const want = Object.keys(t.roster).map(Number).sort((a, b) => a - b).map(s => [Z.nameOf(t, s), String(book[s].words), book[s].sentences < 0 ? '−' + (-book[s].sentences) : String(book[s].sentences), String(book[s].total)]);
   check(label + ': the end card lists each player\'s chips from words beside their chips from sentences, a line each, under words, sentences and chips', JSON.stringify(rows) === JSON.stringify(want) &&
     JSON.stringify(await page.locator('#e-poem .book thead th').allTextContents()) === JSON.stringify(['', 'words', 'sentences', 'chips']), JSON.stringify(rows.slice(0, 2)));
+  if (process.env.DEBUG) console.log('   hands', JSON.stringify(t.hands.map(h => ({ zero: h.zero, words: h.words, out: h.out, eyeOut: h.eyeOut, chips: h.wordChips, lines: Object.keys(h.lines).map(k => k + ':' + h.lines[k].stake), winners: h.winners, noRing: h.noRing, thread: h.thread }))), JSON.stringify(t.roster));
   const titles = await page.locator('#e-poem .titles li').evaluateAll(lis => lis.map(li => Array.from(li.children).map(c => c.textContent)));
   const wantTitles = Z.titles(t).map(x => [x.title, x.names.length <= 1 ? x.names.join('') : x.names.slice(0, -1).join(', ') + ' and ' + x.names[x.names.length - 1], x.note]);
   check(label + ': the end card carries the titles earned (of Boldest, Most original, Kept the thread), each from the record; a title nobody stands out for is left out', JSON.stringify(titles) === JSON.stringify(wantTitles) && wantTitles.length >= 1 &&
@@ -621,6 +743,7 @@ async function tableA(browser, base, beach) {
   check('A: and the host is told to keep the page open', /Keep this page open while you play. The computer players live on your phone./.test(await page.textContent('#w-keep')));
   check('A: the key stays in this browser and never reaches the beach', !JSON.stringify(beach.blocks).includes('sk-ant-test'));
   await shot(page, 'a-waiting');
+  const saysBefore = calls.say;
   await page.click('#deal-go');
   await page.waitForSelector('#table:not([hidden])');
   await play(host, h => ['flicker', 'spreadsheet', 'match', 'wick'][h - 1], { shots: SHOTS ? 'a' : '', voteIndex: 1 });
@@ -636,14 +759,14 @@ async function tableA(browser, base, beach) {
     return JSON.stringify(host.saw.voteOrder[n]) === JSON.stringify(order.map(s => h.lines[s].line));
   }), JSON.stringify(host.saw.voteOrder[voteSeen[0]]));
   check('A: computer players are given the sentences unsigned and numbered, with no name or seat anywhere', !calls.signed && calls.voteOptions.length >= 8 && calls.voteOptions.every(n => n >= 1));
-  const nm = s => Z.nameOf(t, s);
+  const nm = s => Z.nameOf(t, s), me = seatOf(t, 'Matthew');
   const rowsOk = n => {
     const h = t.hands[n - 1], got = host.saw.results[n];
     const want = Object.keys(h.lines).map(Number).sort((a, b) => (h.tally[b] - h.tally[a]) || (a - b)).map(s => {
       const voters = Object.keys(h.votes).map(Number).filter(v => h.votes[v] === s).sort((a, b) => a - b);
       return { seat: s, l: h.lines[s].line, by: nm(s) + ' · staked ' + h.lines[s].stake + ' · ' + h.tally[s] + (h.tally[s] === 1 ? ' vote' : ' votes') + (h.thread[s] ? ' · +1 the thread' : ''),
         whys: voters.map(v => nm(v) + (h.whys[v] ? ': ' + h.whys[v] : ' voted for it.')).concat(h.thread[s] ? ['Picked up “' + h.thread[s] + '” from the poem so far: 1 chip from the bank.'] : []),
-        box: voters.length > 0 || !!h.thread[s], open: (voters.length > 0 || !!h.thread[s]) && (h.winners.includes(s) || s === 1), won: h.winners.includes(s) };
+        box: voters.length > 0 || !!h.thread[s], open: (voters.length > 0 || !!h.thread[s]) && (h.winners.includes(s) || s === me), won: h.winners.includes(s) };
     });
     return JSON.stringify(got) === JSON.stringify(want);
   };
@@ -658,12 +781,11 @@ async function tableA(browser, base, beach) {
   check('A: the computer players are shown the poem so far too, and told of the thread', calls.sawPoem >= 8, String(calls.sawPoem));
   check('A: the thread was paid: some sentence after hand one picked up a word', t.hands.slice(1).some(h => Object.keys(h.thread).length > 0), JSON.stringify(t.hands.map(h => h.thread)));
   // the fault found live on 10 November 2026: computer players' sentences over the page's limit, and the table waiting for ever
-  const seatOf = name => Number(Object.keys(t.roster).find(k => t.roster[k].name === name));
-  const lineOf = (h, name) => h.lines[seatOf(name)] ? h.lines[seatOf(name)].line : null;
+  const lineOf = (h, name) => h.lines[seatOf(t, name)] ? h.lines[seatOf(t, name)].line : null;
   check('A: the computer players are told the page\'s limit; one that runs over is told by how much and asked again', calls.limitTold >= 8 && calls.tooLong >= 4 && calls.tooLongTold.length >= 2 && calls.tooLongTold.every(n => n > 160), JSON.stringify({ told: calls.limitTold, long: calls.tooLong, back: calls.tooLongTold.slice(0, 4) }));
   check('A: so the Engineer, told once, writes one that fits; and no hand waits: every computer player still in has its sentence', t.hands.every(h => h.ring.filter(s => Z.isComputer(t, s)).every(s => h.lines[s] && h.lines[s].line.length <= 160)) &&
-    t.hands.every(h => !h.ring.includes(seatOf('Engineer')) || /, as a engineer sees it\.$/.test(lineOf(h, 'Engineer'))), JSON.stringify(t.hands.map(h => lineOf(h, 'Engineer'))));
-  check('A: a sentence still too long on the third try is cut to fit at a clause, closed with a full stop', t.hands.every(h => { const l = lineOf(h, 'Sailor'); return !h.ring.includes(seatOf('Sailor')) || (l.length <= 160 && l.length > 80 && /as a sailor sees it, and then it goes on about .*[a-z]\.$/.test(l) && !/at length/.test(l)); }),
+    t.hands.every(h => !h.ring.includes(seatOf(t, 'Engineer')) || /, as a engineer sees it\.$/.test(lineOf(h, 'Engineer'))), JSON.stringify(t.hands.map(h => lineOf(h, 'Engineer'))));
+  check('A: a sentence still too long on the third try is cut to fit at a clause, closed with a full stop', t.hands.every(h => { const l = lineOf(h, 'Sailor'); return !h.ring.includes(seatOf(t, 'Sailor')) || (l.length <= 160 && l.length > 80 && /as a sailor sees it, and then it goes on about .*[a-z]\.$/.test(l) && !/at length/.test(l)); }),
     JSON.stringify(t.hands.map(h => lineOf(h, 'Sailor'))));
   check('A: the table\'s eye asks "Does any word not belong under …? Tap one, or tap Skip."', host.saw.eye);
   const label = (h, s) => h.wordChips[s] === 2 ? '+2 · new' : h.wordChips[s] === 1 ? '+1' : '';
@@ -676,7 +798,7 @@ async function tableA(browser, base, beach) {
   const h1 = t.hands[0], first = JSON.parse(fs.readFileSync(new URL('./zero-fixtures.json', import.meta.url), 'utf8')).zero;
   check('A: hand one paid 2 exactly to the words never played anywhere in the tree as it stood (case and singular ignored)', h1.ring.every(s => h1.wordChips[s] === (Z.playedBefore(first, h1.words[s]) ? 1 : 2)) && h1.ring.some(s => h1.wordChips[s] === 1) && h1.ring.some(s => h1.wordChips[s] === 2), JSON.stringify(h1.ring.map(s => h1.words[s] + ':' + h1.wordChips[s])));
   const stakes = Object.keys(host.stakeMax || {}).map(Number);
-  check('A: the turn lets a seat stake its word chips too', stakes.length >= 1 && stakes.every(n => host.stakeMax[n] === Z.stakeable(t.hands[n - 1], 1)), JSON.stringify(host.stakeMax));
+  check('A: the turn lets a seat stake its word chips too', stakes.length >= 1 && stakes.every(n => host.stakeMax[n] === Z.stakeable(t.hands[n - 1], me)), JSON.stringify(host.stakeMax));
   const screens = ['seats', 'the flop', 'the eye', 'the turn', 'the showdown', 'the voice'];
   check('A: every game screen has the foot of 4.24: who is at this phone, Back to the lobby, Close the game, the credits', screens.every(x => host.footAt[x] === true), JSON.stringify(host.footAt));
   check('A: every game screen can be read on a phone: no text under 12px, and quiet text at 4.5 to 1 or better', screens.every(x => typeOk(host.typeAt[x])), screens.filter(x => !typeOk(host.typeAt[x])).map(x => x + ': ' + typeSay(host.typeAt[x])).join(' | '));
@@ -684,16 +806,21 @@ async function tableA(browser, base, beach) {
   check('A: sentences that cannot be chosen are never faded: they are still there to be read', host.saw.slip === 1, String(host.saw.slip));
   check('A: the turn says once what the labels on the cards mean: +1 for a word still standing, +2 if it is new to the tree', host.saw.chipsNote === true);
   const h2 = t.hands[1];
-  check('A: the computer players sent out the word that did not belong (spreadsheet), by more than half the seats', h2.eyeOut[1] === true && h2.marked[1] > 4.5, JSON.stringify({ words: h2.words, marked: h2.marked }));
+  check('A: the computer players sent out the word that did not belong (spreadsheet), by more than half the seats', h2.eyeOut[me] === true && h2.marked[me] > 4.5, JSON.stringify({ words: h2.words, marked: h2.marked }));
   check('A: and marked honestly otherwise: no other word was marked in any hand', t.hands.every(h => Object.keys(h.marked).every(k => h.words[k] === 'spreadsheet')));
-  check('A: the host, sent out, wrote no sentence but still voted', !h2.lines[1] && h2.votes[1] != null);
-  check('A: the seat sent out stays empty in the tree', Z.nodeAt(beach.blocks.zero, h2.place + '1') == null);
+  check('A: the host, sent out, wrote no sentence but still voted', !h2.lines[me] && h2.votes[me] != null);
+  check('A: the seat sent out stays empty in the tree', Z.nodeAt(beach.blocks.zero, h2.place + me) == null);
   check('A: the computer players\' instructions never say ring, holds or line', !calls.badWords.length && calls.eye > 0, calls.badWords.slice(0, 3).join(','));
   check('A: computer players took all eight empty seats at the deal', Object.values(t.roster).filter(r => r.kind === 'computer').length === 8);
   const owed = t.hands.reduce((a, h) => a + h.active.filter(s => Z.isComputer(t, s)).length, 0);
   check('A: the computer seats moved through Claude with the browser headers, on claude-haiku-5-5', calls.word >= owed && calls.headersOk && calls.models.has('claude-haiku-5-5') && calls.models.size === 1, JSON.stringify({ ...calls, models: [...calls.models] }));
   check('A: the computers sealed before the host could write, every step', await computersFirst(beach, code));
   check('A: the key is still nowhere on the beach', !JSON.stringify(beach.blocks).includes('sk-ant-test'));
+  // the pace changes of 1 December 2026: the flip, the clock, the computer players speaking
+  for (const n of [1, 2]) await flipChecks('A', page, t, n);
+  sayChecks('A', t, host, ['Matthew'], calls.say - saysBefore);
+  const clocks = host.saw.clocks || [];
+  check('A: a person\'s own move shows the time left, by the beach\'s clock: "You have 0:0n." (four seconds in this test; two minutes on the page)', clocks.some(c => c[0] === 'mine' && /^You have 0:0[1-4]\.$/.test(c[1])), JSON.stringify(clocks.slice(0, 6)));
   await keepAndNote('A', page, beach);
   await page.click('#f-back');
   check('A: from the end card, Back to the lobby goes straight there: the game is over, so nothing is asked', await page.locator('#lobby').isVisible() && await page.locator('#f-ask').isHidden() &&
@@ -724,6 +851,7 @@ async function tableB(browser, base, beach) {
   check('B: one invited… two invited plus the host: six seats empty, computer fills them', /^6 seats empty · computer fills them$/.test(await host.page.textContent('#w-empty')), await host.page.textContent('#w-empty'));
   check('B: the others are told the table pauses if the host leaves', /pauses until they come back/.test(await ann.page.textContent('#w-keep')));
   await shot(host.page, 'b-waiting-host');
+  const saysBefore = calls.say;
   await host.page.click('#deal-go');
   await host.page.waitForSelector('#table:not([hidden])');
   check('B: the new first word is written at a free top seat', Object.keys(beach.blocks.zero).some(k => /^\d$/.test(k) && /^Harbour · Mira/.test(Z.textOf(beach.blocks.zero[k]))));
@@ -740,8 +868,16 @@ async function tableB(browser, base, beach) {
   ]);
   const t = await endChecks('B', beach, host.page, ['Mira', 'Ann', 'Ben']);
   check('B: computer players took the six empty seats at the deal', Object.values(t.roster).filter(r => r.kind === 'computer').length === 6);
-  check('B: jetty and Jetties match at the flop and knock each other out', t.hands[0].out[2] && t.hands[0].out[3], JSON.stringify(t.hands[0].words));
-  check('B: knocked-out seats still voted', t.hands[0].votes[2] != null && t.hands[0].votes[3] != null);
+  const sAnn = seatOf(t, 'Ann'), sBen = seatOf(t, 'Ben');
+  check('B: jetty and Jetties match at the flop and knock each other out', t.hands[0].out[sAnn] && t.hands[0].out[sBen], JSON.stringify(t.hands[0].words));
+  check('B: knocked-out seats still voted', t.hands[0].votes[sAnn] != null && t.hands[0].votes[sBen] != null);
+  for (const [who, p] of [['the host', host], ['Ann', ann], ['Ben', ben]]) {
+    await flipChecks('B, ' + who, p.page, t, 1, { steps: 2 });
+    const kept = await p.page.evaluate(() => JSON.parse(localStorage.getItem('zero.table') || '{}'));
+    check('B, ' + who + ': this phone plays in the seat the deal gave its name', kept.seat === seatOf(t, kept.name), kept.name + ' in ' + kept.seat);
+  }
+  sayChecks('B', t, host, ['Mira', 'Ann', 'Ben'], calls.say - saysBefore);
+  check('B: the others at the table see the remarks too, read from the room', [ann, ben].every(p => (p.saw.says || []).length >= 1), [ann, ben].map(p => (p.saw.says || []).length).join(','));
   for (const p of [host, ann, ben]) check('B: no page errors', !p.errors.length, p.errors.join(' / '));
   await Promise.all([host, ann, ben].map(p => p.ctx.close()));
 }
@@ -755,13 +891,17 @@ async function tableC(browser, base, beach) {
   for (let i = 1; i < 9; i++) ps.push(await arrives(browser, link, names[i]));
   await host.page.waitForFunction(() => document.querySelectorAll('#w-roster li').length === 9, null, { timeout: 20000 });
   check('C: every seat is taken', /Every seat is taken/.test(await host.page.textContent('#w-empty')));
+  const saysBefore = calls.say;
   await host.page.click('#deal-go');
   const pool = ['beam', 'keeper', 'rocks', 'storm', 'gull', 'lens', 'spiral', 'foghorn', 'island', 'stairs', 'wick', 'mist'];
   await Promise.all(ps.map((p, i) => play(p, h => (h === 1 && (i === 4 || i === 5)) ? 'Lamp' : pool[(i + h * 3) % pool.length] + (h > 1 ? 'x'.repeat(i) : ''), { voteIndex: i % 3, timeout: 300000, line: h => `${names[i]} keeps the light for hand ${h}.`, stake: 1 + (i % 3), eye: h => h === 1 ? 'mist' : null })));
   const t = await endChecks('C', beach, host.page, names);
   check('C: nine people, no computer seat', Object.keys(t.roster).length === 9 && Object.values(t.roster).every(r => r.kind === 'person'));
-  check('C: Liam and Mona matched on Lamp and were knocked out', t.hands[0].out[5] && t.hands[0].out[6], JSON.stringify(t.hands[0].words));
-  check('C: eight people marked mist and the table sent it out; Pia could not mark her own', t.hands[0].eyeOut[9] === true && t.hands[0].marked[9] === 8 && t.hands[0].marks[9] == null, JSON.stringify(t.hands[0].marked));
+  check('C: Liam and Mona matched on Lamp and were knocked out', t.hands[0].out[seatOf(t, 'Liam')] && t.hands[0].out[seatOf(t, 'Mona')], JSON.stringify(t.hands[0].words));
+  const sPia = seatOf(t, 'Pia');
+  check('C: eight people marked mist and the table sent it out; Pia could not mark her own', t.hands[0].eyeOut[sPia] === true && t.hands[0].marked[sPia] === 8 && t.hands[0].marks[sPia] == null, JSON.stringify(t.hands[0].marked));
+  check('C: with no computer player at the table nothing is said for them, and Claude is never asked', calls.say === saysBefore && t.hands.every(h => !h.says.flop && !h.says.vote) && ps.every(p => !(p.saw.says || []).length));
+  check('C: nine people were dealt the nine seats, in an order drawn at the deal', JSON.stringify(Object.keys(t.roster)) === JSON.stringify(['1', '2', '3', '4', '5', '6', '7', '8', '9']) && new Set(names.map(n => seatOf(t, n))).size === 9);
   for (const p of ps) check('C: no page errors', !p.errors.length, p.errors.join(' / '));
   await Promise.all(ps.map(p => p.ctx.close()));
 }
@@ -778,13 +918,15 @@ async function tableG(browser, base, beach) {
   check('G: with three, Deal is ready, and says the table plays with the three', /plays with the 3 of you/.test(await host.page.textContent('#w-say')), await host.page.textContent('#w-say'));
   await host.page.click('#deal-go');
   await Promise.all([
-    play(host, h => ['proton', 'quark', 'lepton', 'boson'][h - 1], { voteIndex: 0, eye: h => h === 1 ? 'sun' : null }),
+    play(host, h => ['proton', 'quark', 'lepton', 'boson'][h - 1], { voteIndex: 0, eye: h => h === 1 ? 'sun' : null, eyeByCard: true }),
     play(rae, h => ['ray', 'glow', 'flash', 'gleam'][h - 1], { voteIndex: 0, eye: h => h === 1 ? 'sun' : null }),
     play(sol, h => ['sun', 'heat', 'spark', 'blaze'][h - 1], { voteIndex: 0 })
   ]);
   const t = await endChecks('G', beach, host.page, ['Quinn', 'Rae', 'Sol']);
-  check('G: two of three is more than half: the table sent out sun', t.hands[0].eyeOut[3] === true && t.hands[0].marked[3] === 2);
-  check('G: three seats only, no computer, empty seats left empty', Object.keys(t.roster).join(',') === '1,2,3' && Object.values(t.roster).every(r => r.kind === 'person'));
+  const sSol = seatOf(t, 'Sol');
+  check('G: two of three is more than half: the table sent out sun', t.hands[0].eyeOut[sSol] === true && t.hands[0].marked[sSol] === 2);
+  check('G: a word can be marked on the table itself: a tap on its card chooses it, as its tile does, and it is sealed the same way', host.saw.cardMark === true && t.hands[0].marks[seatOf(t, 'Quinn')] === sSol);
+  check('G: three seats only, no computer, the other six left empty', Object.keys(t.roster).length === 3 && Object.values(t.roster).every(r => r.kind === 'person'), Object.keys(t.roster).join(','));
   for (const p of [host, rae, sol]) check('G: no page errors', !p.errors.length, p.errors.join(' / '));
   await Promise.all([host, rae, sol].map(p => p.ctx.close()));
 }
@@ -824,9 +966,10 @@ async function tableD(browser, base, beach) {
   check('D: the host was offered "Go on without Abe", and the table went on', wentOn >= 1, 'went on ' + wentOn + ' times');
   const t = await tableIn(beach, code);
   check('D: the game reached its end', t.over && t.hands.length === 4, 'hands ' + t.hands.length);
-  check('D: Abe wrote no word in hand one and sat it out, but kept his seat', t.hands[0].out[2] === true && t.roster[2].name === 'Abe');
-  check('D: Abe came back by the same link with his name and words, to his own seat', !!back && JSON.parse(await back.page.evaluate(() => localStorage.getItem('zero.table'))).seat === 2);
-  check('D: and played on from there', t.hands.slice(1).some(h => ['word', 'line', 'vote'].some(st => h.steps[st] && h.steps[st].seals[2])));
+  const sAbe = seatOf(t, 'Abe');
+  check('D: Abe wrote no word in hand one and sat it out, but kept his seat', t.hands[0].out[sAbe] === true && sAbe >= 1);
+  check('D: Abe came back by the same link with his name and words, to his own seat', !!back && JSON.parse(await back.page.evaluate(() => localStorage.getItem('zero.table'))).seat === sAbe);
+  check('D: and played on from there', t.hands.slice(1).some(h => ['word', 'line', 'vote'].some(st => h.steps[st] && h.steps[st].seals[sAbe])));
   check('D: no page errors', !host.errors.length && (!back || !back.errors.length), host.errors.concat(back ? back.errors : []).join(' / '));
   await host.ctx.close();
   if (back) await back.ctx.close();
@@ -1137,7 +1280,8 @@ async function tableI(browser, base, beach) {
   const louDone = play(lou, h => ['wick', 'oil', 'glass', 'hook'][h - 1], { voteIndex: 0, until: async () => lou.page.locator('#lobby').isVisible() });
   await play(host, h => ['beacon', 'shade', 'flame', 'bulb'][h - 1], { voteIndex: 0, until: async (hand) => hand >= 2 });
   let t = await tableIn(beach, code);
-  check('I: the table plays on without Kim, never waiting on her', t.gone[2] === true && t.hands[0].steps.word.skipSeal[2] === true && t.hands.length >= 2 &&
+  const sKim = seatOf(t, 'Kim');
+  check('I: the table plays on without Kim, never waiting on her', t.gone[sKim] === true && t.hands[0].steps.word.skipSeal[sKim] === true && t.hands.length >= 2 &&
     !Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).some(e => Z.codeKey(e.code) === Z.codeKey(code) && e.kind === 'go'), JSON.stringify(t.gone));
   check('I: her seat shows she has left', /Kim · left/.test(await host.page.textContent('#t-ring')));
   // now the host closes the game for everyone
@@ -1162,6 +1306,137 @@ async function tableI(browser, base, beach) {
   await Promise.all([host, kim, lou, back].map(p => p.ctx.close()));
 }
 
+// The flip and the clock, watched closely: three people and no key, with the cards turned slowly enough to act on
+// (half a second a card, after a pause longer than a phone's wait between reads, so every phone has the words in time),
+// and eight seconds for a move in place of the test's four.
+async function tableL(browser, base, beach) {
+  console.log('L. The flip and the clock: cards turned one at a time on every phone together; the time left for a move');
+  const slow = base + '&flip=500,1600&wait=8000';
+  const host = await phone(browser, slow);
+  const { code, link } = await hostOpens(host, 'Lena', 'beneath illumination');
+  const max = await arrives(browser, link, 'Max'), noa = await arrives(browser, link, 'Noa');
+  await host.page.waitForFunction(() => document.querySelectorAll('#w-roster li').length === 3, null, { timeout: 15000 });
+  const mineAt = async p => p.page.evaluate(() => { const c = document.querySelector('#t-moves .clock[data-clock="mine"]'); return c ? c.textContent : null; });
+  const noteAt = async p => p.page.evaluate(() => { const c = document.querySelector('#t-moves .clock[data-clock="wait"]'); return c ? c.parentElement.textContent : null; });
+  await host.page.click('#deal-go');
+  await noa.page.waitForSelector('#m-word', { timeout: 20000 });
+  const first = await mineAt(noa);
+  check('L: before sealing, a person sees the time left for their own move: "You have 0:0n."', /^You have 0:0[1-8]\.$/.test(first || ''), String(first));
+  const ps = [host, max, noa], names = ['Lena', 'Max', 'Noa'];
+  for (const p of ps) { await p.page.waitForSelector('#m-word', { timeout: 20000 }); await watchFlip(p.page); }
+  let t = await tableIn(beach, code);
+  const seats = names.map(n => seatOf(t, n));
+  const kept = await Promise.all(ps.map(p => p.page.evaluate(() => JSON.parse(localStorage.getItem('zero.table')).seat)));
+  check('L: at the deal each phone finds its own seat by its name, wherever the draw put it', JSON.stringify(kept) === JSON.stringify(seats) && new Set(seats).size === 3, 'dealt ' + seats.join(',') + ', kept ' + kept.join(','));
+  check('L: and its own name is in crimson at that seat', (await Promise.all(ps.map(p => p.page.locator('#t-ring .seat.me .who').textContent()))).join(',') === names.join(','));
+  // the word: two seal at once; Noa takes her time
+  for (const [p, w] of [[host, 'wrack'], [max, 'Wracks']]) { await p.page.fill('#m-word', w); await p.page.click('#t-moves button[type=submit]'); }
+  await host.page.waitForFunction(() => /Waiting for Noa/.test(document.getElementById('t-moves').textContent), null, { timeout: 15000 });
+  const waits = [];
+  let together = 0, apart = 0;
+  for (let k = 0; k < 80 && !/time is up/.test(waits[waits.length - 1] || ''); k++) {
+    const [a, b] = await Promise.all([noteAt(host), noteAt(max)]);
+    if (a && a !== waits[waits.length - 1]) waits.push(a);
+    if (a && b && /\d$/.test(a) && /\d$/.test(b)) { if (Math.abs(Number(a.slice(-1)) - Number(b.slice(-1))) <= 1) together++; else apart++; }
+    await host.page.waitForTimeout(150);
+  }
+  check('L: those who have sealed see who the table waits for and the time left, counting down: "Sealed. Waiting for Noa · 0:0n", then "· time is up"', waits.length >= 3 && waits.every(w => /^Sealed\. Waiting for Noa · (0:0[0-8]|time is up)$/.test(w)) && / · time is up$/.test(waits[waits.length - 1]) &&
+    waits.filter(w => /\d$/.test(w)).every((w, k, a) => !k || Number(w.slice(-1)) < Number(a[k - 1].slice(-1))), JSON.stringify(waits));
+  check('L: two phones show the same time, to the second or the one beside it: it is counted by the beach\'s clock, not each phone\'s own', together >= 3 && !apart, together + ' together, ' + apart + ' apart');
+  await host.page.waitForSelector('#m-goon', { timeout: 6000 });
+  check('L: when the time is up the host is offered "Go on without Noa", and nothing happens by itself', (await host.page.textContent('#m-goon')) === 'Go on without Noa' && (await tableIn(beach, code)).phase === 'word');
+  await noa.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="mine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 5000 }).catch(() => {});
+  check('L: and Noa is told plainly: "Time is up. The host can go on without you."', (await mineAt(noa)) === 'Time is up. The host can go on without you.', String(await mineAt(noa)));
+  check('L: a guest is never offered the way on', !(await max.page.locator('#m-goon').count()));
+  // the host waits; Noa seals after all
+  await noa.page.fill('#m-word', 'kelp');
+  await noa.page.click('#t-moves button[type=submit]');
+  // the flip: Noa taps the first word she can as it turns (wrack or Wracks, before its match has turned)
+  const tap = await (await noa.page.waitForFunction(() => {
+    const c = document.querySelector('#t-ring .seat.markable .card');
+    if (!c) return false;
+    const word = c.querySelector('.w').textContent, said = document.getElementById('t-moves').textContent;
+    c.click();
+    const m = document.querySelector('#t-ring .seat.marked .w');
+    return { word, marked: m ? m.textContent : '', said, own: !!document.querySelector('#t-ring .seat.me.markable') };
+  }, null, { timeout: 20000 })).jsonValue();
+  check('L: while the cards turn, the page says a word can be tapped, and a tap on a word face up marks it for the table\'s eye (never one\'s own)', /^(wrack|Wracks)$/.test(tap.word) && tap.marked === tap.word && !tap.own &&
+    /The cards are turning, one at a time\.If a word does not belong under illumination, tap it as it turns\. You can change your mind before you seal\./.test(tap.said), JSON.stringify(tap));
+  for (const p of ps) await p.page.waitForSelector('.picks.eye', { timeout: 20000 });
+  t = await tableIn(beach, code);
+  const runs = [];
+  for (const [k, p] of ps.entries()) runs.push(await flipChecks('L, ' + names[k], p.page, t, 1, { steps: 3 }));
+  const starts = runs.map(r => r.first);
+  check('L: every phone turns the first card at the same moment, by the beach\'s clock (within a second on these three)', starts.every(Boolean) && Math.max(...starts) - Math.min(...starts) < 1000, 'spread ' + (Math.max(...starts) - Math.min(...starts)) + ' ms');
+  const h = t.hands[0], [sL, sM, sN] = seats;
+  check('L: wrack and Wracks match and are struck; kelp stands', h.out[sL] && h.out[sM] && !h.out[sN] && JSON.stringify(h.survivors) === JSON.stringify([sN]));
+  // after the flip: the eye asks as before
+  const pressed = await noa.page.evaluate(() => { const b = document.querySelector('.picks.eye button[aria-pressed="true"]'); return b ? b.textContent : ''; });
+  check('L: after the flip the table\'s eye asks as before; the word Noa tapped was matched since, so it is let go and nothing stands chosen', /Does any word not belong under illumination\? Tap one, or tap Skip\./.test(await noa.page.textContent('#t-moves')) &&
+    pressed === '' && !(await noa.page.locator('#t-ring .seat.marked').count()), JSON.stringify({ tapped: tap.word, pressed }));
+  check('L: nobody can mark their own word, on the table or beneath it', !(await noa.page.locator('#t-ring .seat.me.markable').count()) && await noa.page.locator('.picks.eye button', { hasText: 'kelp' }).isDisabled());
+  // Lena marks kelp on the table; Max by its tile
+  await host.page.locator('#t-ring .seat.markable .card').first().click();
+  check('L: the host taps kelp on the table, and its tile beneath is chosen', (await host.page.locator('.picks.eye button[aria-pressed="true"]').textContent()) === 'kelp' && (await host.page.locator('#t-ring .seat.marked .w').textContent()) === 'kelp');
+  await host.page.locator('#t-ring .seat.marked .card').click();
+  check('L: a second tap lets it go', !(await host.page.locator('#t-ring .seat.marked').count()) && !(await host.page.locator('.picks.eye button[aria-pressed="true"]').count()));
+  await host.page.locator('#t-ring .seat.markable .card').first().click();
+  await host.page.locator('#t-moves .picks:not(.eye) button', { hasText: 'Seal it' }).click();
+  await max.page.locator('.picks.eye button:not([disabled])', { hasText: 'kelp' }).click();
+  await max.page.locator('#t-moves .picks:not(.eye) button', { hasText: 'Seal it' }).click();
+  await max.page.waitForFunction(() => /Waiting for Noa/.test(document.getElementById('t-moves').textContent), null, { timeout: 15000 });
+  // a page opened again after its mark does not turn the cards twice
+  await max.page.reload();
+  await max.page.waitForSelector('#t-ring .card .w', { timeout: 20000 });
+  await watchFlip(max.page);
+  await max.page.waitForTimeout(1200);
+  const again = await max.page.evaluate(() => ({ turned: (window.__flip || []).some(x => x.turning), up: document.querySelectorAll('#t-ring .card .w').length, ph: document.getElementById('t-phase').textContent }));
+  check('L: a phone opened again once its mark is made shows the cards as they lie, and does not turn them a second time', !again.turned && again.up === 3 && /the flop/.test(again.ph), JSON.stringify(again));
+  await noa.page.locator('#t-moves button', { hasText: 'Skip' }).click();
+  await host.page.waitForFunction(() => /Every word went out/.test(document.getElementById('t-moves').textContent), null, { timeout: 20000 });
+  t = await tableIn(beach, code);
+  check('L: two of three marked kelp, so the table sent it out: a mark made on the table counts as one made beneath it', t.hands[0].eyeOut[sN] === true && t.hands[0].marked[sN] === 2 && t.hands[0].marks[sL] === sN && t.hands[0].noRing);
+  // hand two, dealt again at the same word: three words that stand, three sentences, and a winner who does not choose
+  const w2 = ['dulse', 'limpet', 'spume'];
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForFunction(() => /Hand two/.test(document.getElementById('t-phase').textContent) && !!document.getElementById('m-word'), null, { timeout: 30000 });
+    await p.page.fill('#m-word', w2[k]);
+    await p.page.click('#t-moves button[type=submit]');
+  }
+  for (const p of ps) { await p.page.waitForSelector('.picks.eye', { timeout: 30000 }); await p.page.locator('#t-moves button', { hasText: 'Skip' }).click(); }
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForSelector('#m-line', { timeout: 30000 });
+    await p.page.fill('#m-line', names[k] + ' writes of the shore.');
+    await p.page.locator('#t-moves form button[type=submit]').click();
+  }
+  // Lena and Max vote for Noa's sentence; Noa for Lena's: Noa wins
+  for (const [k, p] of ps.entries()) {
+    await p.page.waitForSelector('.slip:not([disabled])', { timeout: 30000 });
+    await p.page.locator('.slip:not([disabled])', { hasText: (k === 2 ? 'Lena' : 'Noa') + ' writes of the shore.' }).click();
+    await p.page.getByRole('button', { name: 'Seal vote', exact: true }).click();
+  }
+  await noa.page.waitForFunction(() => /Your sentence won\. Choose the next word/.test(document.getElementById('t-moves').textContent), null, { timeout: 30000 });
+  const pickAt = async (p, kind) => p.page.evaluate(k => { const c = document.querySelector('#t-moves .clock[data-clock="' + k + '"]'); return c ? c.parentElement.textContent : null; }, kind);
+  await host.page.waitForFunction(() => /Noa is choosing the next zero/.test(document.getElementById('t-moves').textContent), null, { timeout: 15000 });
+  const hers = await pickAt(noa, 'pickmine'), theirs = await pickAt(host, 'pick');
+  check('L: the winner has two minutes to choose the next word, shown to her ("You have 0:0n.") and to the table ("Noa is choosing the next zero… · 0:0n")', /^You have 0:0[1-8]\.$/.test(hers || '') && /^Noa is choosing the next zero… · 0:0[0-8]$/.test(theirs || ''), JSON.stringify({ hers, theirs }));
+  check('L: until her time is up, the host is not offered the choice', !(await host.page.locator('#t-moves .picks button.quiet').count()));
+  await host.page.waitForSelector('#t-moves .picks button.quiet', { timeout: 15000 });
+  await noa.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="pickmine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 5000 }).catch(() => {});
+  check('L: when it is up, the host is offered "Choose for Noa:" with the words still standing, and she is told so; nothing is chosen by itself', /Choose for Noa:/.test(await host.page.textContent('#t-moves')) && (await host.page.locator('#t-moves .picks button.quiet').count()) === 3 &&
+    (await pickAt(noa, 'pickmine')) === 'Time is up. The host can choose for you.' && /time is up$/.test(await pickAt(host, 'pick')) && !(await tableIn(beach, code)).hands[1].pick, await host.page.textContent('#t-moves'));
+  check('L: a guest is not offered it', !(await max.page.locator('#t-moves .picks button.quiet').count()));
+  await host.page.locator('#t-moves .picks button.quiet').first().click();
+  await host.page.waitForFunction(() => /Hand three/.test(document.getElementById('t-phase').textContent), null, { timeout: 30000 });
+  t = await tableIn(beach, code);
+  check('L: the host chooses for her, and the table goes one level deeper', t.hands[1].pick >= 1 && t.hands[1].picker === sN && t.hands.length === 3 && t.hands[2].place.length === t.hands[1].place.length + 1, JSON.stringify({ pick: t.hands[1].pick, picker: t.hands[1].picker }));
+  await host.page.click('#t-close-go');
+  await host.page.click('#t-close-yes');
+  await host.page.waitForSelector('#lobby:not([hidden])');
+  for (const p of ps) check('L: no page errors', !p.errors.length, p.errors.join(' / '));
+  await Promise.all(ps.map(p => p.ctx.close()));
+}
+
 // ---- run ----------------------------------------------------------------------------------
 const { server, beach, port } = await serve(0);
 const base = `http://localhost:${port}/zero.html?beach=http://localhost:${port}&fast=1`;
@@ -1176,10 +1451,19 @@ try {
   if (which.includes('G')) await tableG(browser, base, beach);
   if (which.includes('I')) await tableI(browser, base, beach);
   if (which.includes('J')) await tableJ(browser, base, beach);
+  if (which.includes('L')) await tableL(browser, base, beach);
   if (which.includes('H')) await tableH(browser, base, beach);
   if (which.includes('K')) await tableK(browser, base, beach);
 } catch (e) {
   check('the run finished', false, e.stack || String(e));
+  // what every phone still open was showing when it stopped
+  for (const ctx of browser.contexts()) for (const pg of ctx.pages()) {
+    console.log('    phone:', JSON.stringify(await pg.evaluate(() => ({
+      at: location.search, screen: ['lobby', 'invited', 'waiting', 'table', 'end', 'trailview', 'look', 'revote'].filter(id => !document.getElementById(id).hidden).join(','),
+      note: document.getElementById('lobby-note').textContent, invited: document.getElementById('i-error').textContent, error: document.getElementById('t-error').textContent,
+      who: document.getElementById('f-who').textContent, door: (document.querySelector('.door-sheet') || { innerText: '' }).innerText.replace(/\s+/g, ' ').slice(0, 300), kept: localStorage.getItem('zero.table')
+    })).catch(() => 'gone')));
+  }
   // what the room held when it stopped
   const all = Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).sort(Z.byAddr);
   all.slice(-25).forEach(x => console.log('   ', x.addr, x.kind, x.hand, x.who, JSON.stringify(x.data).slice(0, 160)));
@@ -1187,6 +1471,7 @@ try {
   await browser.close();
   server.close();
 }
+if (hostSeats.length >= 4) check('across the tables of this run, the host was not always dealt the same seat (seats ' + hostSeats.join(', ') + ')', new Set(hostSeats).size > 1);
 const failed = results.filter(r => !r.ok);
 console.log(`\n${results.length - failed.length} of ${results.length} checks pass.`);
 process.exit(failed.length ? 1 : 0);

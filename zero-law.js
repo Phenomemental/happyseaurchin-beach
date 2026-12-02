@@ -27,6 +27,14 @@
      leave  a person closes the game on their phone and frees their seat:
             before the deal the seat opens for the next to arrive; after it,
             the seat sits out every move left (the host closes with close)
+     say    a computer player says a short thing at the table, written by
+            the host's page: 9 {_: 'say', 1: the seat, 2: 'flop' or 'vote',
+            3: what it said}. It moves nothing: no word, chip or vote.
+   The seats are drawn at the deal: hand one's deal names who sits where, in
+   whatever order the host's page drew, and the law takes it as written.
+   Each step also keeps the beach's stamp of the entry that opened it, of the
+   computer players' seals, of its last seal and of its last reveal, so every
+   phone can count the same time down.
    Steps are 'word', 'eye' (the table's eye: the seat whose word does not
    belong, or 0 to skip), 'line' (a sentence and its stake) and 'vote'. In
    the code a player's sentence is still called a line; on screen it is
@@ -45,6 +53,7 @@
   var HANDS = 4;           // a game is four hands (function:zero 1, 7)
   var SEATS = 9;
   var STEPS = ['word', 'eye', 'line', 'vote'];
+  var SAY_MAX = 120;       // a computer player's remark, in characters
 
   // ---- words ------------------------------------------------------------------
   // A word as typed, trimmed of the punctuation round it; inside it, letters,
@@ -272,8 +281,11 @@
   function seatsCsv(s) {
     return String(s || '').split(',').map(function (x) { return Number(x.trim()); }).filter(function (x) { return x >= 1 && x <= 9; });
   }
-  function newStep(name, need) {
-    return { name: name, need: need.slice(), seals: {}, shows: {}, skipSeal: {}, skipShow: {}, closed: false, sealed: false, shown: false };
+  // opened: the beach's stamp of the entry that opened the step; computersAt,
+  // sealedAt and shownAt are stamped as the step goes.
+  function newStep(name, need, opened) {
+    return { name: name, need: need.slice(), seals: {}, shows: {}, skipSeal: {}, skipShow: {}, closed: false, sealed: false, shown: false,
+      opened: opened || '', computersAt: '', sealedAt: '', shownAt: '' };
   }
   function stepFor(h) {
     return h.stage === 'word' ? h.steps.word : h.stage === 'eye' ? h.steps.eye : h.stage === 'line' ? h.steps.line : h.stage === 'vote' ? h.steps.vote : null;
@@ -335,7 +347,20 @@
 
   function apply(t, e, check) {
     var d = e.data || {};
+    t.stampNow = e.stamp || '';
     if (e.kind === 'note' && t.open) { t.notes.push({ who: e.who, text: e.text, stamp: e.stamp }); return; }
+    // A computer player's remark: from the host, for a computer seat, once
+    // what it speaks of is on the table. One after the flop and one after the
+    // vote, a hand; the first to arrive stands. It may land after the close.
+    if (e.kind === 'say') {
+      var sh = t.open && t.roster ? t.hands[e.hand - 1] : null;
+      if (!sh || e.who !== t.open.host) return;
+      var seat = Number(d['1']), when = d['2'] === 'vote' ? 'vote' : 'flop';
+      var said = typeof d['3'] === 'string' ? d['3'].replace(/\s+/g, ' ').trim().slice(0, SAY_MAX) : '';
+      var ready = when === 'flop' ? sh.steps.word.shown : sh.winners.length > 0;
+      if (said && ready && isComputer(t, seat) && !sh.says[when]) sh.says[when] = { seat: seat, text: said, stamp: e.stamp };
+      return;
+    }
     if (t.closed) return;
     if (e.kind === 'open') {
       if (t.open) return;
@@ -407,10 +432,10 @@
       var active = Object.keys(t.roster).map(Number).filter(function (k) { return t.chips[k] > 0 && !t.gone[k]; }).sort(function (a, b) { return a - b; });
       var h = {
         n: n, place: place, zero: String(d._ || ''), dealAddr: e.addr, active: active,
-        steps: { word: newStep('word', active) }, words: {}, voidSeats: {}, out: {}, ring: [], lines: {}, votes: {},
+        steps: { word: newStep('word', active, e.stamp) }, words: {}, voidSeats: {}, out: {}, ring: [], lines: {}, votes: {},
         tally: {}, winners: [], pot: 0, shares: {}, picker: 0, pick: 0, stage: 'word', noRing: false, votesCast: 0, chipsBefore: copy(t.chips),
         survivors: [], marks: {}, marked: {}, eyeOut: {}, wordChips: {}, banked: false, chosenChips: 0,
-        whys: {}, thread: {}
+        whys: {}, thread: {}, says: {}, bankedAt: ''
       };
       t.hands.push(h);
       if (!active.length) h.stage = 'done';
@@ -441,6 +466,7 @@
         t.chips[s] += n;
       });
       h2.banked = true;
+      h2.bankedAt = e.stamp || '';
       return;
     }
     var st = stepFor(h2);
@@ -450,7 +476,7 @@
       h2.ring = h2.survivors.slice();
       h2.noEye = true;
       h2.stage = 'line';
-      h2.steps.line = newStep('line', h2.ring.filter(function (k) { return !t.gone[k]; }));
+      h2.steps.line = newStep('line', h2.ring.filter(function (k) { return !t.gone[k]; }), e.stamp);
       st = h2.steps.line;
     }
     if (!st || d._ !== st.name) return;
@@ -462,6 +488,7 @@
         if (st.need.indexOf(k) < 0 || st.seals[k] || st.skipSeal[k]) continue;
         if (e.who !== writerOf(t, k)) continue;
         st.seals[k] = { hash: hash, addr: e.addr };
+        if (isComputer(t, k)) st.computersAt = e.stamp || '';
       }
     } else if (e.kind === 'go') {
       if (!host) return;
@@ -487,9 +514,10 @@
   function advance(t, h) {
     var st = stepFor(h);
     if (!st) return;
-    if (!waitingSeal(st).length) { st.sealed = true; st.closed = true; }
+    if (!waitingSeal(st).length) { if (!st.sealed) st.sealedAt = t.stampNow || ''; st.sealed = true; st.closed = true; }
     if (!st.sealed || waitingShow(st).length) return;
     st.shown = true;
+    st.shownAt = t.stampNow || '';
     var ok = function (s) { return st.shows[s] && st.shows[s].ok; };
     if (st.name === 'word') {
       var words = {};
@@ -507,7 +535,7 @@
       // The table's eye (function:zero 2): every seat may mark one word that
       // does not belong under the zero, never its own, or skip.
       h.stage = 'eye';
-      h.steps.eye = newStep('eye', Object.keys(t.roster).map(Number).filter(function (k) { return !t.gone[k]; }).sort(function (a, b) { return a - b; }));
+      h.steps.eye = newStep('eye', Object.keys(t.roster).map(Number).filter(function (k) { return !t.gone[k]; }).sort(function (a, b) { return a - b; }), t.stampNow);
       return advance(t, h);
     }
     if (st.name === 'eye') {
@@ -524,7 +552,7 @@
       h.ring = h.survivors.filter(function (s) { return !h.eyeOut[s]; });
       if (!h.ring.length) { h.noRing = true; h.stage = 'done'; return; }
       h.stage = 'line';
-      h.steps.line = newStep('line', h.ring.filter(function (k) { return !t.gone[k]; }));
+      h.steps.line = newStep('line', h.ring.filter(function (k) { return !t.gone[k]; }), t.stampNow);
       return advance(t, h);
     }
     if (st.name === 'line') {
@@ -541,7 +569,7 @@
         return writers.some(function (w) { return w !== s; });
       }).sort(function (a, b) { return a - b; });
       h.stage = 'vote';
-      h.steps.vote = newStep('vote', voters.filter(function (k) { return !t.gone[k]; }));
+      h.steps.vote = newStep('vote', voters.filter(function (k) { return !t.gone[k]; }), t.stampNow);
       return advance(t, h);
     }
     if (st.name === 'vote') {
@@ -592,6 +620,17 @@
     t.phase = t.closed && !t.over ? 'closed' : t.over ? 'end' : !t.open ? 'none' : !h ? 'waiting' : h.stage;
     t.current = h || null;
     t.seats = t.roster || provisional(t);
+  }
+
+  // The order the cards are turned in at the flop: by the words' seals, which
+  // nobody can choose and every phone reads alike. A seat that sealed no word
+  // has no card to turn.
+  function flipOrder(h) {
+    var st = h.steps.word;
+    return h.active.filter(function (s) { return st.seals[s]; }).sort(function (a, b) {
+      var x = st.seals[a].hash, y = st.seals[b].hash;
+      return x < y ? -1 : x > y ? 1 : a - b;
+    });
   }
 
   // Where the next hand is dealt: beneath the picked word, or at the same
@@ -717,7 +756,7 @@
   }
 
   var api = {
-    PERSONAS: PERSONAS, START: START, HANDS: HANDS, SEATS: SEATS, STEPS: STEPS,
+    PERSONAS: PERSONAS, START: START, HANDS: HANDS, SEATS: SEATS, STEPS: STEPS, SAY_MAX: SAY_MAX, flipOrder: flipOrder,
     clean: clean, oneWord: oneWord, oneLine: oneLine, clipLine: clipLine, LINE_MAX: LINE_MAX, fold: fold, same: same, flop: flop,
     salt: salt, seal: seal, sealText: sealText, sha256: sha256,
     at: at, digitsOf: digitsOf, nodeAt: nodeAt, textOf: textOf, readPlace: readPlace, played: played,
