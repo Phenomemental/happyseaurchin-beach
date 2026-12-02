@@ -164,7 +164,7 @@ class HeldDialDeviceTest {
             compose.waitFor("held-line", "Poem 10")
             compose.tap("held-back")
             compose.tap("held-folded")
-            compose.waitFor("held-said", "poems › 0")
+            compose.waitFor("held-said", "poems › its centre")
             tapPlace(3, 1)
             compose.waitFor("held-line", "Poem 3")
         }
