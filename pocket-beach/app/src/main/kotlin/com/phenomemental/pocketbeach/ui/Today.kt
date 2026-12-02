@@ -43,8 +43,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.phenomemental.pocketbeach.Towns
 import com.phenomemental.pocketbeach.WhereHeStands
+import com.phenomemental.pocketbeach.bsp.BlockDial
 import com.phenomemental.pocketbeach.bsp.Keep
-import com.phenomemental.pocketbeach.bsp.Mark
+import com.phenomemental.pocketbeach.bsp.Writing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -93,34 +94,36 @@ fun TodayDial(model: Model, nav: Nav) {
         value = withContext(Dispatchers.IO) { runCatching { asking.momentsOf(today).map { it.atMs } }.getOrDefault(emptyList()) }
     }
     val state = DialState(days, moments, place?.lat, place?.lon, ZoneId.systemDefault(), tick, asking.lastKept?.let { Keep.dayAddress(it) })
-    var pooled by rememberSaveable { mutableStateOf(false) }
+    // Sundial 0.13.13, held: the block being written (agreed with Matthew on 2 December): where his words go, its nine places round
+    // the centre, each the same size; today, its nine parts of the day. [showing]: "" today; "part:4"; "block:<name>\n<address>".
+    var held by rememberSaveable { mutableStateOf(false) }
+    var showing by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf<Int?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    val view by produceState<BlockDial.View?>(null, held, showing, model.version, today, tick, asking.into, app.waiting.all) {
+        value = if (!held) null else withContext(Dispatchers.IO) { runCatching { heldView(model, showing, tick) }.getOrNull() }
+    }
     // Sundial 0.10.1: held, the whole dial comes into view, clear of the bar beneath, so no caption is under it.
     val whole = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    LaunchedEffect(pooled) { if (pooled) runCatching { whole.bringIntoView() } }
+    // Sundial 0.13.13: and again whenever another view of it opens (a part, a place, Back up), so its nine are seen as they change.
+    LaunchedEffect(held, showing) { if (held) runCatching { whole.bringIntoView() } }
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Dial(
             state, answering = asking.stage is Asking.Stage.Thinking || asking.keeping,
-            onTap = { if (pooled) { pooled = false; picked = null } else nav.go(Screen.Days) },
-            onHold = { pooled = !pooled; picked = null },
+            onTap = { if (held) { held = false; picked = null } else nav.go(Screen.Days) },
+            onHold = {
+                held = !held
+                picked = null
+                showing = startOf(asking.into)
+            },
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f).bringIntoViewRequester(whole),
-            pooled = pooled, picked = picked, onPool = { picked = if (picked == it) null else it },
+            held = view.takeIf { held }, picked = picked, onPick = { picked = if (picked == it) null else it },
         )
     }
-    if (pooled) {
-        val i = picked
-        if (i == null) Text(Words.sundial(app, "4.2", "where your days have come to rest"), style = Type.aside, color = ink.soft, modifier = Modifier.testTag("pools-said"))
-        else {
-            val pool = Mark.POOLS[i]
-            val resting = Keep.restingIn(days, i + 1, n = 9)
-            Text(pool.phrase, style = Type.heading.copy(fontStyle = FontStyle.Italic), color = ink.ink, modifier = Modifier.testTag("pool-phrase"))
-            if (resting.isEmpty()) {
-                Text(Words.sundial(app, "4.1", "Nothing has come to rest at {phrase}.", "phrase" to pool.phrase), style = Type.aside, color = ink.soft)
-                Text(pool.question, style = Type.body, color = ink.ink)
-            } else for ((d, body) in resting.asReversed().take(3)) Text("${d.title}\n${Words.quoted(body, 240)}", style = Type.small, color = ink.ink)
-        }
-    }
+    val v = view
+    if (held && v != null) HeldBeneath(model, nav, v, picked, open = { showing = it; picked = null }, choose = { choosing = true })
+    if (choosing) YourBlocks(model, onPick = { name -> showing = "block:$name\n"; picked = null; choosing = false }, onDone = { choosing = false })
     // Sundial 0.13.12: no line inviting a tap: the tap and the hold stay, quietly, until they become the way to explore his writing.
 
     // In summer, between midnight and one, the beach's day hasn't turned: said gently, in summer only.

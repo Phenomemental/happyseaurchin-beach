@@ -408,6 +408,17 @@ object DialMath {
         }
     }
 
+    /** Sundial 0.13.13: the nine places of the block held, each the same size, on the pools' ring. */
+    const val NINE_R = 17.0
+
+    /**
+     * Sundial 0.13.13: where the nine places of the block held sit, position 1
+     * to 9 clockwise, [top] the one at the top: a block's first; today's fifth
+     * part (10:40 to 13:20 by the beach's clock), so noon is up, as on the
+     * moments' ring.
+     */
+    fun nineAt(top: Int = 1): List<Pt> = (1..9).map { k -> at(-90.0 + 40 * (k - top), POOL_RING) }
+
     /** Where a moment spoken at [hourOfDay] (0 to 24) sits on its ring, read as a 24-hour day: noon up, midnight down (mark.js:473-492). */
     fun momentAngle(hourOfDay: Double): Double = -90 + (hourOfDay - 12) * 15
 
