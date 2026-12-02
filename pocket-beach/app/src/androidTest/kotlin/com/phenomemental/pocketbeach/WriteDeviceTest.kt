@@ -117,7 +117,8 @@ class WriteDeviceTest {
             write("Poems, as they come.")
             compose.waitFor("where", "poems")
             compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "poems")?.text == "Poems, as they come." }
-            assertEquals(Writing.Into.Block("poems"), app.asking.into)
+            // Sundial 0.13.15: the block lands as his WRITE recipe keeps it; the chip turns to it as the walk comes back.
+            compose.waitUntil(10_000) { app.asking.into == Writing.Into.Block("poems") }
         }
     }
 
