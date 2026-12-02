@@ -4,6 +4,47 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.13 is released (2 December): held, the dial shows the block being written:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.13
+- **Install:** `sundial-v0.13.13.apk` over 0.13.12. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.13 (45), from main at `a7613e8` (PR #311), release run
+  412. APK SHA-256 `2bdf82fa…`.
+- **Tests:** 380 core (4 new), the app's own 21 and all 117 device tests
+  (4 new), on the branch's CI run and again in the release run.
+- **What it builds** (agreed with Matthew on 2 December: the image kept,
+  the P6 words off it; mockup https://claude.ai/artifact/5pFaQmEirdppmzqCgz7KGK,
+  fourth row). Held, the dial shows where his words go: its 0 at the centre
+  and its nine places round it, each the same size.
+  1. **Today:** the nine parts of the day as the clock divides them (2 h 40
+     min each, by the beach's UTC), noon at the top as on the moments'
+     ring. A part he wrote in is filled in the light of its hour; the part
+     that is now is haloed. Tapped, his words; opened, its nine beats.
+  2. **Any block of his,** from Your blocks (each with a small ring of nine
+     dots): its opening line beneath, its places round it, opening place by
+     place. Writing into a block, the dial shows it there, the place his
+     next line would land haloed.
+  3. **A block whose opening has folded** (a tenth line at a full opening:
+     the whole block goes into the centre, its floor rises, the line lands
+     at 1.1 of the new top) shows its top as it stands, and "Open the nine
+     folded into its centre". The dial reads the block itself, not its
+     disc, which at a folded block lists the lines two levels down.
+  4. **Beneath the dial:** what it shows; Your days and Your blocks; Back
+     up; Back to today. Each view brings the whole dial into view.
+  5. **Gone from the dial:** P6's names, its question and "where your days
+     have come to rest". Your days keeps its list; the colours in the heart
+     stay as his past days left them.
+- **Noticed for next** (2 December, Matthew: "ensure that block purposes
+  are better understood"; "the health of a block in terms of its form"):
+  the kernel Sundial ships still names Keep today (kernel 6, run cook 6.1)
+  and a shell lifted to his ear (kernel 7), neither of which the app does
+  now, so cook 6.1 and 6.2 run for nothing. Proposed: links on the dial
+  card (what runs a place, what it runs), health marks, a map of his
+  blocks, the rules as a `well-formed` block.
+
 **Sundial 0.13.12 is released (2 December): Write, talk with Gemma or write into your blocks, kept whole:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.12
 - **Install:** `sundial-v0.13.12.apk` over 0.13.11. His blocks stay where
