@@ -141,4 +141,40 @@ class WriteDeviceTest {
             compose.waitFor("dial")
         }
     }
+
+    /** His cook as shipped, with cook 6.5, WRITE, as [steps] says, written into his pocket. */
+    private fun hisWrite(steps: Map<String, String>) {
+        val mine = com.phenomemental.pocketbeach.bsp.parseJson(com.phenomemental.pocketbeach.bsp.stringify(app.procedures.load(com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_COOK))!!) as JsObj
+        val five = (mine["6"] as JsObj)["5"] as JsObj
+        for (k in (1..9).map { "$it" }) five.remove(k)
+        for ((k, v) in steps) five[k] = str(v)
+        check(app.pages.carryOut(app.pages.planWhole(com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE), mine)).ok)
+    }
+
+    @Test
+    fun writingRunsHisWriteRecipeSoAChangedBlockChangesWhatWritingDoes() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        // Sundial 0.13.15: his send is HE WRITES in his kernel; his cook's 6.5 is what it does. A step of his added: the app says it.
+        hisWrite(mapOf("1" to "Keep THE WORDS whole at THE PLACE.", "2" to "SAY. Kept, as you wrote it.", "3" to "ACCOUNT. His words, kept whole where he chose."))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            write("A line through the kernel.")
+            compose.waitFor("write-entry", "A line through the kernel.")
+            compose.waitFor("write-said", "Kept, as you wrote it.")
+            assertTrue("the box empties", app.asking.question.isEmpty())
+        }
+    }
+
+    @Test
+    fun aWriteRecipeThatKeepsNothingLeavesHisWordsInTheBox() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        hisWrite(mapOf("1" to "SAY. Nothing kept today.", "2" to "ACCOUNT. Nothing kept."))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            write("Words that must not be lost.")
+            compose.waitFor("write-note", "still in the box")
+            compose.waitFor("write-said", "Nothing kept today.")
+            assertEquals("Words that must not be lost.", app.asking.question)
+        }
+    }
 }

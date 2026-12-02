@@ -241,6 +241,21 @@ class Asking(private val app: PocketApp) {
             runCatching { Close.plan(t, app.pages, app.storage)?.let { plan -> app.pages.carryOut(plan).let { if (it.ok) null else it.problem ?: "it didn't land" } } }.getOrElse { it.message }
         }
         var closing: Close.Talk? = null
+
+        /** Sundial 0.13.15: what he sent from the box, when his send started this walk: his words, where the chip said, when. */
+        var sent: Triple<String, Writing.Into, Long>? = null
+        /** What keeping his words came to, once kept or refused; null while nothing has tried. */
+        var kept: Writing.Wrote? = null
+
+        // The guard, in code: only his own send, only his words as he sent them, only where the chip said, and once.
+        override fun keepWhole(words: String): String? {
+            val s = sent ?: return "Only what he sends from the box is kept, and nothing was sent."
+            if (kept?.ok == true) return "His words are kept already."
+            if (words.trim() != s.first.trim()) return "Only his own words, as he sent them, are kept."
+            val w = Writing.write(app.pages, app.storage, handle, s.second, s.first, s.third)
+            kept = w
+            return if (w.ok) null else w.problem ?: "they couldn't be written"
+        }
     }
 
     /**
@@ -1289,6 +1304,9 @@ class Asking(private val app: PocketApp) {
         private set
     var writeNote by mutableStateOf<String?>(null)
         private set
+    /** Sundial 0.13.15: what his WRITE recipe said as it kept his words (a SAY step of his), shown beneath the page; null when nothing. */
+    var writeSaid by mutableStateOf<String?>(null)
+        private set
 
     /**
      * Keep what is in the box whole, where [into] says: nothing cut up, placed or added; her model never asked. Send is his
@@ -1301,17 +1319,48 @@ class Asking(private val app: PocketApp) {
         val where = into
         writing = true
         writeNote = null
+        writeSaid = null
         scope.launch {
-            val w = withContext(Dispatchers.IO) {
-                runCatching { Writing.write(app.pages, app.storage, h, where, words, System.currentTimeMillis()) }
-                    .getOrElse { Writing.Wrote(where, null, it.message ?: "it couldn't be written") }
+            val (w, said) = withContext(Dispatchers.IO) {
+                runCatching { writeThroughKernel(h, where, words, System.currentTimeMillis()) }
+                    .getOrElse { Writing.Wrote(where, null, it.message ?: "it couldn't be written") to emptyList() }
             }
             writing = false
             if (w.ok) {
                 question = ""
                 if (where is Writing.Into.New) chooseInto(Writing.Into.Block(where.name))
                 changed()
-            } else writeNote = "Not written: ${w.problem}"
+                // What his recipe says after keeping them (a SAY he added), beneath the page; nothing when it says nothing.
+                writeSaid = said.takeIf { it.isNotEmpty() }?.joinToString("\n")
+            } else {
+                writeNote = "Not written: ${w.problem}."
+                writeSaid = said.takeIf { it.isNotEmpty() }?.joinToString("\n")
+            }
+        }
+    }
+
+    /**
+     * Sundial 0.13.15, Write through the kernel (agreed with Matthew on 2 December): his send is a moment, HE WRITES; his kernel
+     * names the recipe it runs (cook 6.5, WRITE, as shipped), and the cook's walker walks it, THE WORDS and THE PLACE given it.
+     * The keeping itself stays in code, behind the guard (AppWorld.keepWhole). His words are never lost: when the recipe ends
+     * without keeping them, they stay in the box and the app says why. With no recipe for it in his kernel or the shipped one,
+     * they are kept as before.
+     */
+    private fun writeThroughKernel(h: String, where: Writing.Into, words: String, atMs: Long): Pair<Writing.Wrote, List<String>> {
+        val loaded = Cook.load(h, app.storage, app.procedures)
+        val (parsed, place) = loaded.walkFor(Cook.WRITES) ?: return Writing.write(app.pages, app.storage, h, where, words, atMs) to emptyList()
+        val world = AppWorld(h, emptyList()).also { it.sent = Triple(words, where, atMs) }
+        val walk = Cook.Walk(parsed, world, "")
+        walk.carried["THE WORDS"] = words
+        walk.carried["THE PLACE"] = where.said
+        walk.start(place)
+        val said = walk.said.map { it.words }
+        val kept = world.kept
+        return when {
+            kept?.ok == true -> kept to said
+            kept != null -> kept to said
+            walk.waiting != null -> Writing.Wrote(where, null, "your recipe at cook $place waits for a card, which Write doesn't show; your words are still in the box") to said
+            else -> Writing.Wrote(where, null, "your recipe at cook $place ended without keeping them, so they are still in the box") to said
         }
     }
 
