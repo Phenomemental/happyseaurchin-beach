@@ -37,7 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.phenomemental.pocketbeach.bsp.DialMath
-import com.phenomemental.pocketbeach.bsp.DialLabels
+import com.phenomemental.pocketbeach.bsp.BlockDial
 import com.phenomemental.pocketbeach.bsp.Keep
 import com.phenomemental.pocketbeach.bsp.Mark
 import com.phenomemental.pocketbeach.bsp.Sun
@@ -103,10 +103,11 @@ fun Dial(
     onTap: () -> Unit,
     onHold: () -> Unit,
     modifier: Modifier = Modifier,
-    pooled: Boolean = false,
+    held: BlockDial.View? = null,
     picked: Int? = null,
-    onPool: (Int) -> Unit = {},
+    onPick: (Int) -> Unit = {},
 ) {
+    val pooled = held != null
     val ink = LocalInk.current
     val ring = remember { PathParser().parsePathString(Heart.RING_INK).toPath() }
     val line = remember { PathParser().parsePathString(Heart.LINE_INK).toPath() }
@@ -145,12 +146,6 @@ fun Dial(
     // Sundial 0.13.8, the rings: the view eases back about the heart's centre as each ring opens, so the heart stays at the
     // centre and the outer ring on the screen (DialMath.viewOf). mark.js never eased back: its turns lay on one another.
     val zoom by animateFloatAsState(DialMath.viewOf(n).toFloat(), tween(1200), label = "zoom")
-    // Sundial 0.10.1: the captions on hold, each set clear of the heart's lines, the centre, the pools and the dial's edge; worked out once for these counts.
-    val captions = remember(state.counts) {
-        val paint = captionPaint(ink)
-        val lines = Mark.POOLS.map { DialMath.captionLines(it.phrase) }
-        DialLabels.place(DialMath.poolsAt(state.counts), lines, lines.map { ls -> ls.map { paint.measureText(it).toDouble() } })
-    }
     val described = if (n == 0) "A sundial: a heart drawn in ink, casting its shadow at this hour, no days kept yet"
         else "A sundial: a heart drawn in ink, casting its shadow at this hour, $n ${if (n == 1) "day" else "days"} kept along a spiral"
 
@@ -158,7 +153,7 @@ fun Dial(
         modifier
             .semantics { contentDescription = described }
             .testTag("dial")
-            .pointerInput(pooled) {
+            .pointerInput(held) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     val up = withTimeoutOrNull(700) { waitForUpOrCancellation() }
@@ -166,14 +161,13 @@ fun Dial(
                         onHold()
                         waitForUpOrCancellation()
                     } else if (pooled) {
-                        // A tap on a pool picks it; a tap elsewhere gathers them back. Sundial 0.13.8: tested in the dial's own
-                        // units with the view eased back as it is drawn, so a pool is hit where it is seen.
+                        // Sundial 0.13.13: a tap on one of the nine places picks it; a tap elsewhere lets the block go. Tested in
+                        // the dial's own units with the view eased back as it is drawn (0.13.8), so a place is hit where it is seen.
                         val at = DialMath.dialPoint(up.position.x.toDouble(), up.position.y.toDouble(), size.width.toDouble(), size.height.toDouble(), zoom.toDouble())
-                        val hit = DialMath.poolsAt(state.counts).withIndex().firstOrNull { (_, p) ->
-                            val r = max(p.r, 22.0)
-                            (at.x - p.x) * (at.x - p.x) + (at.y - p.y) * (at.y - p.y) <= r * r
+                        val hit = DialMath.nineAt(topOf(held)).withIndex().firstOrNull { (_, p) ->
+                            (at.x - p.x) * (at.x - p.x) + (at.y - p.y) * (at.y - p.y) <= 24.0 * 24.0
                         }
-                        if (hit != null) onPool(hit.index) else onTap()
+                        if (hit != null) onPick(hit.index + 1) else onTap()
                     } else onTap()
                     down.consume()
                 }
@@ -236,7 +230,7 @@ fun Dial(
                             drawOval(ink.crimson, topLeft = Offset(Heart.CENTRE_X - rx, Heart.CENTRE_Y - ry), size = Size(2 * rx, 2 * ry), alpha = cen.opacity.toFloat())
                         }
                     }
-                    if (pooled) drawPools(state, picked, ink, captions) else {
+                    if (held != null) drawNine(state, held, picked, ink) else {
                         drawMoments(state, ink)
                         drawSpiral(state, bloomed.value, ink)
                     }
@@ -322,27 +316,33 @@ private fun DrawScope.drawSpiral(state: DialState, bloom: Float, inks: Ink) {
     }
 }
 
-/** Hold: where his days have come to rest, six pools round the centre in P6's order, each sized by its share (mark.js:428-457, 924-934). */
-private fun DrawScope.drawPools(state: DialState, picked: Int?, inks: Ink, captions: List<DialLabels.Caption>) {
-    val frame = inks.rule
-    val paint = captionPaint(inks)
-    DialMath.poolsAt(state.counts).forEachIndexed { i, p ->
-        val c = Offset(p.x.toFloat(), p.y.toFloat())
-        val hue = Color(Mark.POOLS[i].hue.toInt())
-        if (p.days > 0) drawCircle(hue, radius = p.r.toFloat(), center = c, alpha = if (picked == null || picked == i) 0.9f else 0.35f)
-        else drawCircle(frame, radius = p.r.toFloat(), center = c, style = Stroke(2f))
-        // Sundial 0.10.1: beside its pool, where no line, dot or edge is (DialLabels).
-        val cap = captions[i]
-        cap.lines.forEachIndexed { k, w -> drawContext.canvas.nativeCanvas.drawText(w, cap.x.toFloat(), cap.y.toFloat() + 21f * k, paint) }
-    }
-}
+/** Sundial 0.13.13: today's fifth part at the top, so noon is up; a block's first. */
+internal fun topOf(view: BlockDial.View?): Int = if (view?.kind == BlockDial.Kind.TODAY) 5 else 1
 
-/** The captions' type: Sundial's serif italic at 19 of the dial's units, in the soft ink. */
-private fun captionPaint(inks: Ink) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-    textAlign = android.graphics.Paint.Align.CENTER
-    textSize = 19f
-    typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC)
-    color = android.graphics.Color.argb(255, (inks.soft.red * 255).toInt(), (inks.soft.green * 255).toInt(), (inks.soft.blue * 255).toInt())
+/**
+ * Sundial 0.13.13, held: the block being written, its nine places round the
+ * centre, each the same size, and no words. Written places filled: today's in
+ * the light of the hour they cover, a block's in ink; a place with lines
+ * beneath it marked with a small dark dot; the place that is now, or where
+ * his next line would land, haloed; the one picked ringed in crimson.
+ */
+private fun DrawScope.drawNine(state: DialState, view: BlockDial.View, picked: Int?, inks: Ink) {
+    val r = DialMath.NINE_R.toFloat()
+    DialMath.nineAt(topOf(view)).forEachIndexed { i, p ->
+        val place = view.places[i]
+        val c = Offset(p.x.toFloat(), p.y.toFloat())
+        val hue = if (view.kind == BlockDial.Kind.BLOCK) inks.ink
+            else state.lightOfKeep(place.fromMs?.let { f -> place.toMs?.let { t -> (f + t) / 2 } }, inks.glow) ?: inks.ink
+        if (view.glow == place.position) drawCircle(hue, radius = r + 7f, center = c, style = Stroke(2f), alpha = 0.55f)
+        if (picked == place.position) drawCircle(inks.crimson, radius = r + 8f, center = c, style = Stroke(2.5f))
+        if (place.written) {
+            drawCircle(hue, radius = r, center = c)
+            if (place.beneath > 0) drawCircle(inks.paper, radius = 5.5f, center = c, alpha = 0.6f)
+        } else {
+            drawCircle(inks.paper, radius = r, center = c)
+            drawCircle(inks.soft, radius = r, center = c, style = Stroke(1.5f), alpha = 0.6f)
+        }
+    }
 }
 
 /** A blurred draw on the native canvas, for the heart's shadow. */

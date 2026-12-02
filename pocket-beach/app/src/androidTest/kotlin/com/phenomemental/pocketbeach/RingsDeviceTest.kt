@@ -26,8 +26,8 @@ import org.junit.runner.RunWith
 /**
  * Sundial 0.13.8, the rings (spine:pocket-beach 1.1111787199998912): nine
  * rings of nine days kept, the view eased back so the heart stays at the
- * centre and the outer ring on the screen; at Hold, a tap on a small pool
- * still picks it where it is drawn.
+ * centre and the outer ring on the screen; held (0.13.13, today's nine parts),
+ * a tap on a place still picks it where it is drawn.
  */
 @RunWith(AndroidJUnit4::class)
 class RingsDeviceTest {
@@ -49,13 +49,13 @@ class RingsDeviceTest {
     }
 
     @Test
-    fun eightyOneDaysOnNineRingsAndASmallPoolIsPickedWhereItIsDrawn() {
+    fun eightyOneDaysOnNineRingsAndAPlaceIsPickedWhereItIsDrawn() {
         Fresh.hatched()
         // Sundial 0.13.12: the dial stands in Write, above the page he writes into.
         app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
         val today = Keep.dayOf(System.currentTimeMillis())
         val clock = Landing.emptyClock(Days.NOW_OPENING)
-        // Eighty-one days kept, each touching what happened; every thirteenth what you felt instead, so its pool is small.
+        // Eighty-one days kept, each touching what happened; every thirteenth what you felt instead.
         for (i in 1..81) {
             val places = if (i % 13 == 0) listOf(2) else listOf(1)
             Keep.dayLine(clock, today.minusDays(i.toLong()), Mark.write(Mark.Sheet("Day $i", listOf("You kept day $i."), "", places)), System.currentTimeMillis() - i * 86_400_000L)
@@ -67,23 +67,22 @@ class RingsDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("dial")
             compose.onNodeWithTag("dial").performTouchInput { longClick(durationMillis = 1200) }
-            compose.waitFor("pools-said")
-            // What you felt: six days of eighty-one, a small pool, drawn nearer the heart now the view has eased back.
-            val pools = DialMath.poolsAt(Keep.counts(days))
-            val felt = pools[1]
-            assertTrue("a small pool: ${felt.r}", felt.r < 30)
+            compose.waitFor("held-said", "today")
+            // Sundial 0.13.13: held, today's nine parts, each the same size; noon up, so the fourth part sits up to the left.
+            // Picked where it is drawn now the view has eased back.
             val zoom = DialMath.viewOf(days.size)
             assertTrue("the view eased back: $zoom", zoom < 0.7)
+            val four = DialMath.nineAt(5)[3]
             val size = compose.onNodeWithTag("dial").fetchSemanticsNode().size
-            val at = DialMath.screenPoint(DialMath.Pt(felt.x, felt.y), size.width.toDouble(), size.height.toDouble(), zoom)
+            val at = DialMath.screenPoint(four, size.width.toDouble(), size.height.toDouble(), zoom)
             // Where it was before the view eased back: a tap there would miss it now.
             val unzoomed = DialMath.dialPoint(at.x, at.y, size.width.toDouble(), size.height.toDouble(), 1.0)
-            assertTrue("drawn well inside where it stood", kotlin.math.hypot(unzoomed.x - felt.x, unzoomed.y - felt.y) > felt.r)
+            assertTrue("drawn well inside where it stood", kotlin.math.hypot(unzoomed.x - four.x, unzoomed.y - four.y) > DialMath.NINE_R)
             compose.onNodeWithTag("dial").performTouchInput { click(Offset(at.x.toFloat(), at.y.toFloat())) }
-            compose.waitFor("pool-phrase", "what you felt")
-            // A tap away from the pools gathers them back, as before.
+            compose.waitFor("held-card-head", "4 · ")
+            // A tap away from the nine lets the block go, as before.
             compose.onNodeWithTag("dial").performTouchInput { click(Offset(4f, 4f)) }
-            compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("pool-phrase"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("held"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             compose.waitFor("dial")
         }
     }
