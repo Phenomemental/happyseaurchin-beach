@@ -4,6 +4,33 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.15 is released (2 December): Write goes through the kernel:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.15
+- **Install:** `sundial-v0.13.15.apk` over 0.13.14. His blocks stay where
+  they are. Procedure changes: kernel 6 and cook 6 (below); at opening his
+  own kernel and cook take them where he hadn't changed those places.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.15 (47), from main at `1f63879` (PR #315), release run
+  424. APK SHA-256 `f1e273a5…`.
+- **Tests:** 384 core (3 new), the app's own 21 and all 121 device tests
+  (2 new), on the branch's CI run and again in the release run. The hatch
+  case and the golden calls regenerated for the new kernel and cook.
+- **What it changes** (agreed with Matthew on 2 December: "today talk and
+  write should go through the kernel"; Write first). His send is a moment
+  in his kernel, and what writing does is a recipe in his cook:
+  - kernel 6: "HE WRITES. Run cook 6.5." (it was Keep today);
+  - cook 6.5, WRITE: "Keep THE WORDS whole at THE PLACE." then ACCOUNT.
+  The keeping stays in code behind the guard: only his own send, only his
+  words as he sent them, only where the chip said, once. A recipe that ends
+  without keeping them leaves them in the box, and the app says why. What
+  his recipe says (a SAY of his) shows beneath the page. Nothing changes on
+  screen.
+- **Next:** Talk through the kernel (kernel 1, a recipe that hands his
+  message to Gemma with what he points at); then the clean-out (kernel 7,
+  cook 6.1, 6.2 and 6.4, and cook 1's old routes), then the health check.
+
 **Sundial 0.13.14 is released (2 December): opens on the dial; only his writing on it; Your days without P6:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.14
 - **Install:** `sundial-v0.13.14.apk` over 0.13.13. His blocks stay where
