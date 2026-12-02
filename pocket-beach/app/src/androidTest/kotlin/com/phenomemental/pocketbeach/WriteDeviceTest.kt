@@ -65,7 +65,7 @@ class WriteDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("write-page")
             compose.waitFor("dial")
-            compose.waitFor("where-said", "Today")
+            compose.waitFor("where", "Today")
             // In Write there is no conversation to restart.
             assertEquals(0, count("new-conversation"))
             assertEquals(0, count("conversation-menu"))
@@ -102,7 +102,7 @@ class WriteDeviceTest {
             compose.tap("where-all")
             compose.tap("where-place-in:story")
             compose.tap("where-place:1")
-            compose.waitFor("where-said", "story at 1")
+            compose.waitFor("where", "story at 1")
             write("She walked to the sea.")
             compose.waitFor("write-entry", "She walked to the sea.")
             assertEquals("The first chapter.", app.pages.position(Region.POCKET, "story", "1")?.text)
@@ -113,9 +113,9 @@ class WriteDeviceTest {
             // A new block, named, opened by his words, then carried on.
             compose.onNodeWithTag("where-new-name").performTextInput("poems")
             compose.tap("where-new")
-            compose.waitFor("where-said", "new: poems")
+            compose.waitFor("where", "new: poems")
             write("Poems, as they come.")
-            compose.waitFor("where-said", "poems")
+            compose.waitFor("where", "poems")
             compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "poems")?.text == "Poems, as they come." }
             assertEquals(Writing.Into.Block("poems"), app.asking.into)
         }

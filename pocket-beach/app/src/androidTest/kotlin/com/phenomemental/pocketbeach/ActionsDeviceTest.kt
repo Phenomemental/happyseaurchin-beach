@@ -73,7 +73,7 @@ class ActionsDeviceTest {
             assertTrue(TestRecipes.all().all { (n, _) -> app.pages.exists(n) })
             assertEquals(hisCook, app.storage.read(cookName))
             compose.menu("places-today")
-            compose.waitFor("actions")
+            compose.waitFor("plus")
 
             // A1 and A2: the kernel's action, the cook's sentence, the app's own card; nothing handed her.
             act("Hello")

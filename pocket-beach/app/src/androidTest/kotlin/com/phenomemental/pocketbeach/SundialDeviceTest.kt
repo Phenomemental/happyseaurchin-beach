@@ -155,13 +155,14 @@ class SundialDeviceTest {
     }
 
     @Test
-    fun whereHeStandsIsATownFromTheListAndHisWaitingWordsShowUnderTheWorkings() {
+    fun whereHeStandsIsATownFromTheList() {
         Fresh.hatched()
+        // Sundial 0.13.12: the dial, and its question of where he stands, are in Write. His talk no longer waits to be kept, so no
+        // waiting words are shown under the workings.
+        app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
         app.showDetails = true
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("where-ask")
-            say("Walked to the river.")
-            compose.waitFor("say", timeoutMs = 20_000)
             compose.menu("menu-settings")
             compose.waitFor("where-now", "Not set yet")
             compose.onNodeWithTag("where-search").performTextInput("Northam")
@@ -170,13 +171,10 @@ class SundialDeviceTest {
             val p = app.where.place!!
             assertEquals(52.2, p.lat, 0.1)
             assertEquals(-0.9, p.lon, 0.1)
-            compose.waitFor("waiting-said", Waiting.SAID)
-            compose.waitFor("waiting-moment")
-            sees("Walked to the river.")
         }
         // Set once: the dial asks no more.
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("question")
+            compose.waitFor("dial")
             Thread.sleep(1000)
             assertTrue(none("where-ask"))
         }

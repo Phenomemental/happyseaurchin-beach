@@ -103,7 +103,7 @@ class BringAcrossDeviceTest {
         Fresh.hatched()
         app.reachBeach = true
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("question")
+            compose.waitFor("top-bar")
             compose.menu("menu-settings")
             compose.tap("to-bring-across")
             // 0.13.6: his blocks listed; the rest of the beach waits for his search; the button in reach without scrolling.
@@ -164,7 +164,7 @@ class BringAcrossDeviceTest {
     fun withReachTheBeachOffThereIsNoWayInAndNothingIsAsked() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("question")
+            compose.waitFor("top-bar")
             compose.menu("menu-settings")
             compose.waitFor("reach-part")
             assertEquals(0, compose.onAllNodes(androidx.compose.ui.test.hasTestTag("to-bring-across"), useUnmergedTree = true).fetchSemanticsNodes().size)
