@@ -4,6 +4,44 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.12 is released (2 December): Write, talk with Gemma or write into your blocks, kept whole:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.12
+- **Install:** `sundial-v0.13.12.apk` over 0.13.11. His blocks stay where
+  they are. No procedure changes. A phone that has never chosen opens on
+  Write.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.12 (44), from main at `614b49e` (PR #307), release run
+  403. APK SHA-256 `c95d49d0…`.
+- **Tests:** 376 core (5 new), the app's own 21 and all 113 device tests
+  (2 new; the 5 of Keep today, Keep yesterday and the keep card removed
+  with them), on the branch's CI run and again in the release run.
+- **The principle** (agreed with Matthew on 2 December): what he writes is
+  kept whole, as he wrote it, where he chooses; nothing cut up, placed, or
+  added by her, her model never asked. Talk is talk. Any analysis (a lens,
+  P6) will be a read of what is kept, never a way of keeping it.
+- **What it builds** (mockup https://claude.ai/artifact/5pFaQmEirdppmzqCgz7KGK):
+  1. **The box:** + for the extras (in Talk, point at a block and add a
+     file; the actions, when a kernel offers any); a chip for where his
+     words go: Talk with Gemma, or Write into today's page (the default), a
+     block he carries on (those he wrote in last first, or a place in
+     one), or a new block he names, his words its opening line.
+  2. **The screen follows the chip:** in Write, the dial and the page he
+     writes into; in Talk, her greeting and the conversation, the
+     new-conversation mark now a speech bubble with a plus.
+  3. **Today's page** is his now at today, each entry at its minute, as his
+     days are kept. A write elsewhere leaves one entry in his history; the
+     dial and Your days count the days he wrote anywhere.
+  4. **Gone:** Keep today, Keep yesterday, the keep card; talk waiting to
+     become his day; the line inviting a tap on the dial (the tap and hold
+     stay, quietly, for exploring writing later).
+- **Not yet:** edits in the block editor don't count as days written; the
+  code behind Keep today is still in the app, unreachable, to be removed.
+- **Next, as discussed:** a lens as a read of his writing, the first
+  perhaps on how blocks are written (`well-formed`); and Gemma wearing a
+  shell, in Talk, for a customised voice.
+
 **Sundial 0.13.11 is released (1 December): the message box redone, a fresh seed, her walk calls logged:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.11
 - **Install:** `sundial-v0.13.11.apk` over 0.13.10. His blocks stay where
@@ -33,9 +71,10 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
      phone hears you. Nothing leaves it."
 - **Part B on his phone** (0.13.10): B1, B2, B4 pass; B5 and B3 half (in
   `PLAN-ladder.md`).
-- **Next:** part C, Keep today the new way (the app chooses a place, she
-  asks its question in her own words, his answer kept there), waiting on
-  his yes to its four choices.
+- **Part C as proposed then (the app choosing a place, her asking its
+  question, his answer kept there) was withdrawn on 2 December:** it
+  overhauled P6 and how days are kept, which wasn't asked for. Write
+  (0.13.12) came instead.
 
 **Sundial 0.13.10 is released (1 December): part B of the ladder, pointing and Gemma's small jobs:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.10
