@@ -113,6 +113,8 @@ class HeldDialDeviceTest {
             // Its opening line at the centre, told beneath; its places round it.
             compose.waitFor("held-said", "story")
             compose.waitFor("held-line", "A story.")
+            // Only the block he is looking at: today's page stands aside.
+            compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("write-page"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             tapPlace(2, 1)
             compose.waitFor("held-line", "The second chapter.")
             tapPlace(1, 1)
@@ -125,6 +127,7 @@ class HeldDialDeviceTest {
             compose.waitFor("held-blocks")
             compose.tap("held-today")
             compose.waitFor("held-days")
+            compose.waitFor("write-page")
         }
     }
 
@@ -161,9 +164,24 @@ class HeldDialDeviceTest {
             compose.waitFor("held-line", "Poem 10")
             compose.tap("held-back")
             compose.tap("held-folded")
-            compose.waitFor("held-said", "poems › 0")
+            compose.waitFor("held-said", "poems › its centre")
             tapPlace(3, 1)
             compose.waitFor("held-line", "Poem 3")
+        }
+    }
+
+    @Test
+    fun talkIsNeverShownAsWritingOnTheDial() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        // Sundial 0.13.14: words said to her before 0.13.12 still wait in the waiting room; the dial shows only what he wrote.
+        val now = System.currentTimeMillis()
+        app.waiting.add("hello, said to her", now)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            hold()
+            compose.waitFor("held-said", "today")
+            tapPlace(BlockDial.partOf(now), 5)
+            compose.waitFor("held-empty")
         }
     }
 }

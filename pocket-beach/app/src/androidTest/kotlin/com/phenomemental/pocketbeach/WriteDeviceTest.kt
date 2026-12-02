@@ -120,4 +120,25 @@ class WriteDeviceTest {
             assertEquals(Writing.Into.Block("poems"), app.asking.into)
         }
     }
+
+    @Test
+    fun sundialOpensOnTheDialAndAgainAfterHalfAnHourAway() {
+        Fresh.hatched()
+        app.asking.chooseMode(Asking.Mode.TALK)
+        val now = System.currentTimeMillis()
+        // A short step away to another app comes back to where he was.
+        app.asking.leftAt(now - 5 * 60_000L)
+        app.asking.cameBack(now)
+        assertEquals(Asking.Mode.TALK, app.asking.mode)
+        // Half an hour or more away, Sundial opens on the dial, writing where he last chose.
+        app.asking.chooseInto(Writing.Into.Block("story"))
+        app.asking.chooseMode(Asking.Mode.TALK)
+        app.asking.leftAt(now - Asking.AWAY_MS)
+        app.asking.cameBack(now)
+        assertEquals(Asking.Mode.WRITE, app.asking.mode)
+        assertEquals(Writing.Into.Block("story"), app.asking.into)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitFor("dial")
+        }
+    }
 }

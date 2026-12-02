@@ -20,6 +20,17 @@ class MainActivity : ComponentActivity() {
         setContent { PocketTheme { PocketScreens(app) } }
     }
 
+    // Sundial 0.13.14: back after half an hour or more out of sight, Sundial opens on the dial again.
+    override fun onStart() {
+        super.onStart()
+        (application as PocketApp).asking.cameBack(System.currentTimeMillis())
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as PocketApp).asking.leftAt(System.currentTimeMillis())
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)

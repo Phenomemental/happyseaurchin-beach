@@ -247,6 +247,16 @@ class Asking(private val app: PocketApp) {
      * Sundial 0.10: his moments of [day], each with its instant: those kept
      * in his now and those waiting for Keep today, each once.
      */
+    /**
+     * Sundial 0.13.14: what he wrote on [day], as his now holds it, and nothing else: no talk. Before 0.13.12 his words to her
+     * waited to become his day (the waiting room, [momentsOf]); on his phone on 2 December the held dial showed that morning's
+     * talk as if he had written it.
+     */
+    fun writtenOn(day: java.time.LocalDate): List<Keep.Moment> = runCatching {
+        val clock = app.storage.read(Days.NOW)?.let(::parseJson)
+        Keep.days(clock, null, day).lastOrNull { it.date == day }?.moments.orEmpty().mapNotNull { k -> k.atMs?.let { Keep.Moment(k.words, it) } }.sortedBy { it.atMs }
+    }.getOrDefault(emptyList())
+
     fun momentsOf(day: java.time.LocalDate): List<Keep.Moment> {
         val kept = runCatching {
             val clock = app.storage.read(Days.NOW)?.let(::parseJson)
@@ -1212,14 +1222,39 @@ class Asking(private val app: PocketApp) {
 
     // ── Sundial 0.13.12, Write (agreed with Matthew on 2 December) ──
 
-    /** Where his words go: to her, as talk, or into his blocks, as writing. It stays where he last left it. */
+    /**
+     * Where his words go: to her, as talk, or into his blocks, as writing. Sundial 0.13.14 (Matthew, 2 December: "wouldn't it
+     * be nice to open on that screen? It's much more attractive"): Sundial opens on the dial, in Write, whatever he last chose;
+     * a short step away to another app (under [AWAY_MS]) comes back to where he was.
+     */
     enum class Mode { TALK, WRITE }
 
     private val sundialPrefs get() = app.getSharedPreferences("sundial", android.content.Context.MODE_PRIVATE)
 
-    /** Talk or Write; a phone that has never chosen opens on Write: Sundial is about his writing. */
-    var mode by mutableStateOf(runCatching { if (sundialPrefs.getString("mode", "write") == "talk") Mode.TALK else Mode.WRITE }.getOrDefault(Mode.WRITE))
+    /** Talk or Write: Write, the dial, each time Sundial opens; Sundial is about his writing. */
+    var mode by mutableStateOf(Mode.WRITE)
         private set
+
+    /**
+     * Sundial 0.13.14 (Matthew, 2 December: "When I open a block, it still shows today at the bottom. I think that's
+     * confusing"): whether the held dial is showing a block of his rather than today; then today's page stands aside.
+     */
+    var dialShowsBlock by mutableStateOf(false)
+
+    /** When Sundial last went out of sight, while it stays in memory; null once it is back. */
+    private var leftAtMs: Long? = null
+
+    /** Sundial went out of sight at [ms] (another app, the home screen, the phone locked). */
+    fun leftAt(ms: Long) {
+        leftAtMs = ms
+    }
+
+    /** Sundial is in sight again at [ms]: away [AWAY_MS] or more, it opens on the dial again; a short step away changes nothing. */
+    fun cameBack(ms: Long) {
+        val left = leftAtMs ?: return
+        leftAtMs = null
+        if (ms - left >= AWAY_MS) chooseMode(Mode.WRITE)
+    }
 
     fun chooseMode(m: Mode) {
         mode = m
@@ -1446,6 +1481,9 @@ class Asking(private val app: PocketApp) {
 
     /** What the companion is shown of the shell it wears: the shell put on as the play door puts it on, offline. */
     companion object {
+        /** Sundial 0.13.14: how long out of sight before Sundial opens on the dial again: half an hour. */
+        const val AWAY_MS = 30 * 60_000L
+
         /** Sundial 0.12: where his conversations are kept, inside the app. */
         const val TALKS = "talks"
 

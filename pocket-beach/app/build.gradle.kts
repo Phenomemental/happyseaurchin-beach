@@ -15,8 +15,8 @@ android {
         applicationId = "com.phenomemental.pocketbeach"
         minSdk = 31
         targetSdk = 37
-        versionCode = 45
-        versionName = "0.13.13"
+        versionCode = 46
+        versionName = "0.13.14"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
