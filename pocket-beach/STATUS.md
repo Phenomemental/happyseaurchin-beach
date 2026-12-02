@@ -4,6 +4,42 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.14 is released (2 December): opens on the dial; only his writing on it; Your days without P6:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.14
+- **Install:** `sundial-v0.13.14.apk` over 0.13.13. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.14 (46), from main at `36e5961` (PR #314), release run
+  419. APK SHA-256 `e303d57b…`.
+- **Tests:** 381 core (1 new), the app's own 21 and all 119 device tests
+  (2 new), on the branch's CI run and again in the release run. The app
+  and device tests are now compiled in the session before CI
+  (`ANDROID_HOME=/home/user/android-sdk`).
+- **What it changes** (from his phone on 2 December):
+  1. **Opens on the dial:** "Wouldn't it be nice to open on that screen?
+     It's much more attractive." Sundial opens in Write, whatever he last
+     chose, and again after half an hour or more out of sight; a short step
+     away comes back to where he was.
+  2. **Only his writing on the dial:** "When I click on a circle, it seems
+     to be showing a chat with Gemma." Today's circles and the moments'
+     ring read the waiting room too, so talk said before 0.13.12 showed as
+     written; they now read only what his now holds.
+  3. **Your days without P6:** "There's still remnants of where my days fell
+     via the Your Days link. That doesn't belong now." The strandline alone.
+  4. **A block alone on the screen:** while the held dial shows a block,
+     today's page stands aside. A centre is offered as folded only where
+     something stands inside it (his now, on the clock, has an underscore
+     chain ten deep and nothing beside it); his now from Your blocks opens
+     at today.
+- **Next, being talked through** (Matthew: "Let's go right back to basics
+  with this functionality of the app"): the kernel, the cook and its
+  recipes, and which of Sundial's moments go through them. Today Talk and
+  Write do not; kernel 1, 6 and 7 name moments Sundial no longer has.
+  Proposed first: Write as a moment in the kernel, its recipe keeping his
+  words whole where the chip says.
+
 **Sundial 0.13.13 is released (2 December): held, the dial shows the block being written:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.13
 - **Install:** `sundial-v0.13.13.apk` over 0.13.12. His blocks stay where

@@ -141,6 +141,8 @@ fun WritePage(model: Model) {
             Text(words, style = Type.body, color = ink.ink, modifier = Modifier.weight(1f).testTag("write-entry"))
         }
         asking.writeNote?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("write-note")) }
+        // Sundial 0.13.15: what his WRITE recipe said, in the app's own voice, never hers.
+        asking.writeSaid?.let { Text(it, style = Type.aside, color = ink.soft, modifier = Modifier.testTag("write-said")) }
     }
 }
 

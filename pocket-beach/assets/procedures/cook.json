@@ -155,7 +155,7 @@
   "7": "ACCOUNT. Account what was read."
  },
  "6": {
-  "_": "YOUR DAY — Sundial's ways, each a procedure beneath, walked as the others are: 6.1 KEEP TODAY, 6.2 PLACE, 6.3 GREET, 6.4 LISTEN.",
+  "_": "YOUR DAY — Sundial's ways, each a procedure beneath, walked as the others are: 6.1 KEEP TODAY, 6.2 PLACE, 6.3 GREET, 6.4 LISTEN, 6.5 WRITE.",
   "1": {
    "_": "KEEP TODAY — his day kept in Sundial's form, the one way a day is kept: his tap of Keep today, or his words asking for it (cook 9.4), which do what that tap does. Inputs: what he said today. Walk 6.1.1 to 6.1.9 in order; branch at 6.1.2.",
    "1": "GATHER. Gather what he said today, each moment with its instant, from the first after midnight on the beach's clock. Carry them as THE MOMENTS.",
@@ -230,6 +230,11 @@
    "7": "Set out a whisper beneath her words, for his tap: his words, kept in his stash with THE PLACE's phrase, today's date and THE QUESTION.",
    "8": "On his yes, write it.",
    "9": "ACCOUNT. Account what she heard there, and what he whispered."
+  },
+  "5": {
+   "_": "WRITE — what the app does with what he writes, as he sends it: his words kept whole where the chip says, nothing cut up, placed or added, her model never asked. Inputs: THE WORDS, as he wrote them, and THE PLACE, where the chip sends them. Walk 6.5.1 and 6.5.2 in order.",
+   "1": "Keep THE WORDS whole at THE PLACE.",
+   "2": "ACCOUNT. His words, kept whole where he chose."
   }
  },
  "7": {

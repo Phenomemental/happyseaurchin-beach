@@ -106,6 +106,11 @@ object Cook {
         class WritingCheck(val what: String) : Verb()
         object Close : Verb()
         class Account(val what: String) : Verb()
+        /**
+         * Sundial 0.13.15, Write through the kernel: his [words], as he sent them from the box, kept whole at [place], where the chip
+         * sends them. Only his own send carries words to keep (World.keepWhole): his send is his yes, the guard stays in code.
+         */
+        class KeepWhole(val words: String, val place: String) : Verb()
         object Stop : Verb()
         object WalkOn : Verb()
         /** An answer's label with its steps beneath, or an answer of a ring. */
@@ -260,6 +265,8 @@ object Cook {
         rx("""Read the opening line of ([\w:.\-]+)\. Carry it as ($CAP)\.""") to { m -> Verb.ReadOpening(m.groupValues[1], m.groupValues[2]) },
         rx("""Walk ([\w:\-]+) to (\d+(?:\.\d+)?)\. Carry it as ($CAP)\.""") to { m -> Verb.WalkTo(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
         rx("""Set out “(.+?)” beneath (\d+(?:\.\d+)?) of ([\w:\-]+), for his yes\.""") to { m -> Verb.SetLine(m.groupValues[1], m.groupValues[2], m.groupValues[3]) },
+        // Sundial 0.13.15: what he writes, kept whole where the chip says (cook 6.5, WRITE).
+        rx("""Keep ($CAP) whole at ($CAP)\.""") to { m -> Verb.KeepWhole(m.groupValues[1], m.groupValues[2]) },
         rx("""Read (\d+(?:\.\d+)?) of ([\w:\-]+)\. Carry it as ($CAP)\.""") to { m -> Verb.ReadPlace(m.groupValues[2], m.groupValues[1], m.groupValues[3]) },
         // Sundial 0.13.10, part B: one small job of hers, with the material the recipe names; her words are shown as hers.
         rx("""Hand her ($CAP) and ask her: “(.+?)” Carry her words as ($CAP)\.""") to { m -> Verb.AskHer(m.groupValues[2], m.groupValues[1], m.groupValues[3]) },
@@ -453,9 +460,9 @@ object Cook {
      * and Sundial's three events (1.111178719912): the dial opened with
      * nothing said today, his tap of Keep today, a shell lifted to his ear.
      */
-    class Kernel(val message: String?, val close: String?, val greet: String? = null, val keep: String? = null, val listen: String? = null) {
+    class Kernel(val message: String?, val close: String?, val greet: String? = null, val keep: String? = null, val listen: String? = null, val writes: String? = null) {
         /** Each event this kernel names, by its label. */
-        val events: Map<String, String?> get() = mapOf(MESSAGE to message, CLOSE to close, GREET to greet, KEEP to keep, LISTEN to listen)
+        val events: Map<String, String?> get() = mapOf(MESSAGE to message, CLOSE to close, GREET to greet, KEEP to keep, LISTEN to listen, WRITES to writes)
     }
 
     const val MESSAGE = "HIS MESSAGE"
@@ -463,15 +470,17 @@ object Cook {
     const val GREET = "THE DIAL OPENED"
     const val KEEP = "KEEP TODAY"
     const val LISTEN = "A SHELL LIFTED"
+    /** Sundial 0.13.15 (agreed with Matthew on 2 December: "today talk and write should go through the kernel"): he writes, and sends. */
+    const val WRITES = "HE WRITES"
 
     /** What each of Sundial's events is called when the app says it ran the shipped one. */
-    val EVENT_WORDS = mapOf(GREET to "the dial opening", KEEP to "Keep today", LISTEN to "a shell lifted")
+    val EVENT_WORDS = mapOf(GREET to "the dial opening", KEEP to "Keep today", LISTEN to "a shell lifted", WRITES to "what he writes")
 
     fun kernel(block: Js?): Kernel {
         val o = block as? JsObj ?: return Kernel(null, null)
         fun run(label: String): String? = digits(o).mapNotNull { k -> (o[k] as? JsStr)?.value ?: collectUnderscore(o[k]!!) }
             .firstOrNull { it.trim().startsWith(label) }?.let { Regex("""Run cook (\d(?:\.\d)?)\.""").find(it)?.groupValues?.get(1) }
-        return Kernel(run(MESSAGE), run(CLOSE), run(GREET), run(KEEP), run(LISTEN))
+        return Kernel(run(MESSAGE), run(CLOSE), run(GREET), run(KEEP), run(LISTEN), run(WRITES))
     }
 
     /**
@@ -582,6 +591,11 @@ object Cook {
         fun send(words: String): String? = null
         /** Write the close's history entry: null when written, else why not. */
         fun close(): String? = null
+        /**
+         * Sundial 0.13.15: keep [words] whole where the chip says: null when kept, else why not. Only a walk his own send started
+         * carries words to keep, and only his words as he sent them, once; anything else is refused here, in code.
+         */
+        fun keepWhole(words: String): String? = "Only what he sends from the box is kept, and nothing was sent."
         /** Sundial 0.10: the beach's day this walk keeps (today's; yesterday's when the card offers that day first). */
         val keepDay: java.time.LocalDate get() = Keep.dayOf(now.toInstant().toEpochMilli())
         /** His moments of [keepDay], each with its instant, kept and not yet kept (1.111178719915). */
@@ -1049,6 +1063,17 @@ object Cook {
                 is Verb.Account -> {
                     accounts += "${s.at.substringBefore('.')}: ${v.what}"
                     note(s, "accounted")
+                }
+                is Verb.KeepWhole -> {
+                    if (!has(v.words)) stopSaying(s, "There was nothing to keep: ${v.words.lowercase().removePrefix("the ")} wasn't given.")
+                    else {
+                        val why = world.keepWhole(str(v.words))
+                        if (why != null) stopSaying(s, why)
+                        else {
+                            wrote += "kept whole at ${str(v.place).ifEmpty { "his place" }}"
+                            note(s, "kept ${v.words} whole at ${str(v.place)}")
+                        }
+                    }
                 }
                 is Verb.Say -> {
                     val words = v.words ?: str(v.name!!)
@@ -1623,7 +1648,8 @@ object Cook {
                 val greet = event(GREET, kernel.greet, shippedKernel.greet)
                 val keep = event(KEEP, kernel.keep, shippedKernel.keep)
                 val listen = event(LISTEN, kernel.listen, shippedKernel.listen)
-                Loaded(parsed, Kernel(kernel.message, kernel.close, greet, keep, listen), true, null, fell, shipped, steps)
+                val writes = event(WRITES, kernel.writes, shippedKernel.writes)
+                Loaded(parsed, Kernel(kernel.message, kernel.close, greet, keep, listen, writes), true, null, fell, shipped, steps)
             }
         }
     }

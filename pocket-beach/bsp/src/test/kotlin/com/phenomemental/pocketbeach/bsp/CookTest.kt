@@ -84,15 +84,18 @@ class CookTest {
         val p = cook
         assertEquals(emptyList(), p.refused)
         // Sundial 0.10 (spine:pocket-beach 1.111178719912): cook 6 is Sundial's ways, each a procedure at two digits.
-        assertEquals(listOf("1", "2", "3", "4", "5", "6.1", "6.2", "6.3", "6.4", "7", "8"), p.procedures.keys.toList())
-        assertEquals(listOf("ANSWER", "KEEP", "POST", "MAKE", "READ", "KEEP TODAY", "PLACE", "GREET", "LISTEN", "CLOSE", "HER NAME"), p.procedures.values.map { it.name })
+        // Sundial 0.13.15: 6.5 WRITE, what he writes, kept whole where the chip says.
+        assertEquals(listOf("1", "2", "3", "4", "5", "6.1", "6.2", "6.3", "6.4", "6.5", "7", "8"), p.procedures.keys.toList())
+        assertEquals(listOf("ANSWER", "KEEP", "POST", "MAKE", "READ", "KEEP TODAY", "PLACE", "GREET", "LISTEN", "WRITE", "CLOSE", "HER NAME"), p.procedures.values.map { it.name })
         assertEquals(listOf("HER NAME", "POST", "MAKE", "TELL MY DAY", "KEEP", "READ", "CHANGE"), p.cues.answers.keys.toList())
         assertTrue("i meant" in p.cues.asking)
         val k = Cook.kernel(procedures.load(Cook.SHIPPED_KERNEL))
         assertEquals("1", k.message)
         assertEquals("7", k.close)
         assertEquals("6.3", k.greet)
-        assertEquals("6.1", k.keep)
+        // Sundial 0.13.15: kernel 6 is HE WRITES, no longer Keep today.
+        assertEquals(null, k.keep)
+        assertEquals("6.5", k.writes)
         assertEquals("6.4", k.listen)
     }
 
@@ -604,7 +607,7 @@ class CookTest {
         assertEquals(Cook.places(procedures.load(Cook.SHIPPED_KERNEL)), kernel, "his kernel gains Sundial's three events")
         val loaded = Cook.load(h, storage, procedures)
         assertTrue(loaded.own && loaded.refusal == null, loaded.refusal ?: "")
-        assertEquals("6.1", loaded.kernel.keep)
+        assertEquals("6.5", loaded.kernel.writes)
         assertEquals(emptyMap(), loaded.fellBack)
         val again = Cook.bringUp(h, pages, storage, procedures, { name -> stringify(procedures.load(name)) })
         assertTrue(again.all { it.second == null }, "once brought up, nothing more")
@@ -656,9 +659,10 @@ class CookTest {
         check(pages.carryOut(pages.planWhole(Cook.kernelOf(h), parseJson(stringify(procedures.load("${Cook.PAST}${Cook.SHIPPED_KERNEL}"))!!) as JsObj)).ok)
         val loaded = Cook.load(h, storage, procedures)
         assertTrue(loaded.own)
-        assertEquals("6.1", loaded.kernel.keep)
-        assertEquals("Your kernel names nothing that stands for Keep today, so the shipped one ran.", loaded.fellBack[Cook.KEEP])
-        assertEquals(loaded.parsed to "6.1", loaded.walkFor(Cook.KEEP))
+        // Sundial 0.13.15: an old kernel, without HE WRITES, runs the shipped WRITE, and says so.
+        assertEquals("6.5", loaded.kernel.writes)
+        assertEquals("Your kernel names nothing that stands for what he writes, so the shipped one ran.", loaded.fellBack[Cook.WRITES])
+        assertEquals(loaded.parsed to "6.5", loaded.walkFor(Cook.WRITES))
     }
 
     // ── the proofs (point 6): a block edited, the behaviour changed, no code changed ──
