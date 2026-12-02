@@ -78,7 +78,9 @@ fun HeldBeneath(model: Model, nav: Nav, v: BlockDial.View, picked: Int?, open: (
     val said = when (v.kind) {
         BlockDial.Kind.TODAY -> "today"
         BlockDial.Kind.PART -> v.trail.firstOrNull()?.let { p -> "today › ${p.position} · ${hm(p.fromMs ?: 0)} to ${hm(p.toMs ?: 0)}" } ?: "today"
-        BlockDial.Kind.BLOCK -> (listOf(v.block) + v.trail.map { it.address } + listOfNotNull(v.address.takeIf { it.isNotEmpty() })).joinToString(" › ")
+        // Inside a folded block's centre, the nine it began with: said so, not as a row of zeros.
+        BlockDial.Kind.BLOCK -> if (v.path.isNotEmpty() && v.path.all { it == '0' }) "${v.block} › its centre"
+            else (listOf(v.block) + v.trail.map { it.address } + listOfNotNull(v.address.takeIf { it.isNotEmpty() })).joinToString(" › ")
     }
     Row(Modifier.fillMaxWidth().testTag("held"), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(said, style = Type.aside, color = ink.soft, modifier = Modifier.weight(1f).testTag("held-said"))
@@ -115,7 +117,7 @@ fun HeldBeneath(model: Model, nav: Nav, v: BlockDial.View, picked: Int?, open: (
                 if (place.beneath > 0) TextLink("Open what's beneath ›", { open("block:${v.block}\n${place.path}") }, tag = "held-open")
             }
         }
-        v.kind == BlockDial.Kind.BLOCK -> HeldCard(if (v.path.isEmpty()) "0 · its opening line" else v.address) {
+        v.kind == BlockDial.Kind.BLOCK -> HeldCard(if (v.path.isEmpty()) "0 · its opening line" else if (v.path.all { it == '0' }) "its centre · the nine it began with" else v.address) {
             Text(v.centre ?: "(no opening line)", style = Type.body, color = ink.ink, modifier = Modifier.testTag("held-line"))
             // A tenth line at a full opening folds the block: the whole of it goes into the centre, and its first nine with it.
             if (v.folded) TextLink("Open the nine folded into its centre ›", { open("block:${v.block}\n${v.path}0") }, tag = "held-folded")

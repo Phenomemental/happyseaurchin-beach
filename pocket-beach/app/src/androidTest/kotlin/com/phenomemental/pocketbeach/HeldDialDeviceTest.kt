@@ -113,6 +113,8 @@ class HeldDialDeviceTest {
             // Its opening line at the centre, told beneath; its places round it.
             compose.waitFor("held-said", "story")
             compose.waitFor("held-line", "A story.")
+            // Only the block he is looking at: today's page stands aside.
+            compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("write-page"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             tapPlace(2, 1)
             compose.waitFor("held-line", "The second chapter.")
             tapPlace(1, 1)
@@ -125,6 +127,7 @@ class HeldDialDeviceTest {
             compose.waitFor("held-blocks")
             compose.tap("held-today")
             compose.waitFor("held-days")
+            compose.waitFor("write-page")
         }
     }
 

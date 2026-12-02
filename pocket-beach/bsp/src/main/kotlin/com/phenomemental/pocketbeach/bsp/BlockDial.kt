@@ -143,7 +143,9 @@ object BlockDial {
         val trail = (1 until path.length).map { k -> path.take(k) }.map { t -> Place(t.last().digitToInt(), addressOf(t, floor), null, 0, true, path = t) }
         return View(
             Kind.BLOCK, name, if (path.isEmpty()) "" else addressOf(path, floor), textOf(node), places, glowIn(whole, floor, path, writingAt),
-            trail = trail, path = path, folded = obj?.get("_") is JsObj,
+            // Folded only where something stands inside the centre: a block made with a deep floor (his now, on the clock) has an
+            // underscore chain to its opening line and nothing beside it (Matthew's phone, 2 December: it opened to nothing).
+            trail = trail, path = path, folded = (obj?.get("_") as? JsObj)?.let { ringBeneath(it).isNotEmpty() } == true,
         )
     }
 

@@ -186,7 +186,8 @@ fun AskScreen(model: Model, nav: Nav) {
         // Sundial 0.13.12: in Write, the dial (his days of writing) and the page he writes into; in Talk, her greeting and the conversation.
         if (writing) {
             TodayDial(model, nav)
-            WritePage(model)
+            // Sundial 0.13.14: while the held dial shows a block of his, only that block; today's page is back with today.
+            if (!model.app.asking.dialShowsBlock) WritePage(model)
         } else if (hatching.hatched != null) Greeting(model)
 
         ModelPart(model, modelState)

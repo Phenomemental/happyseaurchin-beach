@@ -1235,6 +1235,12 @@ class Asking(private val app: PocketApp) {
     var mode by mutableStateOf(Mode.WRITE)
         private set
 
+    /**
+     * Sundial 0.13.14 (Matthew, 2 December: "When I open a block, it still shows today at the bottom. I think that's
+     * confusing"): whether the held dial is showing a block of his rather than today; then today's page stands aside.
+     */
+    var dialShowsBlock by mutableStateOf(false)
+
     /** When Sundial last went out of sight, while it stays in memory; null once it is back. */
     private var leftAtMs: Long? = null
 

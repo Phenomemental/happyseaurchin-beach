@@ -106,4 +106,17 @@ class BlockDialTest {
         assertEquals((1..9).map { "Poem $it" }, first.places.map { it.text })
         assertEquals("03", first.places[2].address)
     }
+
+    @Test
+    fun hisNowOnTheClockIsNotFoldedThoughItsOpeningLiesDeep() {
+        val (_, pages) = Bench.fixture(shelf, at(10, 10))
+        val clock = Landing.emptyClock(Days.NOW_OPENING)
+        Keep.moment(clock, Keep.Moment(entry, at(10, 5)))
+        check(pages.carryOut(pages.planWhole(Days.NOW, clock)).ok)
+        val v = BlockDial.block(pages, Days.NOW)!!
+        assertEquals(Days.NOW_OPENING, v.centre)
+        // Its top holds the first digit of the year, 2026; its underscore chain leads to its opening line and holds nothing else.
+        assertEquals(listOf(2), v.places.filter { it.written }.map { it.position })
+        assertTrue(!v.folded, "nothing stands inside its centre")
+    }
 }

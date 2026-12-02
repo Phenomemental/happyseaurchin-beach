@@ -122,9 +122,13 @@ fun TodayDial(model: Model, nav: Nav) {
             held = view.takeIf { held }, picked = picked, onPick = { picked = if (picked == it) null else it },
         )
     }
+    // Sundial 0.13.14: a block of his on the dial, and today's page stands aside until he is back at today.
+    LaunchedEffect(held, view?.kind) { asking.dialShowsBlock = held && view?.kind == BlockDial.Kind.BLOCK }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asking.dialShowsBlock = false } }
     val v = view
     if (held && v != null) HeldBeneath(model, nav, v, picked, open = { showing = it; picked = null }, choose = { choosing = true })
-    if (choosing) YourBlocks(model, onPick = { name -> showing = "block:$name\n"; picked = null; choosing = false }, onDone = { choosing = false })
+    // His now is his days: picked from Your blocks, it opens at today, its nine parts, not at the clock's first digit.
+    if (choosing) YourBlocks(model, onPick = { name -> showing = if (name == com.phenomemental.pocketbeach.bsp.Days.NOW) "" else "block:$name\n"; picked = null; choosing = false }, onDone = { choosing = false })
     // Sundial 0.13.12: no line inviting a tap: the tap and the hold stay, quietly, until they become the way to explore his writing.
 
     // In summer, between midnight and one, the beach's day hasn't turned: said gently, in summer only.
