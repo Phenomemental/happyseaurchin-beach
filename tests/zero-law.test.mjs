@@ -330,8 +330,8 @@ test('word chips (function:zero 2.1): from the bank, 1 for each word left after 
   assert.equal(t.current.chosenChips, 2);
   assert.equal(t.chips[3], 14);
   const book = Z.chipsBook(t);
-  assert.deepEqual(book[3], { words: 4, sentences: 0, thread: 0, total: 14 });
-  assert.deepEqual(book[1], { words: 0, sentences: 0, thread: 0, total: 10 });
+  assert.deepEqual(book[3], { words: 4, bonds: 0, sentences: 0, thread: 0, total: 14 });
+  assert.deepEqual(book[1], { words: 0, bonds: 0, sentences: 0, thread: 0, total: 10 });
   Object.keys(book).forEach(s => assert.equal(book[s].total, 10 + book[s].words + book[s].sentences));
 });
 
@@ -568,4 +568,202 @@ test('a computer player\'s remark: from the host, for a computer seat, once a ha
   const closed = await Z.derive(late, CODE);
   assert.equal(closed.closed, true);
   assert.equal(closed.hands[0].says.vote.text, 'Well played.');
+});
+
+// ---- a bond table (decided by Matthew, 2 December 2026): three hands of joining, then one sentence ----
+// Six at the table, dealt out of order: Dev 1, Ben 2, Ann (the host) 4, the Poet (a computer player) 5, Cat 7, Eve 9.
+const BOND_SEATS = { 1: 'Dev', 2: 'Ben', 4: 'Ann', 5: 'Poet', 7: 'Cat', 9: 'Eve' };
+async function bondTable(flags = { 6: 'eye', 7: 'chips', 8: 'thread', 9: 'bond' }) {
+  const r = stamped();
+  r.add('Ann', 'open', 0, { _: 'sea', 1: 'Ann', ...flags }, '3');
+  const roster = { _: 'sea' };
+  Object.entries(BOND_SEATS).forEach(([s, nm]) => { roster[s] = { _: nm, 1: nm === 'Poet' ? 'computer' : 'person' }; });
+  r.add('Ann', 'deal', 1, roster, '3');
+  const writer = s => BOND_SEATS[s] === 'Poet' ? 'Ann' : BOND_SEATS[s];
+  const skip = { 1: '0', 2: '0', 4: '0', 5: '0', 7: '0', 9: '0' };
+  return { r, writer, skip };
+}
+
+test('a bond hand: every seat names one standing word; a join pays 1, a pair 2 more each; the word joined most is the next zero', async () => {
+  const { r, writer, skip } = await bondTable();
+  // wave and Waves match and go out; shell, gull, tide and salt stand
+  await play(r, 1, 'word', { 1: 'wave', 2: 'shell', 4: 'gull', 5: 'tide', 7: 'Waves', 9: 'salt' }, writer);
+  await play(r, 1, 'eye', skip, writer);
+  let t = await Z.derive(r.list, CODE);
+  let h = t.current;
+  assert.equal(t.open.bond, true);
+  assert.equal(h.bond, true);
+  assert.equal(t.phase, 'bond');                              // no sentence, no stake, no vote
+  assert.deepEqual(h.ring, [2, 4, 5, 9]);
+  assert.deepEqual(h.steps.bond.need, [1, 2, 4, 5, 7, 9]);    // every seat, the two whose words are out too
+  assert.equal(h.steps.line, undefined);
+  r.add('Ann', 'bank', 1, { _: 'words', 2: '1', 4: '2', 5: '1', 9: '1' }, '3');
+  // Ben and Ann join their words to each other (a pair); the Poet joins tide to gull; Eve joins salt to tide;
+  // Dev, whose word is out, names gull, and it counts; Cat names her own seat, which counts for nothing
+  await play(r, 1, 'bond', { 2: [4, undefined, 'a shell for the gull'], 4: 2, 5: 4, 9: 5, 1: 4, 7: 7 }, writer);
+  t = await Z.derive(r.list, CODE);
+  h = t.current;
+  assert.deepEqual(h.bonds, { 1: 4, 2: 4, 4: 2, 5: 4, 9: 5 });
+  assert.deepEqual(h.joined, { 2: 1, 4: 3, 5: 1 });
+  assert.equal(h.joins, 5);
+  assert.deepEqual(h.pairs, [[2, 4]]);
+  assert.deepEqual(h.bondChips, { 2: 3, 4: 5, 5: 1 });        // 1 a join, and 2 more to each of the pair
+  assert.equal(h.whys[2], 'a shell for the gull');            // a reason may ride with a join, as with a vote
+  assert.deepEqual(h.winners, [4]);                           // gull, joined by three
+  assert.equal(h.pick, 4);                                    // and nobody has to choose: it is the next zero
+  assert.equal(h.stage, 'done');
+  assert.equal(Z.nextPlace(h), '34');
+  assert.deepEqual(h.voice, { seat: 4, other: 2, by: [4, 2], n: 3, m: 5, text: 'gull with shell' });
+  const nameOf = s => Z.nameOf(t, s);
+  assert.equal(Z.voiceText('sea', h, nameOf), 'sea — gull with shell (Ann and Ben, joined by 3 of 5)');
+  assert.deepEqual(Z.placeAfter(h, nameOf), { _: 'sea — gull with shell (Ann and Ben, joined by 3 of 5)', 2: 'shell · Ben', 4: 'gull · Ann', 5: 'tide · Poet', 9: 'salt · Eve' });
+  assert.deepEqual(Z.readPlace(Z.placeAfter(h, nameOf)), { word: 'sea', voice: 'gull with shell (Ann and Ben, joined by 3 of 5)', by: '' });
+  // chips: Ann 10, 2 for a new word, 5 for her joins and the pair, 2 for the word chosen; nothing staked, no pot
+  assert.equal(t.chips[4], 19);
+  assert.equal(t.chips[2], 14);
+  assert.equal(t.chips[5], 12);
+  assert.equal(t.chips[1], 10);
+  assert.equal(h.pot, 0);
+  assert.deepEqual(Z.chipsBook(t)[4], { words: 4, bonds: 5, sentences: 0, thread: 0, total: 19 });
+  assert.deepEqual(Z.poem(t), [{ word: 'sea', digits: '3', bond: true, lines: [{ line: 'gull with shell', name: 'Ann and Ben', votes: 3, thread: '' }] }]);
+  assert.deepEqual(Z.said(h), ['gull with shell']);
+  // a remark may follow the joins, as it follows a vote
+  r.add('Ann', 'say', 1, { _: 'say', 1: '5', 2: 'vote', 3: 'Gull it is.' }, '3');
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.says.vote.text, 'Gull it is.');
+  // the next hand is dealt beneath gull with no pick
+  r.add('Ann', 'deal', 2, { _: 'gull' }, '34');
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.phase, 'word');
+  assert.equal(t.current.n, 2);
+  assert.equal(t.current.bond, true);
+});
+
+test('a bond hand\'s ties: a word in a pair comes first, then the card turned first; a seat out of time joins nothing', async () => {
+  const { r, writer, skip } = await bondTable();
+  const words = { 1: 'wave', 2: 'shell', 4: 'gull', 5: 'tide', 7: 'foam', 9: 'salt' };
+  await play(r, 1, 'word', words, writer);
+  await play(r, 1, 'eye', skip, writer);
+  // two pairs (1 and 2; 4 and 5), and one more join each for 1 and 4: a tie at two joins between two paired words
+  await play(r, 1, 'bond', { 1: 2, 2: 1, 4: 5, 5: 4, 7: 1, 9: 4 }, writer);
+  let t = await Z.derive(r.list, CODE);
+  let h = t.current;
+  assert.deepEqual(h.pairs, [[1, 2], [4, 5]]);
+  assert.deepEqual(h.joined, { 1: 2, 2: 1, 4: 2, 5: 1 });
+  const order = Z.flipOrder(h);
+  assert.deepEqual(h.winners, [[1, 4].sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]]);   // the card turned first
+  assert.equal(h.voice.other, h.bonds[h.winners[0]]);
+  assert.equal(h.voice.n, 2);
+  // hand two: every word joined once; only 1 and 2 are a pair, so one of them wins, the one turned first
+  r.add('Ann', 'deal', 2, { _: words[h.pick] }, '3' + h.pick);
+  await play(r, 2, 'word', { 1: 'kelp', 2: 'crab', 4: 'rope', 5: 'net', 7: 'buoy', 9: 'oar' }, writer);
+  await play(r, 2, 'eye', skip, writer);
+  // Eve never seals; the host goes on without her, and she joins nothing
+  const part = { 1: 2, 2: 1, 4: 5, 5: 7, 7: 9 };
+  const salts = {};
+  for (const [seat, to] of Object.entries(part)) {
+    salts[seat] = Z.salt();
+    r.add(writer(Number(seat)), 'seal', 2, { _: 'bond', [seat]: await Z.seal(CODE, 2, 'bond', seat, to, undefined, salts[seat]) }, '3' + h.pick);
+  }
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.phase, 'bond');
+  assert.deepEqual(Z.waitingSeal(t.current.steps.bond), [9]);
+  r.add('Ann', 'go', 2, { _: 'bond', 1: 'seal', 2: '9' }, '3' + h.pick);
+  for (const [seat, to] of Object.entries(part)) r.add(writer(Number(seat)), 'show', 2, { _: 'bond', [seat]: { _: String(to), 1: salts[seat] } }, '3' + h.pick);
+  t = await Z.derive(r.list, CODE);
+  h = t.current;
+  assert.deepEqual(h.joined, { 1: 1, 2: 1, 5: 1, 7: 1, 9: 1 });
+  assert.equal(h.bonds[9], undefined);
+  assert.deepEqual(h.pairs, [[1, 2]]);
+  const order2 = Z.flipOrder(h);
+  assert.deepEqual(h.winners, [[1, 2].sort((a, b) => order2.indexOf(a) - order2.indexOf(b))[0]]);
+  assert.equal(h.voice.n, 1);
+  assert.equal(h.voice.m, 5);
+});
+
+test('a bond hand with one word standing: it wins the place as it is; with none, the hand is dealt again', async () => {
+  const { r, writer, skip } = await bondTable();
+  // three matches leave nothing; the hand counts, and the next is dealt at the same zero
+  await play(r, 1, 'word', { 1: 'wave', 2: 'Waves', 4: 'gull', 5: 'gulls', 7: 'foam', 9: 'Foam' }, writer);
+  let t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.noRing, true);
+  assert.equal(Z.nextPlace(t.current), '3');
+  r.add('Ann', 'deal', 2, { _: 'sea' }, '3');
+  // now one word alone stands: there is nothing to join it to, and no step is asked of anyone
+  await play(r, 2, 'word', { 1: 'wave', 2: 'Waves', 4: 'gull', 5: 'gulls', 7: 'foam', 9: 'salt' }, writer);
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.phase, 'eye');
+  await play(r, 2, 'eye', { 1: '9', 2: '0', 4: '0', 5: '0', 7: '0', 9: '0' }, writer);       // one mark is not more than half
+  t = await Z.derive(r.list, CODE);
+  const h = t.current;
+  assert.deepEqual(h.ring, [7, 9].filter(s => !h.out[s]));
+  // foam (7) matched nothing this time, so two stand: play it again with only salt standing
+  const r2 = (await bondTable()).r;
+  await play(r2, 1, 'word', { 1: 'wave', 2: 'Waves', 4: 'gull', 5: 'gulls', 7: 'foam', 9: 'salt' }, writer);
+  await play(r2, 1, 'eye', { 1: '7', 2: '7', 4: '7', 5: '7', 7: '0', 9: '7' }, writer);    // five of six send foam out
+  const t2 = await Z.derive(r2.list, CODE);
+  const h2 = t2.current;
+  assert.deepEqual(h2.ring, [9]);
+  assert.equal(h2.steps.bond, undefined);
+  assert.equal(h2.stage, 'done');
+  assert.deepEqual(h2.winners, [9]);
+  assert.deepEqual(h2.voice, { seat: 9, other: 0, by: [9], n: 0, m: 0, text: 'salt' });
+  assert.equal(Z.voiceText('sea', h2, s => Z.nameOf(t2, s)), 'sea — salt (Eve, joined by 0 of 0)');
+  assert.equal(Z.nextPlace(h2), '39');
+  assert.equal(t2.chips[9], 12);                              // the 2 of a chosen word, and nothing else
+});
+
+test('a bond table\'s last hand is a sentence, staked and voted on; the thread picks up the pairs; the titles', async () => {
+  const { r, writer, skip } = await bondTable();
+  const all = [1, 2, 4, 5, 7, 9];
+  const sets = [['wave', 'shell', 'gull', 'tide', 'foam', 'salt'], ['kelp', 'crab', 'rope', 'net', 'buoy', 'oar'], ['mast', 'sail', 'keel', 'deck', 'helm', 'prow']];
+  let place = '3', zero = 'sea', t;
+  for (let n = 1; n <= 3; n++) {
+    if (n > 1) r.add('Ann', 'deal', n, { _: zero }, place);
+    const words = {};
+    all.forEach((s, k) => { words[s] = sets[n - 1][k]; });
+    await play(r, n, 'word', words, writer);
+    await play(r, n, 'eye', skip, writer);
+    // everyone names seat 4's word, and seat 4 names seat 2's: Ann's word wins every hand
+    await play(r, n, 'bond', { 1: 4, 2: 4, 4: 2, 5: 4, 7: 4, 9: 4 }, writer);
+    t = await Z.derive(r.list, CODE);
+    assert.deepEqual(t.current.winners, [4]);
+    assert.equal(t.current.voice.text, sets[n - 1][2] + ' with ' + sets[n - 1][1]);
+    place = Z.nextPlace(t.current);
+    zero = sets[n - 1][2];
+  }
+  assert.equal(place, '3444');
+  assert.equal(t.chips[4], 10 + 3 * (5 + 2 + 2));             // each hand: five joins, the pair's 2, the chosen word's 2
+  // the last hand: no joining; a sentence, a stake and a vote, as in the other game
+  r.add('Ann', 'deal', 4, { _: 'keel' }, place);
+  await play(r, 4, 'word', { 1: 'oak', 2: 'tar', 4: 'rib', 5: 'weed', 7: 'iron', 9: 'bilge' }, writer);
+  await play(r, 4, 'eye', skip, writer);
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.current.bond, false);
+  assert.equal(t.phase, 'line');
+  // the poem so far is the three pairs; their words are the thread (less this hand's zero and its own words)
+  assert.deepEqual(Z.threadWords(t, t.current).sort(), ['crab', 'gull', 'rope', 'sail', 'shell']);
+  await play(r, 4, 'line', { 1: ['Oak and tar hold the rib.', 3], 2: ['A shell of oak, tarred against the weed.', 9], 4: ['Iron in the bilge.', 20], 5: ['Weed.', 1], 7: ['Rope and iron.', 2], 9: ['Bilge water.', 0] }, writer);
+  await play(r, 4, 'vote', { 1: 2, 2: 4, 4: 2, 5: 2, 7: 2, 9: 2 }, writer);
+  t = await Z.derive(r.list, CODE);
+  assert.equal(t.over, true);
+  assert.deepEqual(t.current.winners, [2]);
+  assert.deepEqual(t.current.thread, { 2: 'shell', 7: 'Rope' });          // each picked up a word of an earlier pair
+  assert.equal(t.current.pot, 35);
+  assert.deepEqual(Z.poem(t).map(p => [p.word, !!p.bond, p.lines[0].line, p.lines[0].name]), [
+    ['sea', true, 'gull with shell', 'Ann and Ben'], ['gull', true, 'rope with crab', 'Ann and Ben'], ['rope', true, 'keel with sail', 'Ann and Ben'],
+    ['keel', false, 'A shell of oak, tarred against the weed.', 'Ben']]);
+  assert.equal(Z.voiceText('keel', t.current, s => Z.nameOf(t, s)), 'keel — A shell of oak, tarred against the weed. (Ben, 5 votes of 6)');
+  const book = Z.chipsBook(t);
+  Object.keys(book).forEach(s => assert.equal(book[s].total, 10 + book[s].words + book[s].bonds + book[s].sentences));
+  assert.deepEqual(book[4], { words: 6, bonds: 21, sentences: -20, thread: 0, total: 17 });
+  const titles = Z.titles(t);
+  assert.deepEqual(titles.find(x => x.title === 'Most joined'), { title: 'Most joined', names: ['Ann'], note: 'joined 15 times' });
+  assert.deepEqual(titles.find(x => x.title === 'Boldest'), { title: 'Boldest', names: ['Ann'], note: 'staked 20 a sentence' });
+  // the same entries read as the other game (the table not saying bond): the joins mean nothing, and the hand waits for sentences
+  const plain = await Z.derive(r.list.map(e => e.kind === 'open' ? { ...e, data: { ...e.data, 9: '' } } : e), CODE);
+  assert.equal(plain.hands[0].bond, false);
+  assert.equal(plain.hands[0].stage, 'line');
+  assert.equal(plain.hands.length, 1);
+  assert.equal(Z.titles(plain).some(x => x.title === 'Most joined'), false);
 });

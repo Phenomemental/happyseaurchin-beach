@@ -40,6 +40,24 @@
    the code a player's sentence is still called a line; on screen it is
    always a sentence (spine:zero 4.2).
 
+   A BOND TABLE (decided by Matthew, 2 December 2026) says so when it opens
+   (open 9.9 'bond'). Its first three hands have no sentence, stake or vote.
+   In their place is one more sealed step, 'bond': every seat names one word
+   still standing, never its own. For a seat whose own word stands, that
+   joins the two words; for a seat whose word is out, it counts as a join
+   all the same. Then, with nothing more to wait for:
+     - every join a word receives pays its writer 1 chip, from the bank;
+     - two seats that joined their words to each other are a pair, and each
+       is paid 2 more;
+     - the word joined most wins the place and is the next zero, with the 2
+       chips of a chosen word; on a tie a word in a pair comes first, then
+       the card turned first at the flop (the order of the seals);
+     - the place's voice is that word with the word its writer joined it to
+       ('candle with coffee'), signed by both writers.
+   The last hand is played as every hand of the other game is: a sentence, a
+   stake and a vote. The game as it was is untouched: a table that does not
+   say 'bond' plays and replays exactly as before.
+
    Where function:zero is silent the page settles it (spine:zero 5.1.7):
    every word knocked out makes a hand with no sentences, which counts, and
    the next is dealt at the same zero; a tie between equal stakes goes to
@@ -52,7 +70,7 @@
   var START = 10;          // chips each seat starts with (function:zero 1)
   var HANDS = 4;           // a game is four hands (function:zero 1, 7)
   var SEATS = 9;
-  var STEPS = ['word', 'eye', 'line', 'vote'];
+  var STEPS = ['word', 'eye', 'bond', 'line', 'vote'];
   var SAY_MAX = 120;       // a computer player's remark, in characters
 
   // ---- words ------------------------------------------------------------------
@@ -222,6 +240,8 @@
   function plural1(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   // The place's voice, as the tree has always carried it.
   function voiceText(word, h, nameOf) {
+    // a bond hand: the word joined most with its other half, signed by both writers
+    if (h.voice) return word + ' — ' + h.voice.text + ' (' + h.voice.by.map(nameOf).join(' and ') + ', joined by ' + h.voice.n + ' of ' + h.voice.m + ')';
     var m = h.votesCast;
     if (h.winners.length === 1) {
       var w = h.winners[0];
@@ -288,7 +308,7 @@
       opened: opened || '', computersAt: '', sealedAt: '', shownAt: '' };
   }
   function stepFor(h) {
-    return h.stage === 'word' ? h.steps.word : h.stage === 'eye' ? h.steps.eye : h.stage === 'line' ? h.steps.line : h.stage === 'vote' ? h.steps.vote : null;
+    return h.stage === 'word' ? h.steps.word : h.stage === 'eye' ? h.steps.eye : h.stage === 'bond' ? h.steps.bond : h.stage === 'line' ? h.steps.line : h.stage === 'vote' ? h.steps.vote : null;
   }
   // Seats still to seal, or to show, in a step.
   function waitingSeal(st) {
@@ -375,7 +395,9 @@
         // and one opened since word chips says so; older tables pay none
         chips: d['7'] === 'chips',
         // and one opened since the thread says so (decided by Matthew, 10 November 2026)
-        thread: d['8'] === 'thread'
+        thread: d['8'] === 'thread',
+        // and a bond table says so: three hands of joining, then one sentence (decided by Matthew, 2 December 2026)
+        bond: d['9'] === 'bond'
       };
       t.open.personas = personas.slice(0, t.open.computers);
       t.phase = 'waiting';
@@ -435,7 +457,10 @@
         steps: { word: newStep('word', active, e.stamp) }, words: {}, voidSeats: {}, out: {}, ring: [], lines: {}, votes: {},
         tally: {}, winners: [], pot: 0, shares: {}, picker: 0, pick: 0, stage: 'word', noRing: false, votesCast: 0, chipsBefore: copy(t.chips),
         survivors: [], marks: {}, marked: {}, eyeOut: {}, wordChips: {}, banked: false, chosenChips: 0,
-        whys: {}, thread: {}, says: {}, bankedAt: ''
+        whys: {}, thread: {}, says: {}, bankedAt: '',
+        // a bond hand (the first three of a bond table): who joined which seat's word, the joins each word
+        // received, the pairs that chose each other, what the bank paid for them, and the place's voice
+        bond: !!t.open.bond && n < HANDS, bonds: {}, joined: {}, joins: 0, pairs: [], bondChips: {}, voice: null
       };
       t.hands.push(h);
       if (!active.length) h.stage = 'done';
@@ -551,9 +576,29 @@
       h.survivors.forEach(function (s) { if ((h.marked[s] || 0) * 2 > seats) { h.eyeOut[s] = true; h.out[s] = true; } });
       h.ring = h.survivors.filter(function (s) { return !h.eyeOut[s]; });
       if (!h.ring.length) { h.noRing = true; h.stage = 'done'; return; }
+      if (h.bond) {
+        // one word standing has nothing to be joined to: it wins the place as it is
+        if (h.ring.length < 2) return settleBonds(t, h);
+        // every seat names one standing word, never its own; a seat whose word is out names one too
+        h.stage = 'bond';
+        h.steps.bond = newStep('bond', Object.keys(t.roster).map(Number).filter(function (k) { return !t.gone[k]; }).sort(function (a, b) { return a - b; }), t.stampNow);
+        return advance(t, h);
+      }
       h.stage = 'line';
       h.steps.line = newStep('line', h.ring.filter(function (k) { return !t.gone[k]; }), t.stampNow);
       return advance(t, h);
+    }
+    if (st.name === 'bond') {
+      st.need.forEach(function (s) {
+        if (!ok(s)) return;
+        var v = Number(st.shows[s].move);
+        if (!v || v === s || h.ring.indexOf(v) < 0) return;
+        h.bonds[s] = v;
+        h.joined[v] = (h.joined[v] || 0) + 1;
+        h.joins++;
+        if (st.shows[s].why) h.whys[s] = st.shows[s].why;
+      });
+      return settleBonds(t, h);
     }
     if (st.name === 'line') {
       h.ring.forEach(function (s) {
@@ -607,6 +652,42 @@
       h.picker = h.winners[0];
       h.stage = h.n >= HANDS ? 'done' : 'voice';
     }
+  }
+
+  // A bond hand, settled from its joins (see the head of this file). Nothing
+  // is left to choose: the word joined most is the next zero.
+  function settleBonds(t, h) {
+    var order = flipOrder(h), paired = {};
+    h.ring.forEach(function (a) {
+      h.ring.forEach(function (b) {
+        if (a < b && h.bonds[a] === b && h.bonds[b] === a) { h.pairs.push([a, b]); paired[a] = paired[b] = true; }
+      });
+    });
+    // from the bank: 1 a join received, 2 more to each of a pair
+    h.ring.forEach(function (s) {
+      var n = (h.joined[s] || 0) + (paired[s] ? 2 : 0);
+      if (!n) return;
+      h.bondChips[s] = n;
+      t.chips[s] += n;
+    });
+    // most joined; then a word in a pair; then the card turned first
+    var first = h.ring.slice().sort(function (a, b) {
+      return ((h.joined[b] || 0) - (h.joined[a] || 0)) || ((paired[b] ? 1 : 0) - (paired[a] ? 1 : 0)) || (order.indexOf(a) - order.indexOf(b));
+    })[0];
+    // its other half: the word its own writer joined it to; failing that, the first-turned word that was joined to it
+    var other = h.bonds[first] || order.filter(function (s) { return h.ring.indexOf(s) >= 0 && h.bonds[s] === first; })[0] || 0;
+    h.winners = [first];
+    h.picker = first;
+    h.pick = first;
+    if (t.open.chips) { t.chips[first] += 2; h.chosenChips = 2; }
+    h.voice = { seat: first, other: other, by: other ? [first, other] : [first], n: h.joined[first] || 0, m: h.joins,
+      text: h.words[first] + (other ? ' with ' + h.words[other] : '') };
+    h.stage = 'done';
+  }
+  // What a hand left as its place's voice, as words: a bond hand's pair, or the winning sentences.
+  function said(h) {
+    if (h.voice) return [h.voice.text];
+    return h.winners.map(function (w) { return h.lines[w].line; });
   }
 
   function finish(t) {
@@ -680,8 +761,8 @@
     var out = [];
     t.hands.forEach(function (g) {
       if (g.n >= h.n) return;
-      g.winners.forEach(function (w) {
-        wordsIn(g.lines[w].line).forEach(function (tk) {
+      said(g).forEach(function (line) {
+        wordsIn(line).forEach(function (tk) {
           var b = bare(tk);
           if (b.length < 3 || SMALL[b] || /^\d+$/.test(b)) return;
           if (mine.some(function (m) { return same(b, m); })) return;
@@ -707,19 +788,22 @@
   function chipsBook(t) {
     var book = {};
     Object.keys(t.roster || {}).forEach(function (k) {
-      var s = Number(k), words = 0, sentences = 0, thread = 0;
+      var s = Number(k), words = 0, sentences = 0, thread = 0, bonds = 0;
       t.hands.forEach(function (h) {
+        bonds += h.bondChips[s] || 0;
         words += (h.wordChips[s] || 0) + (h.pick === s ? h.chosenChips : 0);
         sentences += (h.shares[s] || 0) - (h.lines[s] ? h.lines[s].stake : 0) + (h.thread[s] ? 1 : 0);
         if (h.thread[s]) thread++;
       });
-      book[s] = { words: words, sentences: sentences, thread: thread, total: t.chips[s] };
+      book[s] = { words: words, bonds: bonds, sentences: sentences, thread: thread, total: t.chips[s] };
     });
     return book;
   }
 
   function poem(t) {
     return t.hands.filter(function (h) { return h.winners.length; }).map(function (h) {
+      // a bond hand's line is its pair, signed by both writers
+      if (h.voice) return { word: h.zero, digits: h.place, bond: true, lines: [{ line: h.voice.text, name: h.voice.by.map(function (s) { return nameOf(t, s); }).join(' and '), votes: h.voice.n, thread: '' }] };
       return { word: h.zero, digits: h.place, lines: h.winners.map(function (w) { return { line: h.lines[w].line, name: nameOf(t, w), votes: h.tally[w], thread: h.thread[w] || '' }; }) };
     });
   }
@@ -749,6 +833,10 @@
     best('Most original', function (s) {
       return t.hands.filter(function (h) { return h.wordChips[s] === 2; }).length;
     }, function (v) { return v + (v === 1 ? ' word' : ' words') + ' new to the tree'; });
+    // at a bond table: whose words the table reached for most, over the three hands of joining
+    best('Most joined', function (s) {
+      return t.hands.reduce(function (a, h) { return a + (h.bond ? (h.joined[s] || 0) : 0); }, 0);
+    }, function (v) { return 'joined ' + v + (v === 1 ? ' time' : ' times'); });
     best('Kept the thread', function (s) {
       return t.hands.filter(function (h) { return h.thread[s]; }).length;
     }, function (v) { return v + (v === 1 ? ' sentence' : ' sentences') + ' picked it up'; });
@@ -756,7 +844,7 @@
   }
 
   var api = {
-    PERSONAS: PERSONAS, START: START, HANDS: HANDS, SEATS: SEATS, STEPS: STEPS, SAY_MAX: SAY_MAX, flipOrder: flipOrder,
+    PERSONAS: PERSONAS, START: START, HANDS: HANDS, SEATS: SEATS, STEPS: STEPS, SAY_MAX: SAY_MAX, flipOrder: flipOrder, said: said,
     clean: clean, oneWord: oneWord, oneLine: oneLine, clipLine: clipLine, LINE_MAX: LINE_MAX, fold: fold, same: same, flop: flop,
     salt: salt, seal: seal, sealText: sealText, sha256: sha256,
     at: at, digitsOf: digitsOf, nodeAt: nodeAt, textOf: textOf, readPlace: readPlace, played: played,

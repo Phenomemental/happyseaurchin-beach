@@ -28,7 +28,9 @@
   var FLIP_LEAD = 2600, FLIP_STEP = 1400, FLIP_REST = 900;
   // Out of time: a little after a person's two minutes are up, the table goes on without them by itself.
   var GRACE_MS = 15000;
-  if (LOCAL && params.get('fast')) { POLL_MS = 500; PAUSE_BEFORE_DEAL = 1200; WAIT_BEFORE_GO_ON = 4000; FLIP_LEAD = 300; FLIP_STEP = 160; FLIP_REST = 150; }   // a builder's test
+  // A bond hand has no choosing after it, so its result stands a little longer before the next deal.
+  var BOND_READ_MS = 5000;
+  if (LOCAL && params.get('fast')) { POLL_MS = 500; PAUSE_BEFORE_DEAL = 1200; WAIT_BEFORE_GO_ON = 4000; FLIP_LEAD = 300; FLIP_STEP = 160; FLIP_REST = 150; BOND_READ_MS = 400; }   // a builder's test
   if (LOCAL && params.get('fast')) GRACE_MS = 60000;      // a builder's test plays in seconds: nobody is passed over for being a moment slow
   if (LOCAL && params.get('wait')) WAIT_BEFORE_GO_ON = Number(params.get('wait')) || WAIT_BEFORE_GO_ON;
   if (LOCAL && params.get('grace')) GRACE_MS = Number(params.get('grace')) || GRACE_MS;
@@ -289,10 +291,26 @@
     if (status === 429 || status === 529 || status >= 500) return 'Claude is busy. Trying again.';
     return 'Claude couldn’t answer just now' + (msg ? ': ' + msg : '.');
   }
+  // A bond table (decided by Matthew, 2 December 2026) plays three hands of joining and one of a sentence.
+  // function:zero on the beach does not say so yet, so the page tells its computer players itself: the
+  // table, the seats, being out, the craft and the computer players as the law has them, and the rest here.
+  function lawNow() {
+    if (!(T && T.open && T.open.bond)) return LAW_TEXT;
+    var L = LAW_TEXT.split('\n');
+    return [
+      'The table: nine seats around a zero word. Every seat starts with 10 chips. A game is four hands: three quick hands of joining words, then one hand with a sentence.',
+      L[1],
+      'Joining, in hands one to three: when the cards are turned and the table’s eye has spoken, every seat joins its word to one other word still standing, never its own, hidden until all are in. A seat whose word is out names one standing word instead, and that counts as a join. Every join a word receives pays its writer 1 chip; two seats that join their words to each other are a pair, and each is paid 2 more. The word joined most wins the place and becomes the next zero, one level down; on a tie a word in a pair comes first, then the card turned first. There is no sentence, stake or vote in these hands.',
+      'The last hand: every seat still in writes one sentence that brings the surviving words together, and stakes from 0 to all its chips, both hidden until all are in. Then every seat votes for one sentence, never its own; most votes takes the whole pot.',
+      L[5],
+      'The end: after four hands, most chips wins. The three joined pairs and the last sentence, read down the trail, are the game’s poem.',
+      L[7], L[8]
+    ].filter(Boolean).join('\n');
+  }
   function persona(name) {
     return 'You are one of the computer players in Zero, a word game for nine seats, playing as the ' + name + '.\n' +
       (VOICES[name] || 'Write in your own voice, short and plain.') + '\n\n' +
-      'The law of Zero, as the table reads it:\n' + LAW_TEXT + '\n\n' +
+      'The law of Zero, as the table reads it:\n' + lawNow() + '\n\n' +
       'Play as if you were alone at the table: you never see anyone’s move before making yours. Stay in your own voice. Reply only with the JSON asked for.';
   }
   var S_WORD = { type: 'object', additionalProperties: false, required: ['word'], properties: { word: { type: 'string' } } };
@@ -319,7 +337,7 @@
   // The poem so far: the winning sentences of the hands before this one.
   function poemSoFar(t, h) {
     var out = [];
-    t.hands.forEach(function (g) { if (g.n < h.n) g.winners.forEach(function (w) { out.push(g.lines[w].line); }); });
+    t.hands.forEach(function (g) { if (g.n < h.n) Z.said(g).forEach(function (l) { out.push(l); }); });
     return out;
   }
   function askLine(key, t, h, s) {
@@ -392,6 +410,28 @@
       return { move: '0', why: '' };
     });
   }
+  // The join (a bond table): a computer player joins its own word to one other standing word; one
+  // whose word is out names the standing word it would most like to see go deeper. Its reason is kept.
+  function askBond(key, t, h, s) {
+    var name = Z.nameOf(t, s), own = h.ring.indexOf(s) >= 0 ? h.words[s] : '';
+    var options = h.ring.filter(function (x) { return x !== s; });
+    if (!options.length) return Promise.resolve({ move: '0', why: '' });
+    var user = 'The zero word is “' + h.zero + '”. The words still standing:\n' +
+      h.ring.map(function (x) { return 'seat ' + x + ': ' + h.words[x] + (x === s ? ' (your own)' : ''); }).join('\n') +
+      (own ? '\nJoin your own word, “' + own + '”, to one other word: the one that goes best with it under “' + h.zero + '”, as the ' + name + ' would feel it. Two seats that join to each other are a pair.'
+        : '\nYour own word is out this hand. Name the one standing word you would most like to see go one level deeper.') +
+      ' Answer with its seat, never your own. Say why in a few words, in your voice, without naming a number. Answer as {"seat": n, "why": "..."}.';
+    return tries(3, function () {
+      return claude(key, persona(name), user, S_SEAT).then(function (j) {
+        var v = Number(j.seat);
+        if (options.indexOf(v) < 0) throw new Error('again');
+        return { move: String(v), why: plainWhy(j.why).slice(0, 140) };
+      });
+    }).catch(function (e) {
+      if (e.status != null) throw e;
+      return { move: String(options[Math.floor(Math.random() * options.length)]), why: '' };
+    });
+  }
   function askPick(key, t, h, s) {
     var name = Z.nameOf(t, s);
     var user = 'Your sentence won the vote at “' + h.zero + '”. Pick one surviving word to become the next zero, one level deeper:\n' +
@@ -445,6 +485,16 @@
         }).join('\n') +
         '\nSay one short thing to the table about what just happened, as you would across a card table, in your own voice. Twelve words at most.' +
         ' Do not judge whether any word belongs under the zero, and say nothing of marks or chips.';
+    } else if (h.voice) {
+      // a bond hand: the writer of the word joined most speaks, if a computer player; else any of them
+      var top = h.voice.seat, half = h.voice.other;
+      if (!comps.length) return Promise.resolve();
+      s = comps.indexOf(top) >= 0 ? top : comps[Math.floor(Math.random() * comps.length)];
+      user = 'The joins are in at “' + h.zero + '”. “' + h.words[top] + '”, written by ' + whoFor(t, top, s) + ', was joined most, by ' + h.voice.n + ' of ' + h.voice.m + ', and goes one level deeper' +
+        (half ? '; its writer joined it to “' + h.words[half] + '”, written by ' + whoFor(t, half, s) : '') + '.' +
+        (h.pairs.length ? ' Chose each other: ' + h.pairs.map(function (pr) { return '“' + h.words[pr[0]] + '” and “' + h.words[pr[1]] + '”'; }).join('; ') + '.' : '') +
+        (s === top ? '' : h.ring.indexOf(s) >= 0 ? '\nYour own word, “' + h.words[s] + '”, was joined by ' + (h.joined[s] || 0) + '.' : '\nYour own word was out this hand.') +
+        '\nSay one short thing to the table about it, as you would across a card table, in your own voice: gracious or wry, never sour. Twelve words at most.';
     } else {
       // a winner speaks if a computer player won; else any of them
       var win = h.winners, won = win.filter(function (x) { return comps.indexOf(x) >= 0; });
@@ -496,7 +546,15 @@
   }
 
   // ---- the lobby -------------------------------------------------------------------------
-  var mode = '', places = [], chosen = '', moreShown = false, deeper = '', lobbyTables = {};
+  var mode = '', places = [], chosen = '', moreShown = false, deeper = '', lobbyTables = {}, kind = 'line';
+  // How to play, chosen by the host when opening a table (decided by Matthew, 2 December 2026): the game as it
+  // is, a sentence every hand; or a bond table, three quick hands of joining words and one sentence at the end.
+  function setKind(k) {
+    kind = k === 'bond' ? 'bond' : 'line';
+    $('kind-line').setAttribute('aria-pressed', String(kind === 'line'));
+    $('kind-bond').setAttribute('aria-pressed', String(kind === 'bond'));
+    $('kind-note').hidden = kind !== 'bond';
+  }
   function lobby(asHost, beneath, note) {
     show('lobby');
     address('');
@@ -621,7 +679,7 @@
       return post('open', {
         who: who.name, at: Z.at(place), code: code,
         text: code + ' · ' + who.name + ' opens a table at ' + word,
-        data: { _: word, 1: who.name, 5: chosen === 'new' ? 'new' : '', 6: 'eye', 7: 'chips', 8: 'thread' }
+        data: { _: word, 1: who.name, 5: chosen === 'new' ? 'new' : '', 6: 'eye', 7: 'chips', 8: 'thread', 9: kind === 'bond' ? 'bond' : '' }
       }).then(function (res) {
         if (!res.ok) throw new Error(refusal(res));
         return readRoom('').then(function (list) {
@@ -713,10 +771,10 @@
   }
 
   // ---- at the table ------------------------------------------------------------------------
-  var T = null, TREE_JSON = null, treeHand = 0, timer = null, polling = false, running = {}, firstSeen = {}, flipped = {}, voteChoice = 0, eyeChoice = 0;
+  var T = null, TREE_JSON = null, treeHand = 0, timer = null, polling = false, running = {}, firstSeen = {}, flipped = {}, voteChoice = 0, eyeChoice = 0, bondChoice = 0;
   var lastOk = 0, failing = false, inked = {}, flipTimer = null, eyeFor = 0;
   function enterTable() {
-    T = null; treeHand = -1; flipped = {}; firstSeen = {}; voteChoice = 0; eyeChoice = 0; eyeFor = 0;
+    T = null; treeHand = -1; flipped = {}; firstSeen = {}; voteChoice = 0; eyeChoice = 0; bondChoice = 0; eyeFor = 0;
     closeAsk(false);
     address(S.code);
     readLaw();
@@ -775,6 +833,7 @@
     if ($('waiting').hidden) show('waiting');
     var t = T, o = t.open, seats = t.seats, hasKey = !!sget(KEY);
     $('w-place').textContent = o.isNew ? 'a new first word' : 'beneath ' + o.word;
+    $('w-kind').hidden = !o.bond;
     $('w-code').textContent = t.code;
     var url = inviteUrl(t.code);
     if ($('w-link').value !== url) $('w-link').value = url;
@@ -994,7 +1053,7 @@
     if (!h) return '';
     if (t.over) return 'the voice';
     if (needsTurn(h)) return 'the flop';
-    return { word: 'seats', eye: 'the flop', line: 'the turn', vote: 'the showdown', voice: 'the voice', done: 'the voice' }[h.stage] || '';
+    return { word: 'seats', eye: 'the flop', bond: 'the join', line: 'the turn', vote: 'the showdown', voice: 'the voice', done: 'the voice' }[h.stage] || '';
   }
   // ---- the flip ------------------------------------------------------------------------------
   // When every word is in, the cards are turned one at a time, in the order
@@ -1075,7 +1134,7 @@
       trail.appendChild(i === words.length - 1 ? el('b', null, w) : document.createTextNode(w));
     });
     if (!t.over) trail.appendChild(document.createTextNode(' › …'));
-    if (eyeFor !== h.n) { eyeFor = h.n; eyeChoice = 0; }
+    if (eyeFor !== h.n) { eyeFor = h.n; eyeChoice = 0; bondChoice = 0; }
     drawRing(t, h);
     drawSays(t, h);
     drawMoves(t, h);
@@ -1112,7 +1171,7 @@
     var up = turning ? cardsUp(h) : {}, order = turning ? Z.flipOrder(h) : [];
     var live = 0;         // the card turned last: the moment is its own
     order.forEach(function (x) { if (up[x]) live = x; });
-    var marking = mayMark(h);
+    var marking = mayMark(h), joining = mayJoin(h);
     if (turning && eyeChoice && (!up[eyeChoice] || matchedSoFar(h, eyeChoice, up))) eyeChoice = 0;
     ring.style.setProperty('--flip-step', FLIP_STEP + 'ms');
     for (var s = 1; s <= 9; s++) {
@@ -1132,7 +1191,15 @@
         var struck = shown ? !!h.out[s] : matchedSoFar(h, s, up);
         if (struck) seat.classList.add('struck', 'out');
         if (h.eyeOut[s]) seat.title = 'the table sent it out';
-        if (shown && h.wordChips[s]) {
+        if (shown && h.voice && h.ring.indexOf(s) >= 0) {
+          // a bond hand, settled: how many joined this word, and its other half if the two chose each other
+          if (h.joined[s]) card.appendChild(el('span', 'earn', 'joined by ' + h.joined[s]));
+          h.pairs.forEach(function (pr) {
+            if (pr.indexOf(s) < 0) return;
+            seat.classList.add('paired');
+            card.appendChild(el('span', 'earn pair', 'with ' + h.words[pr[0] === s ? pr[1] : pr[0]]));
+          });
+        } else if (shown && h.wordChips[s]) {
           var earn = el('span', 'earn', s === h.pick && h.chosenChips ? '+2 \u00b7 chosen' : h.wordChips[s] === 2 ? '+2 \u00b7 new' : '+1');
           if (h.wordChips[s] === 2) earn.title = 'never played before, anywhere in the tree';
           card.appendChild(earn);
@@ -1141,6 +1208,8 @@
         if (s === live) { seat.classList.add('live'); card.style.setProperty('--since', '-' + (up[s] - 1) + 'ms'); }
         // the table's eye rides the flip: a tap on a word face up marks it, a second tap lets it go
         if (marking && s !== S.seat && w && !struck && (turning || h.survivors.indexOf(s) >= 0)) markable(seat, card, s, w);
+        // the join: a tap on a standing word chooses it, as its tile beneath does
+        if (joining && shown && s !== S.seat && h.ring.indexOf(s) >= 0) markable(seat, card, s, w, 'bond');
       } else if (h.stage === 'word' || turning) {
         var wst = h.steps.word;
         if (wst.seals[s]) card.appendChild(el('span', 'sealed', 'sealed'));
@@ -1163,24 +1232,32 @@
     voice.classList.remove('inked');
     pot.textContent = '';
     if (h.winners.length && (h.stage === 'voice' || h.stage === 'done')) {
-      voice.textContent = h.winners.map(function (w) { return h.lines[w].line; }).join(' / ');
+      voice.textContent = Z.said(h).join(' / ');
       if (!inked[h.n]) { inked[h.n] = true; voice.classList.add('inked'); }
-      pot.textContent = h.winners.length === 1 ? Z.nameOf(t, h.winners[0]) + ' takes ' + h.pot : 'the pot of ' + h.pot + ' is split';
+      pot.textContent = h.voice ? cap(h.words[h.voice.seat]) + ' goes deeper' : h.winners.length === 1 ? Z.nameOf(t, h.winners[0]) + ' takes ' + h.pot : 'the pot of ' + h.pot + ' is split';
     } else if (h.stage === 'vote') {
       pot.textContent = 'pot ' + h.pot;
     }
   }
 
-  // A card that can be marked for the table's eye, by a tap or from the keys.
-  function markable(seat, card, s, word) {
-    var on = eyeChoice === s;
+  // May this phone still join (a bond hand)?
+  function mayJoin(h) {
+    var st = h.steps.bond;
+    return !!(h.stage === 'bond' && st && st.need.indexOf(S.seat) >= 0 && !st.seals[S.seat] && !st.skipSeal[S.seat]);
+  }
+  // A card that can be tapped, or chosen from the keys: marked for the table's eye, or (a bond hand) joined.
+  function markable(seat, card, s, word, what) {
+    var join = what === 'bond', on = (join ? bondChoice : eyeChoice) === s;
     seat.classList.add('markable');
     if (on) seat.classList.add('marked');
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     card.setAttribute('aria-pressed', String(on));
-    card.setAttribute('aria-label', word + (on ? ': marked as not belonging' : ': mark as not belonging'));
-    var toggle = function () { eyeChoice = eyeChoice === s ? 0 : s; drawTable(); };
+    card.setAttribute('aria-label', word + (join ? (on ? ': chosen' : ': choose') : on ? ': marked as not belonging' : ': mark as not belonging'));
+    var toggle = function () {
+      if (join) bondChoice = bondChoice === s ? 0 : s; else eyeChoice = eyeChoice === s ? 0 : s;
+      drawTable();
+    };
     card.addEventListener('click', toggle);
     card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
   }
@@ -1301,6 +1378,53 @@
       } else {
         box.appendChild(waitNote(st));
       }
+    } else if (h.stage === 'bond') {
+      // The join (a bond table's first three hands): every seat names one standing word, never its own.
+      box.appendChild(wordsLeft(h));
+      var goneB = sentOut(h);
+      if (goneB) box.appendChild(goneB);
+      var own = h.ring.indexOf(mine) >= 0 ? h.words[mine] : '';
+      var canJoin = st.need.indexOf(mine) >= 0 && !st.seals[mine] && !st.skipSeal[mine] && !computersWaiting(st).length;
+      var bask = el('p', 'ask');
+      if (own) {
+        bask.appendChild(document.createTextNode('Join your word, '));
+        bask.appendChild(el('em', null, own));
+        bask.appendChild(document.createTextNode(', to one other word.'));
+      } else {
+        bask.textContent = (h.active.indexOf(mine) < 0 ? 'You wrote no word this hand.' : 'Your word is out this hand.') + ' Choose one word still standing: it counts as a join.';
+      }
+      box.appendChild(bask);
+      box.appendChild(el('p', 'note chips-note', 'Each join a word receives pays its writer 1 chip. Two who join to each other are a pair: 2 more each. The word joined most goes one level deeper.'));
+      if (computersWaiting(st).length) {
+        box.appendChild(el('p', 'note', 'The computer players are joining first…'));
+      } else if (canJoin) {
+        var jt = el('div', 'picks join');
+        h.ring.forEach(function (s) {
+          var jb = el('button', null, h.words[s]);
+          jb.type = 'button';
+          jb.disabled = s === mine;
+          if (s === mine) jb.title = 'your own word';
+          jb.setAttribute('aria-pressed', String(bondChoice === s));
+          jb.addEventListener('click', function () { bondChoice = s; drawTable(); });
+          jt.appendChild(jb);
+        });
+        box.appendChild(jt);
+        var jrow = el('div', 'picks');
+        var js = el('button', null, 'Seal it');
+        js.type = 'button';
+        js.disabled = !(bondChoice && bondChoice !== mine && h.ring.indexOf(bondChoice) >= 0);
+        var jerr = el('p', 'error');
+        js.addEventListener('click', function () {
+          js.disabled = true;
+          sealMine(h, 'bond', String(bondChoice)).catch(function (e) { jerr.textContent = e.message; js.disabled = false; });
+        });
+        jrow.appendChild(js);
+        box.appendChild(jrow);
+        box.appendChild(jerr);
+        box.appendChild(mineClock());
+      } else {
+        box.appendChild(waitNote(st));
+      }
     } else if (h.stage === 'line') {
       box.appendChild(wordsLeft(h));
       var gone = sentOut(h);
@@ -1406,7 +1530,7 @@
   function movesSig(t, h) {
     var st = Z.stepFor(h);
     return [h.n, h.stage, needsTurn(h), st ? Object.keys(st.seals).join(',') + '/' + Object.keys(st.shows).join(',') + '/' + Object.keys(st.skipSeal).join(',') : '',
-      h.pick, t.over, voteChoice, eyeChoice, S.ended ? 1 : 0, h.banked ? 1 : 0,
+      h.pick, t.over, voteChoice, eyeChoice, bondChoice, S.ended ? 1 : 0, h.banked ? 1 : 0,
       // the host may choose for a winner who has left, or whose two minutes are up
       h.stage === 'voice' && S.host && !Z.isComputer(t, h.picker) ? (t.gone[h.picker] ? 'gone' : pickLeft(h) <= 0 ? 'up' : '') : ''].join('|');
   }
@@ -1511,7 +1635,51 @@
     if (b.length) return 'Turning over ' + names(b) + '’s ' + (b.length === 1 ? 'move' : 'moves') + '…';
     return 'Everyone has sealed. Turning the cards…';
   }
+  // A bond hand, settled: the word joined most, the pairs that chose each other, and every standing
+  // word with who joined it and why. Nothing is left to choose, so the next hand is dealt after a moment.
+  function drawJoined(box, t, h) {
+    var v = h.voice, top = cap(h.words[v.seat]);
+    // on a tie the page says how it was settled: a word in a pair comes first, then the card turned first
+    var inPair = function (x) { return h.pairs.some(function (pr) { return pr.indexOf(x) >= 0; }); };
+    var level = v.m ? h.ring.filter(function (x) { return x !== v.seat && (h.joined[x] || 0) === v.n; }) : [];
+    var head = !v.m ? top + ' stands alone, and goes one level deeper.'
+      : !level.length ? top + ' was joined most, by ' + v.n + ' of ' + v.m + '. It goes one level deeper.'
+        : cap(names2([h.words[v.seat]].concat(level.map(function (x) { return h.words[x]; })))) + ' were each joined by ' + v.n + ' of ' + v.m + '. ' +
+          top + (inPair(v.seat) && !level.some(inPair) ? ' is one of a pair' : ' was the card turned first') + ', so it goes one level deeper.';
+    box.appendChild(el('p', 'ask', head));
+    h.pairs.forEach(function (pr) {
+      box.appendChild(el('p', 'note pair-note', cap(h.words[pr[0]]) + ' and ' + h.words[pr[1]] + ' chose each other: ' + names(pr) + ', 2 more chips each.'));
+    });
+    var res = el('div', 'results');
+    h.ring.slice().sort(function (a, b) { return ((h.joined[b] || 0) - (h.joined[a] || 0)) || (a - b); }).forEach(function (s) {
+      var from = Object.keys(h.bonds).map(Number).filter(function (x) { return h.bonds[x] === s; }).sort(function (a, b) { return a - b; });
+      var won = s === v.seat, more = from.length > 0, n = h.joined[s] || 0;
+      var row = el(more ? 'details' : 'div', 'result' + (won ? ' won' : '') + (s === S.seat ? ' mine' : ''));
+      row.setAttribute('data-seat', String(s));
+      if (more && (won || s === S.seat)) row.open = true;
+      var sum = el(more ? 'summary' : 'div', 'result-sum');
+      sum.appendChild(el('span', 'l', h.words[s]));
+      sum.appendChild(el('span', 'by', Z.nameOf(t, s) + ' · joined by ' + n + (h.bonds[s] ? ' · joined to ' + h.words[h.bonds[s]] : '') + (h.bondChips[s] ? ' · +' + h.bondChips[s] : '')));
+      row.appendChild(sum);
+      if (more) {
+        var whys = el('ul', 'whys');
+        from.forEach(function (x) {
+          var li = el('li');
+          li.appendChild(el('b', null, Z.nameOf(t, x)));
+          li.appendChild(document.createTextNode((h.ring.indexOf(x) >= 0 ? ', with ' + h.words[x] : '') + (h.whys[x] ? ': ' + plainWhy(h.whys[x]) : '')));
+          whys.appendChild(li);
+        });
+        row.appendChild(whys);
+      }
+      res.appendChild(row);
+    });
+    box.appendChild(res);
+    box.appendChild(el('p', 'poem-head', 'the poem so far'));
+    box.appendChild(poemSheet(t, false));
+    box.appendChild(el('p', 'note', 'Dealing the next hand…'));
+  }
   function drawVoice(box, t, h) {
+    if (h.voice) return drawJoined(box, t, h);
     if (h.noRing) {
       box.appendChild(el('p', 'ask', 'Every word went out, so there are no sentences this hand.'));
       box.appendChild(el('p', 'note', t.over ? 'That was the last hand.' : 'The next hand is dealt again at ' + h.zero + '.'));
@@ -1646,17 +1814,36 @@
     saveS();
     return Z.seal(S.code, h.n, step, seat, String(move), stake, s);
   }
+  // A device seals a step once. The panel can be drawn again from an older
+  // read just after a tap, with its button live again; a second seal sent
+  // then would carry a new salt, and the first (the one the beach keeps)
+  // could no longer be shown true: the move would be void. So: a seal on its
+  // way, or sent, is never sent again; and a try after a send that failed
+  // first reads the room, in case that seal reached the beach after all.
   function sealMine(h, step, move, stake) {
-    return keep(h, step, S.seat, move, stake).then(function (hash) {
-      var data = { _: step };
-      data[String(S.seat)] = hash;
-      return post('seal', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · ' + S.name + ' seals ' + ({ word: 'a word', eye: 'a mark', line: 'a sentence and a stake', vote: 'a vote' })[step], data: data });
+    var k = secretKey(h, step, S.seat), sent = 'seal:' + k;
+    if (S.done[sent] || running[sent]) return Promise.resolve();
+    running[sent] = true;
+    var landed = !S.secrets[k] ? Promise.resolve(false) : readRoom(S.start).then(function (list) { return Z.derive(list, S.code); }).then(function (t) {
+      var was = t.hands[h.n - 1], st = was && was.steps[step];
+      return !!(st && st.seals[S.seat]);
+    });
+    return landed.then(function (there) {
+      if (there) return { ok: true };            // it did reach the beach: that seal stands, with the move and salt kept here
+      return keep(h, step, S.seat, move, stake).then(function (hash) {
+        var data = { _: step };
+        data[String(S.seat)] = hash;
+        return post('seal', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · ' + S.name + ' seals ' + ({ word: 'a word', eye: 'a mark', bond: 'a join', line: 'a sentence and a stake', vote: 'a vote' })[step], data: data });
+      });
     }).then(function (r) {
       if (!r.ok) throw new Error(refusal(r));
+      S.done[sent] = true;
+      saveS();
       voteChoice = 0;
       eyeChoice = 0;
+      bondChoice = 0;
       soon();
-    });
+    }).then(function () { delete running[sent]; }, function (e) { delete running[sent]; throw e; });
   }
   // Show every move this device sealed once the step's seals are all in.
   function showMine(h, st) {
@@ -1667,13 +1854,13 @@
       if (!x) return;
       var m = { _: x.move, 1: x.salt };
       if (st.name === 'line') m['2'] = String(x.stake || 0);
-      if (st.name === 'vote' && x.why) m['3'] = x.why;         // said with the vote, shown at the showdown
+      if ((st.name === 'vote' || st.name === 'bond') && x.why) m['3'] = x.why;         // said with the vote or the join, shown with its result
       data[String(s)] = m;
       any = true;
-      said.push(Z.nameOf(T, s) + ': ' + (st.name === 'vote' ? 'votes ' + Z.nameOf(T, Number(x.move)) + (x.why ? ' (' + x.why + ')' : '') : st.name === 'eye' ? (x.move === '0' ? 'skips' : 'marks ' + h.words[Number(x.move)]) : st.name === 'line' ? x.move + ' (stake ' + (x.stake || 0) + ')' : x.move));
+      said.push(Z.nameOf(T, s) + ': ' + (st.name === 'vote' ? 'votes ' + Z.nameOf(T, Number(x.move)) + (x.why ? ' (' + x.why + ')' : '') : st.name === 'eye' ? (x.move === '0' ? 'skips' : 'marks ' + h.words[Number(x.move)]) : st.name === 'bond' ? (x.move === '0' ? 'joins nothing' : (h.ring.indexOf(s) >= 0 ? 'joins ' + h.words[s] + ' to ' : 'names ') + h.words[Number(x.move)]) : st.name === 'line' ? x.move + ' (stake ' + (x.stake || 0) + ')' : x.move));
     });
     if (!any) return Promise.resolve();
-    return post('show', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · ' + ({ word: 'words', eye: 'marks', line: 'sentences', vote: 'votes' })[st.name] + ' at ' + h.zero + ': ' + said.join(' | '), data: data });
+    return post('show', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · ' + ({ word: 'words', eye: 'marks', bond: 'joins', line: 'sentences', vote: 'votes' })[st.name] + ' at ' + h.zero + ': ' + said.join(' | '), data: data });
   }
 
   // ---- what this device does on each read ------------------------------------------------
@@ -1732,7 +1919,7 @@
   // table's record, so every phone reads the same payment for good.
   function owesWords(t, h) {
     return !!(t.open && t.open.chips && h && h.steps.word.shown && !h.banked && h.ring.length && !h.noRing &&
-      ['line', 'vote', 'voice', 'done'].indexOf(h.stage) >= 0);
+      ['bond', 'line', 'vote', 'voice', 'done'].indexOf(h.stage) >= 0);
   }
   function payWords(h) {
     return readTree().then(function (tree) {
@@ -1763,7 +1950,7 @@
     if (h.stage === 'done' && !t.over && treeOk) {
       var k = 'deal:' + (h.n + 1);
       if (!firstSeen[k]) firstSeen[k] = Date.now();
-      var pause = PAUSE_BEFORE_DEAL + (h.noRing && !h.steps.eye ? flipLength(h) : 0);     // the cards are still turning
+      var pause = PAUSE_BEFORE_DEAL + (h.noRing && !h.steps.eye ? flipLength(h) : 0) + (h.voice ? BOND_READ_MS : 0);     // the cards are still turning; a bond hand's result is still being read
       if (Date.now() - firstSeen[k] >= pause) once(k, function () { return dealNext(t, h); });
       else schedule(Math.min(POLL_MS, pause - (Date.now() - firstSeen[k]) + 50));
     }
@@ -1772,7 +1959,7 @@
     });
   }
   function computerMoves(key, t, h, st, seats) {
-    var ask = st.name === 'word' ? askWord : st.name === 'eye' ? askEye : st.name === 'line' ? askLine : askVote;
+    var ask = st.name === 'word' ? askWord : st.name === 'eye' ? askEye : st.name === 'bond' ? askBond : st.name === 'line' ? askLine : askVote;
     $('t-error').textContent = '';
     return Promise.all(seats.map(function (s) {
       var have = S.secrets[secretKey(h, st.name, s)];
@@ -1786,7 +1973,7 @@
     })).then(function (sealed) {
       var data = { _: st.name };
       sealed.forEach(function (x) { data[String(x.s)] = x.hash; });
-      return post('seal', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · the computer players seal ' + ({ word: 'their words', eye: 'their marks', line: 'their sentences and stakes', vote: 'their votes' })[st.name], data: data });
+      return post('seal', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · the computer players seal ' + ({ word: 'their words', eye: 'their marks', bond: 'their joins', line: 'their sentences and stakes', vote: 'their votes' })[st.name], data: data });
     }).then(function (r) { if (!r.ok) throw new Error(refusal(r)); return r; });
   }
   // The played place goes into the tree: its voice, signed, and each
@@ -1870,21 +2057,23 @@
   function bookLines(t) {
     var book = Z.chipsBook(t);
     return Object.keys(t.seats).map(Number).sort(function (a, b) { return a - b; }).map(function (s) {
-      var b = book[s] || { words: 0, sentences: 0, total: t.chips[s] };
-      return { name: t.seats[s].name, words: b.words, sentences: b.sentences, total: b.total };
+      var b = book[s] || { words: 0, bonds: 0, sentences: 0, total: t.chips[s] };
+      return { name: t.seats[s].name, words: b.words, bonds: b.bonds || 0, sentences: b.sentences, total: b.total };
     });
   }
   // Everyone who sat, each with chips from words beside chips from sentences.
   // A small table, a line a player: names down the side, the figures across.
   function chipsList(t) {
     var table = el('table', 'look-table book'), head = el('tr'), thead = el('thead'), body = el('tbody');
-    ['', 'words', 'sentences', 'chips'].forEach(function (h) { var th = el('th', null, h); th.setAttribute('scope', 'col'); head.appendChild(th); });
+    var bonded = !!(t.open && t.open.bond);       // a bond table also lists each player's chips from joins
+    (bonded ? ['', 'words', 'joins', 'sentences', 'chips'] : ['', 'words', 'sentences', 'chips']).forEach(function (h) { var th = el('th', null, h); th.setAttribute('scope', 'col'); head.appendChild(th); });
     thead.appendChild(head);
     bookLines(t).forEach(function (r) {
       var tr = el('tr'), name = el('th', 'bn', r.name);
       name.setAttribute('scope', 'row');
       tr.appendChild(name);
       tr.appendChild(el('td', null, String(r.words)));
+      if (bonded) tr.appendChild(el('td', null, String(r.bonds)));
       tr.appendChild(el('td', null, signed(r.sentences)));
       tr.appendChild(el('td', 'bt', String(r.total)));
       body.appendChild(tr);
@@ -2022,7 +2211,7 @@
       });
       parts.push({ rule: true });
       if (t.open && t.open.chips) bookLines(t).forEach(function (r) {
-        parts.push({ t: r.name + ' \u00b7 ' + r.words + ' from words \u00b7 ' + signed(r.sentences) + ' from sentences \u00b7 ' + r.total, f: 'italic 400 30px ' + FACE, c: '#6d6158', lh: 42 });
+        parts.push({ t: r.name + ' \u00b7 ' + r.words + ' from words \u00b7 ' + (t.open.bond ? r.bonds + ' from joins · ' : '') + signed(r.sentences) + ' from sentences \u00b7 ' + r.total, f: 'italic 400 30px ' + FACE, c: '#6d6158', lh: 42 });
       });
       else wrap(sittersLine(t), 'italic 400 30px ' + FACE, inner).forEach(function (l) { parts.push({ t: l, f: 'italic 400 30px ' + FACE, c: '#6d6158', lh: 42 }); });
       var tl = t.over ? Z.titles(t) : [];
@@ -2266,6 +2455,8 @@
     ev.preventDefault();
     if (mode === 'host') openTable(); else if (mode === 'join') joinTable();
   });
+  $('kind-line').addEventListener('click', function () { setKind('line'); });
+  $('kind-bond').addEventListener('click', function () { setKind('bond'); });
   $('deal-go').addEventListener('click', dealFirst);
   $('w-leave').addEventListener('click', leave);
   $('t-close-go').addEventListener('click', function () { closeAsk(true); });

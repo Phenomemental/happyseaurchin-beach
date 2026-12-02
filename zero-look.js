@@ -58,7 +58,7 @@
       book: (function () {
         var b = Z.chipsBook(t);
         return Object.keys(t.roster).map(Number).sort(function (x, y) { return x - y; }).map(function (s) {
-          return { name: nameOf(s), words: b[s].words, sentences: b[s].sentences, total: b[s].total };
+          return { name: nameOf(s), words: b[s].words, bonds: b[s].bonds, sentences: b[s].sentences, total: b[s].total };
         });
       })()
     };
@@ -96,6 +96,19 @@
       g.rounds.push(r);
     });
     seats.forEach(function (s) { if (Z.isComputer(t, s)) g.computer[nameOf(s)] = true; });
+    // a bond table (three hands of joining, then one sentence): each joining hand as it was settled:
+    // the word joined most and its other half, every standing word with who joined it, and the pairs
+    g.bonded = !!t.open.bond;
+    g.joins = [];
+    t.hands.forEach(function (h) {
+      if (!h.bond || !h.voice) return;
+      var rows = h.ring.slice().sort(function (a, b) { return ((h.joined[b] || 0) - (h.joined[a] || 0)) || (a - b); }).map(function (s) {
+        return { word: h.words[s], name: nameOf(s), n: h.joined[s] || 0, won: s === h.voice.seat,
+          from: Object.keys(h.bonds).map(Number).filter(function (x) { return h.bonds[x] === s; }).sort(num).map(function (x) { return { name: nameOf(x), word: h.ring.indexOf(x) >= 0 ? h.words[x] : '' }; }) };
+      });
+      g.joins.push({ place: h.zero, voice: h.voice.text, by: h.voice.by.map(nameOf), n: h.voice.n, m: h.voice.m, rows: rows,
+        pairs: h.pairs.map(function (pr) { return { words: [h.words[pr[0]], h.words[pr[1]]], names: [nameOf(pr[0]), nameOf(pr[1])] }; }) });
+    });
     g.first = (g.hands[0] || '')[0] || '';
     g.threaded = !!t.open.thread;          // this table paid the thread
     g.titles = t.over ? Z.titles(t) : [];
@@ -713,6 +726,13 @@
       var most = got.filter(function (x) { return x.n === got[0].n; }).map(function (x) { return x.name; });
       K.votes = { text: names(most) + ' drew the most votes: ' + got[0].n + (most.length > 1 ? ' each' : '') + ' of ' + g.votes.length + '.', more: true };
     }
+    // who joined whom (a bond table): the pairs that chose each other, over the hands of joining
+    if (g.bonded) {
+      var hands = g.joins || [], pairs = [];
+      hands.forEach(function (j) { j.pairs.forEach(function (pr) { pairs.push(pr.words.join(' and ')); }); });
+      K.joins = !hands.length ? { text: 'No hand of joining was finished.', more: false }
+        : { more: true, text: (pairs.length ? names(pairs) + ' chose each other' : 'No two words chose each other') + ', over ' + hands.length + (hands.length === 1 ? ' hand' : ' hands') + ' of joining.' };
+    }
     // where two players thought the same
     var alike = uniq(g.same.map(function (x) { return x.words[0]; }));
     K.same = alike.length ? { text: 'Thought alike on ' + names(alike) + '.', more: true } : { text: 'Nobody thought the same.', more: false };
@@ -889,6 +909,27 @@
         (w.people.length > ranked.length ? '. None for ' + names(w.people.filter(function (p) { return !w.received[p]; })) + '.' : '.'), 'votes-said');
     }, true);
 
+    // who joined whom, at a bond table: each hand of joining, the word joined most first
+    if (g.bonded) add('joins', 'Who joined whom', function (more) {
+      (g.joins || []).forEach(function (j) {
+        say(more, 'Under ' + j.place + ': ' + j.voice + ' (' + names(j.by) + '), joined by ' + j.n + ' of ' + j.m + '.', 'joins-said');
+        var ul = el('ul', 'look-list joins');
+        j.rows.forEach(function (r) {
+          var li = el('li');
+          li.appendChild(el('span', 'lw', r.word));
+          li.appendChild(document.createTextNode(' (' + r.name + ')' + (r.from.length ? ': joined by ' + names(r.from.map(function (f) { return f.name + (f.word ? ', with ' + f.word : ''); })) : ': joined by nobody')));
+          ul.appendChild(li);
+        });
+        j.pairs.forEach(function (pr) {
+          var li = el('li', 'pair');
+          li.appendChild(el('span', 'lw', pr.words.join(' and ')));
+          li.appendChild(document.createTextNode(' chose each other (' + names(pr.names) + ')'));
+          ul.appendChild(li);
+        });
+        more.appendChild(ul);
+      });
+    });
+
     add('same', 'Where two players thought the same', function (more) {
       var ul = el('ul', 'look-list same');
       g.same.forEach(function (x) {
@@ -916,9 +957,9 @@
         });
         more.appendChild(so);
       });
-      add('chips', 'Chips from words and from sentences', function (more) {
-        more.appendChild(table('chips', ['', 'words', 'sentences', 'chips'], g.book.map(function (r) {
-          return [r.name, String(r.words), signed(r.sentences), String(r.total)];
+      add('chips', g.bonded ? 'Chips from words, joins and sentences' : 'Chips from words and from sentences', function (more) {
+        more.appendChild(table('chips', g.bonded ? ['', 'words', 'joins', 'sentences', 'chips'] : ['', 'words', 'sentences', 'chips'], g.book.map(function (r) {
+          return g.bonded ? [r.name, String(r.words), String(r.bonds || 0), signed(r.sentences), String(r.total)] : [r.name, String(r.words), signed(r.sentences), String(r.total)];
         })));
       });
     }
