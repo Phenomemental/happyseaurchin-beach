@@ -546,9 +546,10 @@
   }
 
   // ---- the lobby -------------------------------------------------------------------------
-  var mode = '', places = [], chosen = '', moreShown = false, deeper = '', lobbyTables = {}, kind = 'line';
-  // How to play, chosen by the host when opening a table (decided by Matthew, 2 December 2026): the game as it
-  // is, a sentence every hand; or a bond table, three quick hands of joining words and one sentence at the end.
+  var mode = '', places = [], chosen = '', moreShown = false, deeper = '', lobbyTables = {}, kind = 'bond';
+  // How to play, chosen by the host when opening a table (decided by Matthew, 2 December 2026): a bond table,
+  // three quick hands of joining words and one sentence at the end, which is the choice already made; or the
+  // game as it was, a sentence every hand. Asked first on the Host screen, above where to play.
   function setKind(k) {
     kind = k === 'bond' ? 'bond' : 'line';
     $('kind-line').setAttribute('aria-pressed', String(kind === 'line'));
@@ -2455,6 +2456,7 @@
     ev.preventDefault();
     if (mode === 'host') openTable(); else if (mode === 'join') joinTable();
   });
+  setKind(kind);
   $('kind-line').addEventListener('click', function () { setKind('line'); });
   $('kind-bond').addEventListener('click', function () { setKind('bond'); });
   $('deal-go').addEventListener('click', dealFirst);
