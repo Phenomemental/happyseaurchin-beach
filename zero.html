@@ -502,6 +502,16 @@
       <form id="lobby-form" novalidate hidden>
 
         <div id="host-part" hidden>
+          <!-- How to play, chosen by the host, and asked first so it cannot be missed. The join game is the one
+               already chosen; the game as it was is one tap away (decided by Matthew, 2 December 2026). -->
+          <div class="group">
+            <p class="group-head" id="kind-head">How to play</p>
+            <div class="places" id="kinds" role="group" aria-labelledby="kind-head">
+              <button type="button" id="kind-bond" aria-pressed="true"><span class="pw">Join words for three hands</span>, then one sentence</button>
+              <button type="button" id="kind-line" aria-pressed="false"><span class="pw">A sentence every hand</span></button>
+            </div>
+            <p class="field-note" id="kind-note" style="margin-top:0.2rem">Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.</p>
+          </div>
           <div class="group">
             <p class="group-head" id="where-head">Where to play</p>
             <div class="places" id="places" role="group" aria-labelledby="where-head"></div>
@@ -510,15 +520,6 @@
               <label for="first-word">The first word</label>
               <input type="text" id="first-word" maxlength="32" autocomplete="off" spellcheck="false">
             </div>
-          </div>
-          <!-- How to play, chosen by the host (decided by Matthew, 2 December 2026) -->
-          <div class="group">
-            <p class="group-head" id="kind-head">How to play</p>
-            <div class="places" id="kinds" role="group" aria-labelledby="kind-head">
-              <button type="button" id="kind-line" aria-pressed="true"><span class="pw">A sentence every hand</span></button>
-              <button type="button" id="kind-bond" aria-pressed="false"><span class="pw">Join words for three hands</span>, then one sentence</button>
-            </div>
-            <p class="field-note" id="kind-note" style="margin-top:0.2rem" hidden>Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.</p>
           </div>
           <button type="submit" class="go" id="open-go">Open the table</button>
         </div>
@@ -685,8 +686,8 @@
   window.DOOR = { place: 'Zero', home: 'https://phenomemental.github.io/happyseaurchin-beach/zero.html' };
 </script>
 <script src="door.js?v=2026-10-27a"></script>
-<script src="zero-law.js?v=2026-12-02b"></script>
-<script src="zero-look.js?v=2026-12-02b"></script>
-<script src="zero.js?v=2026-12-02b"></script>
+<script src="zero-law.js?v=2026-12-02c"></script>
+<script src="zero-look.js?v=2026-12-02c"></script>
+<script src="zero.js?v=2026-12-02c"></script>
 </body>
 </html>

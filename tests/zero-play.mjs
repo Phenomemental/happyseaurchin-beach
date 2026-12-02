@@ -710,7 +710,7 @@ async function hostOpens(p, name, place, first, kind) {
   if (place !== 'A new first word' && !(await visible(page.locator('#places button', { hasText: place }))) && await page.locator('#places-more').isVisible()) await page.click('#places-more');
   await page.locator('#places button', { hasText: place }).click();
   if (first) await page.fill('#first-word', first);
-  if (kind) await page.click('#kind-' + kind);
+  await page.click('#kind-' + (kind || 'line'));      // the join game is the one already chosen: the other game is asked for
   await page.click('#open-go');
   await page.waitForSelector('#waiting:not([hidden])');
   return { code: await page.textContent('#w-code'), link: await page.inputValue('#w-link') };
@@ -774,9 +774,11 @@ async function tableA(browser, base, beach) {
   check('A: the lobby offers a new first word and the open words', rows[0] === 'A new first word' && rows.some(r => r.includes('beneath torch')) && !rows.some(r => /candle|vigil|Light/.test(r)), rows.join(' | '));
   await shot(page, 'a-lobby-host');
   await page.locator('#places button', { hasText: 'beneath torch' }).click();
+  await page.click('#kind-line');
   await page.click('#open-go');
   await page.waitForSelector('#waiting:not([hidden])');
   const code = await page.textContent('#w-code'), link = await page.inputValue('#w-link');
+  check('A: a table of the other game, a sentence every hand, says nothing about joining in its waiting room', await page.locator('#w-kind').isHidden());
   check('A: the waiting room shows the code large, a word and a number', /^[A-Z]+ [1-9]$/.test(code), code);
   check('A: the invite link is zero.html?table=<code>', new URL(link).pathname.endsWith('/zero.html') && new URL(link).searchParams.get('table') === code.replace(' ', ''), link);
   check('A: the page\'s own address is the invite link, so a reload comes back', page.url() === link, page.url());
@@ -1535,12 +1537,17 @@ async function tableM(browser, base, beach) {
   await host.page.click('#door-host');
   await signUp(host.page, 'Orla');
   await host.page.waitForSelector('#places button');
-  const kinds = await host.page.evaluate(() => ({ head: document.getElementById('kind-head').textContent, rows: Array.from(document.querySelectorAll('#kinds button')).map(b => [b.textContent, b.getAttribute('aria-pressed')]), note: document.getElementById('kind-note').hidden }));
-  check('M: opening a table, the host is asked how to play: a sentence every hand (as it stands, chosen already), or join words for three hands, then one sentence', kinds.head === 'How to play' &&
-    JSON.stringify(kinds.rows) === JSON.stringify([['A sentence every hand', 'true'], ['Join words for three hands, then one sentence', 'false']]) && kinds.note, JSON.stringify(kinds));
+  const kinds = await host.page.evaluate(() => ({ head: document.getElementById('kind-head').textContent, rows: Array.from(document.querySelectorAll('#kinds button')).map(b => [b.textContent, b.getAttribute('aria-pressed')]),
+    note: document.getElementById('kind-note').checkVisibility() ? document.getElementById('kind-note').textContent : '',
+    first: document.getElementById('kind-head').getBoundingClientRect().bottom <= document.getElementById('where-head').getBoundingClientRect().top + 1,
+    seen: document.getElementById('kinds').getBoundingClientRect().bottom <= window.innerHeight + window.scrollY && document.getElementById('kinds').getBoundingClientRect().top >= 0 }));
+  check('M: opening a table, the host is asked how to play first, above where to play, where it cannot be missed', kinds.head === 'How to play' && kinds.first, JSON.stringify(kinds));
+  check('M: the join game is the one already chosen, and says what it is; the game as it was, a sentence every hand, is one tap away', JSON.stringify(kinds.rows) === JSON.stringify([['Join words for three hands, then one sentence', 'true'], ['A sentence every hand', 'false']]) &&
+    kinds.note === 'Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.', JSON.stringify(kinds));
+  await host.page.click('#kind-line');
+  check('M: a tap chooses the other game, and the note about joining goes', (await host.page.getAttribute('#kind-line', 'aria-pressed')) === 'true' && (await host.page.getAttribute('#kind-bond', 'aria-pressed')) === 'false' && await host.page.locator('#kind-note').isHidden());
   await host.page.click('#kind-bond');
-  check('M: choosing to join words says what that is', (await host.page.textContent('#kind-note')) === 'Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.' &&
-    await host.page.locator('#kind-note').isVisible() && (await host.page.getAttribute('#kind-bond', 'aria-pressed')) === 'true' && (await host.page.getAttribute('#kind-line', 'aria-pressed')) === 'false');
+  check('M: and a tap chooses the join game again', (await host.page.getAttribute('#kind-bond', 'aria-pressed')) === 'true' && await host.page.locator('#kind-note').isVisible());
   if (!(await visible(host.page.locator('#places button', { hasText: 'beneath flame' })))) await host.page.click('#places-more');
   await host.page.locator('#places button', { hasText: 'beneath flame' }).click();
   await host.page.click('#open-go');
