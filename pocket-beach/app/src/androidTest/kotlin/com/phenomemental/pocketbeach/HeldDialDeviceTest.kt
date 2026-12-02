@@ -166,4 +166,19 @@ class HeldDialDeviceTest {
             compose.waitFor("held-line", "Poem 3")
         }
     }
+
+    @Test
+    fun talkIsNeverShownAsWritingOnTheDial() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        // Sundial 0.13.14: words said to her before 0.13.12 still wait in the waiting room; the dial shows only what he wrote.
+        val now = System.currentTimeMillis()
+        app.waiting.add("hello, said to her", now)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            hold()
+            compose.waitFor("held-said", "today")
+            tapPlace(BlockDial.partOf(now), 5)
+            compose.waitFor("held-empty")
+        }
+    }
 }

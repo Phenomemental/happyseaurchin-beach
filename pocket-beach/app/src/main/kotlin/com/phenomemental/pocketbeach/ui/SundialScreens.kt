@@ -156,27 +156,19 @@ fun keptDays(model: Model): List<Keep.KeptDay> {
     return com.phenomemental.pocketbeach.bsp.Writing.withDaysElsewhere(Keep.days(clock, p6, today), history, today)
 }
 
-/** Your days: the strandline, newest first; and where they have come to rest. */
+/**
+ * Your days: the strandline, newest first. Sundial 0.13.14 (Matthew, 2 December: "there's still remnants of where my days fell
+ * via the Your Days link. That doesn't belong now"): no "where your days have come to rest", P6's six places, any more.
+ */
 @Composable
 fun DaysScreen(model: Model, nav: Nav) {
     val ink = LocalInk.current
     val days by produceState<List<Keep.KeptDay>>(emptyList(), model.version) { value = withContext(Dispatchers.IO) { runCatching { keptDays(model) }.getOrDefault(emptyList()) } }
-    var resting by rememberSaveable { mutableStateOf(false) }
-    var picked by rememberSaveable { mutableStateOf<Int?>(null) }
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
     Page(onBack = { nav.back() }, top = { Text("Your days", style = Type.name, color = ink.ink) }) {
         Text(Words.sundial(model.app, "1.7", "{n} days", "n" to "${days.size}").let { if (days.size == 1) it.replace(" days", " day") else it }.uppercase(), style = Type.label, color = ink.soft, modifier = Modifier.testTag("days-count"))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            TextLink("Newest first", { resting = false }, tag = "days-strand")
-            TextLink(Words.sundial(model.app, "4.2", "where your days have come to rest"), { resting = true }, tag = "days-resting")
-        }
-        if (days.isEmpty()) Text(Words.sundial(model.app, "4.3", "No days kept yet. Keep today, and the first comes to rest here."), style = Type.aside, color = ink.soft)
-        if (!resting) {
-            // Sundial 0.10.1: a tap opens the day's page, the same page its shell opens.
-            for (d in days.asReversed()) StrandRow(d, false) { nav.go(Screen.Day(d.address)) }
-        } else {
-            Pools(model, days, picked) { picked = it }
-        }
+        if (days.isEmpty()) Text(Words.sundial(model.app, "4.3", "No days written yet."), style = Type.aside, color = ink.soft)
+        // Sundial 0.10.1: a tap opens the day's page, the same page its shell opens.
+        for (d in days.asReversed()) StrandRow(d, false) { nav.go(Screen.Day(d.address)) }
     }
 }
 
@@ -269,40 +261,6 @@ fun Coil(places: List<Int>, modifier: Modifier = Modifier) {
         for (b in DialMath.coilBands(places)) drawPath(path(b.from, b.to), Color(Mark.POOLS[b.n - 1].hue.toInt()), alpha = 0.55f, style = Stroke(5f * s, cap = StrokeCap.Round))
         drawPath(path(0.0, 1.0), ink.ink, style = Stroke(1.2f * s, cap = StrokeCap.Round))
         drawCircle(ink.crimson, radius = 1.6f * s, center = c)
-    }
-}
-
-/** Where his days have come to rest: the six places, each with how many days rest there; a place picked shows them (read only, Sundial 0.10). */
-@Composable
-private fun Pools(model: Model, days: List<Keep.KeptDay>, picked: Int?, pick: (Int?) -> Unit) {
-    val ink = LocalInk.current
-    val counts = Keep.counts(days)
-    val total = counts.sum().coerceAtLeast(1)
-    for (n in Mark.P6) {
-        val i = n - 1
-        val pool = Mark.POOLS[i]
-        Row(Modifier.fillMaxWidth().clickable { pick(if (picked == i) null else i) }.testTag("pool:$i"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            val r = if (counts[i] == 0) 7.dp else (8 + 16 * kotlin.math.sqrt(counts[i].toDouble() / total)).dp
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(r * 2).then(if (counts[i] == 0) Modifier.border(1.5.dp, ink.rule, CircleShape) else Modifier.background(Color(pool.hue.toInt()).copy(alpha = 0.9f), CircleShape)))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(pool.phrase, style = Type.body.copy(fontStyle = FontStyle.Italic), color = ink.ink)
-                Text(if (counts[i] == 1) "one day" else "${Words.number(counts[i])} days", style = Type.small, color = ink.soft)
-            }
-        }
-        if (picked == i) {
-            val resting = Keep.restingIn(days, n, n = 81)
-            if (resting.isEmpty()) {
-                Text(Words.sundial(model.app, "4.1", "Nothing has come to rest at {phrase}.", "phrase" to pool.phrase), style = Type.aside, color = ink.soft, modifier = Modifier.testTag("pool-empty"))
-                Text(pool.question, style = Type.body, color = ink.ink)
-            } else for ((d, body) in resting.asReversed()) {
-                Sheet(Modifier.testTag("resting:${d.address}")) {
-                    Text((d.date?.format(DAY_SAID) ?: d.address).uppercase(), style = Type.label, color = ink.soft, modifier = Modifier.padding(top = 6.dp))
-                    Text(body, style = Type.body, color = ink.ink, modifier = Modifier.padding(vertical = 6.dp))
-                }
-            }
-        }
     }
 }
 

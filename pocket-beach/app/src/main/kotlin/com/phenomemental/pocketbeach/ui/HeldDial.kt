@@ -56,7 +56,7 @@ fun heldView(model: Model, showing: String, nowMs: Long): BlockDial.View {
     val app = model.app
     val today = Keep.dayOf(nowMs)
     if (showing.startsWith("part:")) showing.removePrefix("part:").toIntOrNull()?.takeIf { it in 1..9 }?.let {
-        return BlockDial.part(today, it, app.asking.momentsOf(today), nowMs)
+        return BlockDial.part(today, it, app.asking.writtenOn(today), nowMs)
     }
     if (showing.startsWith("block:")) {
         val name = showing.removePrefix("block:").substringBefore('\n')
@@ -65,7 +65,7 @@ fun heldView(model: Model, showing: String, nowMs: Long): BlockDial.View {
         val writingAt = (app.asking.into as? Writing.Into.Block)?.takeIf { it.name == name }?.address
         BlockDial.block(app.pages, name, path, writingAt)?.let { return it }
     }
-    return BlockDial.today(today, app.asking.momentsOf(today), nowMs)
+    return BlockDial.today(today, app.asking.writtenOn(today), nowMs)
 }
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")

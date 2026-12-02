@@ -91,7 +91,8 @@ fun TodayDial(model: Model, nav: Nav) {
         value = withContext(Dispatchers.IO) { runCatching { keptDays(model) }.getOrDefault(emptyList()) }
     }
     val moments by produceState<List<Long>>(emptyList(), model.version, today, app.waiting.all) {
-        value = withContext(Dispatchers.IO) { runCatching { asking.momentsOf(today).map { it.atMs } }.getOrDefault(emptyList()) }
+        // Sundial 0.13.14: what he wrote today, as his now holds it; talk is talk, never a moment of his day.
+        value = withContext(Dispatchers.IO) { runCatching { asking.writtenOn(today).map { it.atMs } }.getOrDefault(emptyList()) }
     }
     val state = DialState(days, moments, place?.lat, place?.lon, ZoneId.systemDefault(), tick, asking.lastKept?.let { Keep.dayAddress(it) })
     // Sundial 0.13.13, held: the block being written (agreed with Matthew on 2 December): where his words go, its nine places round

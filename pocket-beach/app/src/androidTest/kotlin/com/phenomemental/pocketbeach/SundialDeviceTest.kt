@@ -91,13 +91,9 @@ class SundialDeviceTest {
             compose.menu("places-days")
             compose.waitFor("days-count", "1 DAY")
             compose.waitFor("strand:$then")
-            compose.tap("days-resting")
-            // Resting where his P6 holds it: what happened and what he felt, one day each; nothing in what matters.
-            compose.waitFor("pool:0", "one day")
-            compose.waitFor("pool:1", "one day")
-            compose.waitFor("pool:3", "no days")
-            compose.tap("pool:1")
-            compose.waitFor("resting:$then")
+            // Sundial 0.13.14: no "where your days have come to rest" any more; the day opens to its page, as he told it.
+            assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag("days-resting"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            compose.tap("strand:$then")
             sees("I felt calm")
         }
         // Read, never moved: his P6 stands as it was.
