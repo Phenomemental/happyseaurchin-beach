@@ -8,7 +8,7 @@
 //                                       comes back by the link, E the room is locked,
 //                                       F Claude refuses the host's key, G three people, no key,
 //                                       H Look around, I closing the game, J the foot, K voting again,
-//                                       L the flip and the clock
+//                                       L the flip and the clock, M a bond table (three hands of joining, one sentence)
 // Screenshots, when asked for with SHOTS=<dir>, land there.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ const L = require('../zero-look.js');
 
 const PHONE = devices['iPhone 13'];
 const SHOTS = process.env.SHOTS || '';
-const which = (process.argv[2] || 'ABCDEFGIJLHK').toUpperCase();
+const which = (process.argv[2] || 'ABCDEFGIJLMHK').toUpperCase();
 
 // ---- Claude, stood in -------------------------------------------------------------------
 const WORDS = {
@@ -59,7 +59,7 @@ const SHOWN = {
 };
 const seatOf = (t, name) => Number(Object.keys(t.roster).find(k => t.roster[k].name === name));
 const hostSeats = [];           // where each table's host was dealt, across the run
-const calls = { word: 0, eye: 0, line: 0, vote: 0, pick: 0, say: 0, sayPrompts: [], headersOk: true, models: new Set(), badWords: [], signed: false, voteOptions: [], sawPoem: 0, limitTold: 0, tooLong: 0, tooLongTold: [] };
+const calls = { word: 0, eye: 0, line: 0, vote: 0, pick: 0, bond: 0, bondPrompts: [], say: 0, sayPrompts: [], headersOk: true, models: new Set(), badWords: [], signed: false, voteOptions: [], sawPoem: 0, limitTold: 0, tooLong: 0, tooLongTold: [] };
 const BANNED = /\b(ring|holds|lines?)\b/i;          // never on screen, nor in the computer players' instructions (spine:zero 4.23)
 const turns = {};
 async function claudeRoute(route) {
@@ -79,7 +79,7 @@ async function claudeRoute(route) {
     // a remark at the table: the Engineer stays silent, the Sailor runs on, the Poet says it in the old jargon
     calls.say++;
     calls.sayPrompts.push({ persona, user });
-    out = { say: SAYS[persona](/^The vote is in/.test(user)) };
+    out = { say: SAYS[persona](/^The (vote is|joins are) in/.test(user)) };
   } else if (/Answer as \{"word"/.test(user)) {
     calls.word++;
     const zero = /The zero word is “([^”]+)”/.exec(user)[1];
@@ -114,6 +114,12 @@ async function claudeRoute(route) {
     calls.voteOptions.push(n);
     // the Poet says it in the old jargon, to see the page put it plainly
     out = { choice: (pi % n) + 1, why: persona === 'Poet' ? 'this line holds the ring best' : 'it made the words belong, to a ' + persona.toLowerCase() };
+  } else if (/The words still standing:/.test(user)) {
+    // the join, at a bond table: a standing word that is not its own, by its seat; the Poet gives its reason in the old jargon
+    calls.bond++;
+    calls.bondPrompts.push(user);
+    const opts = [...user.matchAll(/^seat (\d): (\S+)( \(your own\))?$/gm)].filter(m => !m[3]).map(m => Number(m[1]));
+    out = { seat: opts[pi % opts.length], why: persona === 'Poet' ? 'this line holds the ring together' : 'they belong together, to a ' + persona.toLowerCase() };
   } else {
     calls.pick++;
     const seats = [...user.matchAll(/^seat (\d):/gm)].map(m => Number(m[1]));
@@ -307,13 +313,21 @@ async function notice(p) {
     const t = document.getElementById('table');
     if (!t || t.hidden) return null;
     const says = document.getElementById('t-says');
-    return { ph: document.getElementById('t-phase').textContent, says: says && !says.hidden ? says.textContent : '', turning: /The cards are turning/.test(document.getElementById('t-moves').textContent),
+    const moves = document.getElementById('t-moves'), head = moves.querySelector('p.ask');
+    const hn = ['one', 'two', 'three', 'four'].indexOf((/Hand (one|two|three|four)/.exec(document.getElementById('t-phase').textContent) || [])[1]) + 1;
+    const joined = head && /was joined most, by|were each joined by|stands alone, and goes/.test(head.textContent) ? { hand: hn, head: head.textContent, phase: document.getElementById('t-phase').textContent,
+      pairs: Array.from(moves.querySelectorAll('.pair-note')).map(x => x.textContent), centre: document.getElementById('t-voice').textContent, pot: document.getElementById('t-pot').textContent,
+      rows: Array.from(moves.querySelectorAll('.results > .result')).map(x => ({ seat: Number(x.dataset.seat), l: x.querySelector('.l').textContent, by: x.querySelector('.by').textContent, whys: Array.from(x.querySelectorAll('.whys li')).map(li => li.textContent), won: x.classList.contains('won') })),
+      cards: Array.from(document.querySelectorAll('#t-ring .seat')).map(x => ({ who: x.querySelector('.who').textContent, earn: Array.from(x.querySelectorAll('.earn')).map(e => e.textContent), paired: x.classList.contains('paired'), win: x.classList.contains('win') })),
+      buttons: Array.from(moves.querySelectorAll('button')).map(b => b.textContent), dealing: /Dealing the next hand/.test(moves.textContent) } : null;
+    return { joined, ph: document.getElementById('t-phase').textContent, says: says && !says.hidden ? says.textContent : '', turning: /The cards are turning/.test(document.getElementById('t-moves').textContent),
       clocks: Array.from(document.querySelectorAll('#t-moves .clock')).map(c => [c.dataset.clock, c.parentElement.textContent]) };
   }).catch(() => null);
   if (!r) return;
   p.saw = p.saw || {};
   p.saw.says = p.saw.says || [];
   if (r.says && !p.saw.says.some(x => x.text === r.says && x.ph === r.ph)) p.saw.says.push({ text: r.says, ph: r.ph, turning: r.turning });
+  if (r.joined) { p.saw.joined = p.saw.joined || {}; if (!p.saw.joined[r.joined.hand]) p.saw.joined[r.joined.hand] = r.joined; }
   p.saw.clocks = p.saw.clocks || [];
   r.clocks.forEach(c => { if (c[1] && !p.saw.clocks.some(x => x[0] === c[0] && x[1] === c[1])) p.saw.clocks.push(c); });
 }
@@ -377,11 +391,34 @@ async function play(p, words, opts = {}) {
         } else {
           await page.locator('#t-moves button', { hasText: 'Skip' }).click();
         }
+      } else if (await visible(page.locator('.picks.join button'))) {
+        // the join (a bond table): one standing word, never one's own; by its tile or, with joinByCard, by its card on the table
+        const said = await page.textContent('#t-moves');
+        p.saw.joinAsk = p.saw.joinAsk || {};
+        p.saw.joinAsk[hand] = (/Join your word, \S+, to one other word\./.exec(said) || /(Your word is out this hand|You wrote no word this hand)\. Choose one word still standing: it counts as a join\./.exec(said) || [''])[0];
+        p.saw.joinNote = p.saw.joinNote || /Each join a word receives pays its writer 1 chip\. Two who join to each other are a pair: 2 more each\. The word joined most goes one level deeper\./.test(said);
+        p.saw.joinOwn = p.saw.joinOwn !== false && (await page.locator('.picks.join button[disabled]').count()) <= 1 && !(await page.locator('#t-ring .seat.me.markable').count());
+        const want = opts.join ? opts.join(hand) : null;
+        const tile = want ? page.locator('.picks.join button:not([disabled])', { hasText: new RegExp('^' + want + '$') }) : page.locator('.picks.join button:not([disabled])').first();
+        if (!(await visible(tile))) { await page.locator('.picks.join button:not([disabled])').first().click(); }
+        else if (opts.joinByCard) {
+          const word = await tile.textContent();
+          await page.locator('#t-ring .seat.markable', { has: page.locator('.w', { hasText: new RegExp('^' + word + '$') }) }).locator('.card').click();
+          p.saw.cardJoin = (await tile.getAttribute('aria-pressed')) === 'true' && (await page.locator('#t-ring .seat.marked .w').textContent()) === word;
+        } else await tile.click();
+        await page.locator('#t-moves .picks:not(.join) button', { hasText: 'Seal it' }).click();
       } else if (await visible(page.locator('#m-line'))) {
         p.saw.turn = p.saw.turn || /Write a short sentence that brings all these words together\./.test(await page.textContent('#t-moves'));
         p.stakeMax = p.stakeMax || {};
         if (!(hand in p.stakeMax)) p.stakeMax[hand] = Number(await page.getAttribute('#m-stake', 'max'));
-        await page.fill('#m-line', opts.line ? opts.line(hand) : 'Everything here keeps someone company.');
+        // with lineFromPoem, the sentence picks up the first word of the poem so far, as the thread asks
+        const picked = opts.lineFromPoem ? await page.evaluate(() => {
+          const low = x => x.toLowerCase();
+          const held = [document.getElementById('t-zero').textContent].concat(Array.from(document.querySelectorAll('#t-moves .ringwords span')).map(x => x.textContent)).map(low);
+          return Array.from(document.querySelectorAll('#t-moves .sofar-line')).flatMap(x => x.textContent.split(' ')).filter(w => w !== 'with').find(w => !held.includes(low(w)) && !held.includes(low(w) + 's') && !held.includes(low(w).replace(/s$/, ''))) || '';
+        }) : '';
+        if (opts.lineFromPoem) p.saw.picked = picked;
+        await page.fill('#m-line', picked ? 'A ' + picked + ' for the long night.' : opts.line ? opts.line(hand) : 'Everything here keeps someone company.');
         await page.locator('#m-stake').evaluate((el, v) => { el.value = String(Math.min(Number(el.max), v)); el.dispatchEvent(new Event('input')); }, opts.stake || 2);
         await page.locator('#t-moves form button[type=submit]').click();
       } else if (await visible(page.locator('.slip:not([disabled])'))) {
@@ -665,7 +702,7 @@ async function keepAndNote(label, page, beach) {
 
 // ---- the tables --------------------------------------------------------------------------
 // The host opens a table: through the door, a place, Open the table, the waiting room.
-async function hostOpens(p, name, place, first) {
+async function hostOpens(p, name, place, first, kind) {
   const { page } = p;
   await page.click('#door-host');
   await signUp(page, name);
@@ -673,6 +710,7 @@ async function hostOpens(p, name, place, first) {
   if (place !== 'A new first word' && !(await visible(page.locator('#places button', { hasText: place }))) && await page.locator('#places-more').isVisible()) await page.click('#places-more');
   await page.locator('#places button', { hasText: place }).click();
   if (first) await page.fill('#first-word', first);
+  if (kind) await page.click('#kind-' + kind);
   await page.click('#open-go');
   await page.waitForSelector('#waiting:not([hidden])');
   return { code: await page.textContent('#w-code'), link: await page.inputValue('#w-link') };
@@ -693,6 +731,17 @@ async function atTable(page) {
   return (await page.locator('#w-roster li').allTextContents()).map(s => s.replace(/\s+/g, ' ').trim());
 }
 
+// In one step of every hand: did the computer players' seal reach the beach before any person's?
+async function computersFirstAt(beach, code, step) {
+  const t = await tableIn(beach, code);
+  return t.hands.every(h => {
+    const st = h.steps[step];
+    if (!st) return true;
+    const comp = Object.keys(st.seals).filter(s => Z.isComputer(t, Number(s))).map(s => st.seals[s].addr).sort();
+    const people = Object.keys(st.seals).filter(s => !Z.isComputer(t, Number(s))).map(s => st.seals[s].addr).sort();
+    return !comp.length || !people.length || Z.byAddr({ addr: comp[comp.length - 1] }, { addr: people[0] }) < 0;
+  });
+}
 async function computersFirst(beach, code) {
   const all = Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).sort(Z.byAddr).filter(e => Z.codeKey(e.code) === Z.codeKey(code));
   const t = await Z.derive(all, code);
@@ -1076,7 +1125,7 @@ async function tableH(browser, base, beach) {
     const key = g.code || g.hands[0];
     const where = `#look .look-card[data-game="${key}"]`;
     const heads = await page.locator(where + ' .look-h').allTextContents();
-    const want = ['Who voted for whom', 'Where two players thought the same', 'Words new to the tree'].concat(g.kind === 'table' ? ['Words the table sent out', 'Chips from words and from sentences'] : [],
+    const want = ['Who voted for whom'].concat(g.bonded ? ['Who joined whom'] : [], ['Where two players thought the same', 'Words new to the tree'], g.kind === 'table' ? ['Words the table sent out', g.bonded ? 'Chips from words, joins and sentences' : 'Chips from words and from sentences'] : [],
       ['People or computer', 'Who listens to whom', 'Bold or careful', 'The table’s eye', 'Short wins', 'Words that travelled'], g.threaded ? ['The thread'] : [], ['Where the trail went']);
     check('H: ' + key + ' shows every reading, in order', JSON.stringify(heads) === JSON.stringify(want), heads.join(' | '));
     if (g.votes.length) await webChecks('H: ' + key, page, where, g);
@@ -1332,8 +1381,14 @@ async function tableL(browser, base, beach) {
   check('L: at the deal each phone finds its own seat by its name, wherever the draw put it', JSON.stringify(kept) === JSON.stringify(seats) && new Set(seats).size === 3, 'dealt ' + seats.join(',') + ', kept ' + kept.join(','));
   check('L: and its own name is in crimson at that seat', (await Promise.all(ps.map(p => p.page.locator('#t-ring .seat.me .who').textContent()))).join(',') === names.join(','));
   // the word: two seal at once; Noa takes her time
-  for (const [p, w] of [[host, 'wrack'], [max, 'Wracks']]) { await p.page.fill('#m-word', w); await p.page.click('#t-moves button[type=submit]'); }
+  // Lena's word is sent in twice in the same breath, as a second tap on a panel drawn again would send it
+  await host.page.fill('#m-word', 'wrack');
+  await host.page.evaluate(() => { const f = document.getElementById('m-word').form; f.requestSubmit(); f.requestSubmit(); });
+  await max.page.fill('#m-word', 'Wracks');
+  await max.page.click('#t-moves button[type=submit]');
   await host.page.waitForFunction(() => /Waiting for Noa/.test(document.getElementById('t-moves').textContent), null, { timeout: 15000 });
+  const sealsOf = seat => Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).filter(e => Z.codeKey(e.code) === Z.codeKey(code) && e.kind === 'seal' && e.hand === 1 && e.data._ === 'word' && e.data[String(seat)]).length;
+  check('L: a move is sealed once from a phone, however often it is sent in: a second seal would carry a new secret and make the first, the one the beach keeps, void', sealsOf(seats[0]) === 1 && sealsOf(seats[1]) === 1, sealsOf(seats[0]) + ' seals from Lena');
   const waits = [];
   let together = 0, apart = 0;
   for (let k = 0; k < 80 && !/time is up/.test(waits[waits.length - 1] || ''); k++) {
@@ -1373,6 +1428,7 @@ async function tableL(browser, base, beach) {
   check('L: every phone turns the first card at the same moment, by the beach\'s clock (within a second on these three)', starts.every(Boolean) && Math.max(...starts) - Math.min(...starts) < 1000, 'spread ' + (Math.max(...starts) - Math.min(...starts)) + ' ms');
   const h = t.hands[0], [sL, sM, sN] = seats;
   check('L: wrack and Wracks match and are struck; kelp stands', h.out[sL] && h.out[sM] && !h.out[sN] && JSON.stringify(h.survivors) === JSON.stringify([sN]));
+  check('L: and Lena\'s word, sent in twice, was shown true: wrack, not void', h.words[sL] === 'wrack' && !h.voidSeats[sL] && h.steps.word.shows[sL].ok === true);
   check('L: a move sealed after the time is up, before the table has gone on, still counts: Noa was not passed over', h.words[sN] === 'kelp' && !goes().length);
   // after the flip: the eye asks as before
   const pressed = await noa.page.evaluate(() => { const b = document.querySelector('.picks.eye button[aria-pressed="true"]'); return b ? b.textContent : ''; });
@@ -1470,6 +1526,147 @@ async function tableL(browser, base, beach) {
   await Promise.all(ps.map(p => p.ctx.close()));
 }
 
+// A bond table (decided by Matthew, 2 December 2026): the host chooses it when opening; three hands of joining
+// words, with no sentence, stake, vote or choosing, then one hand with a sentence. A host, two people and six
+// computer players.
+async function tableM(browser, base, beach) {
+  console.log('M. A bond table: join words for three hands, then one sentence');
+  const host = await phone(browser, base);
+  await host.page.click('#door-host');
+  await signUp(host.page, 'Orla');
+  await host.page.waitForSelector('#places button');
+  const kinds = await host.page.evaluate(() => ({ head: document.getElementById('kind-head').textContent, rows: Array.from(document.querySelectorAll('#kinds button')).map(b => [b.textContent, b.getAttribute('aria-pressed')]), note: document.getElementById('kind-note').hidden }));
+  check('M: opening a table, the host is asked how to play: a sentence every hand (as it stands, chosen already), or join words for three hands, then one sentence', kinds.head === 'How to play' &&
+    JSON.stringify(kinds.rows) === JSON.stringify([['A sentence every hand', 'true'], ['Join words for three hands, then one sentence', 'false']]) && kinds.note, JSON.stringify(kinds));
+  await host.page.click('#kind-bond');
+  check('M: choosing to join words says what that is', (await host.page.textContent('#kind-note')) === 'Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.' &&
+    await host.page.locator('#kind-note').isVisible() && (await host.page.getAttribute('#kind-bond', 'aria-pressed')) === 'true' && (await host.page.getAttribute('#kind-line', 'aria-pressed')) === 'false');
+  if (!(await visible(host.page.locator('#places button', { hasText: 'beneath flame' })))) await host.page.click('#places-more');
+  await host.page.locator('#places button', { hasText: 'beneath flame' }).click();
+  await host.page.click('#open-go');
+  await host.page.waitForSelector('#waiting:not([hidden])');
+  const code = await host.page.textContent('#w-code'), link = await host.page.inputValue('#w-link');
+  await addKey(host.page, 'sk-ant-test');
+  const tess = await arrives(browser, link, 'Tess'), ugo = await arrives(browser, link, 'Ugo');
+  await host.page.waitForFunction(() => document.querySelectorAll('#w-roster li').length === 3, null, { timeout: 15000 });
+  check('M: the waiting room tells everyone how this table plays', (await Promise.all([host, tess, ugo].map(p => p.page.locator('#w-kind').isVisible()))).every(Boolean) &&
+    (await tess.page.textContent('#w-kind')) === 'At this table you join words for three hands, then write one sentence.');
+  const saysBefore = calls.say, bondsBefore = calls.bond, linesBefore = calls.line, votesBefore = calls.vote, picksBefore = calls.pick;
+  await host.page.click('#deal-go');
+  // hand one: Tess and Ugo match and are out, and still name a word; hand two: Orla and Tess join their words to each other
+  await Promise.all([
+    play(host, h => ['hearth', 'grate', 'soot', 'poker'][h - 1], { join: h => h === 2 ? 'bellows' : null, joinByCard: true, lineFromPoem: true, voteIndex: 0 }),
+    play(tess, h => ['jetty', 'bellows', 'tongs', 'fender'][h - 1], { join: h => h === 2 ? 'grate' : null, voteIndex: 1 }),
+    play(ugo, h => ['Jetties', 'kindling', 'ash', 'flue'][h - 1], { voteIndex: 2 })
+  ]);
+  const t = await tableIn(beach, code);
+  const nm = s => Z.nameOf(t, s), [sO, sT, sU] = ['Orla', 'Tess', 'Ugo'].map(n => seatOf(t, n));
+  const mine = Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).sort(Z.byAddr).filter(e => Z.codeKey(e.code) === Z.codeKey(code));
+  const bonds = t.hands.slice(0, 3), last = t.hands[3];
+  check('M: the table says it is a bond table, and plays four hands to the end: three of joining, then one with a sentence', t.open.bond === true && t.over && t.hands.length === 4 && bonds.every(h => h.bond && h.voice && h.stage === 'done') && !last.bond && last.winners.length >= 1 && Object.keys(last.lines).length >= 1,
+    JSON.stringify(t.hands.map(h => [h.bond, h.stage, h.winners])));
+  check('M: in the three joining hands nobody writes a sentence, stakes, votes or chooses the next word: the record has no such move', !mine.some(e => e.hand <= 3 && (e.kind === 'pick' || ((e.kind === 'seal' || e.kind === 'show') && (e.data._ === 'line' || e.data._ === 'vote')))) &&
+    bonds.every(h => !Object.keys(h.lines).length && !Object.keys(h.votes).length && h.pot === 0) && calls.line - linesBefore <= 6 * 3 && calls.pick === picksBefore, JSON.stringify({ lines: calls.line - linesBefore, picks: calls.pick - picksBefore }));
+  check('M: each joining hand is three sealed moves a seat: a word, the table\'s eye, a join', bonds.every(h => ['word', 'eye', 'bond'].every(k => h.steps[k] && h.steps[k].shown) && !h.steps.line && !h.steps.vote));
+  check('M: every seat joins, the seats whose words are out too: nine joins a hand, never one\'s own word, always a word still standing', bonds.every(h => Object.keys(h.bonds).length === 9 && h.joins === 9 &&
+    Object.keys(h.bonds).every(k => h.bonds[k] !== Number(k) && h.ring.includes(h.bonds[k]))), JSON.stringify(bonds.map(h => h.bonds)));
+  const h1 = bonds[0], h2 = bonds[1];
+  check('M: jetty and Jetties match in hand one and are out; Tess and Ugo are told so, and each still names one standing word, which counts', h1.out[sT] && h1.out[sU] && h1.bonds[sT] && h1.bonds[sU] &&
+    [tess, ugo].every(p => p.saw.joinAsk[1] === 'Your word is out this hand. Choose one word still standing: it counts as a join.'), JSON.stringify([tess.saw.joinAsk, ugo.saw.joinAsk]));
+  check('M: a seat whose word stands is asked to join it: "Join your word, hearth, to one other word.", and the page says once how the joins pay', host.saw.joinAsk[1] === 'Join your word, hearth, to one other word.' && host.saw.joinNote && tess.saw.joinNote, JSON.stringify(host.saw.joinAsk));
+  check('M: nobody can join their own word, by its tile or on the table', [host, tess, ugo].every(p => p.saw.joinOwn === true));
+  check('M: a word can be joined on the table itself: a tap on its card chooses it, as its tile does', host.saw.cardJoin === true);
+  // the pair in hand two
+  const pairOT = h2.pairs.find(pr => pr.includes(sO) && pr.includes(sT));
+  check('M: in hand two Orla joins grate to bellows and Tess joins bellows to grate: a pair, each paid 2 more than her joins', !!pairOT && h2.bonds[sO] === sT && h2.bonds[sT] === sO && h2.bondChips[sO] === (h2.joined[sO] || 0) + 2 && h2.bondChips[sT] === (h2.joined[sT] || 0) + 2, JSON.stringify({ pairs: h2.pairs, bonds: h2.bonds, chips: h2.bondChips }));
+  // settling, against the law's own rules, worked out again here
+  check('M: each joining hand is settled by the joins alone: 1 chip a join received, 2 more to each of a pair; the word joined most wins (a pair first on a tie, then the card turned first) and is the next zero with no choosing', bonds.every((h, k) => {
+    const order = Z.flipOrder(h), paired = new Set(h.pairs.flat());
+    const top = h.ring.slice().sort((a, b) => ((h.joined[b] || 0) - (h.joined[a] || 0)) || ((paired.has(b) ? 1 : 0) - (paired.has(a) ? 1 : 0)) || (order.indexOf(a) - order.indexOf(b)))[0];
+    return h.winners.length === 1 && h.winners[0] === top && h.pick === top && h.chosenChips === 2 && t.hands[k + 1].place === h.place + top && t.hands[k + 1].zero === h.words[top] &&
+      h.ring.every(s => (h.bondChips[s] || 0) === (h.joined[s] || 0) + (paired.has(s) ? 2 : 0)) && h.voice.seat === top && h.voice.other === (h.bonds[top] || 0) && h.voice.text === h.words[top] + ' with ' + h.words[h.bonds[top]];
+  }), JSON.stringify(bonds.map(h => [h.winners, h.joined, h.pairs, h.voice])));
+  const book = Z.chipsBook(t), seats = Object.keys(t.roster).map(Number).sort((a, b) => a - b);
+  const sum = k => seats.reduce((a, s) => a + book[s][k], 0);
+  check('M: chips add up: 10 a seat, the word chips, the joins and the thread, all from the bank; the last hand\'s pot only changes hands', seats.every(s => book[s].total === 10 + book[s].words + book[s].bonds + book[s].sentences) &&
+    seats.reduce((a, s) => a + t.chips[s], 0) === 90 + sum('words') + sum('bonds') + sum('thread') && sum('bonds') === bonds.reduce((a, h) => a + h.joins + 2 * 2 * h.pairs.length, 0), JSON.stringify({ words: sum('words'), bonds: sum('bonds'), thread: sum('thread') }));
+  // the tree
+  const tree = beach.blocks.zero;
+  check('M: each joined place carries its voice in the tree: the word joined most with its other half, signed by both writers ("grate with bellows (Orla and Tess, joined by 3 of 9)")', bonds.every(h => {
+    const n = Z.nodeAt(tree, h.place), v = Z.readPlace(n).voice;
+    return Z.textOf(n) === Z.placeAfter(h, nm)._ && v === h.voice.text + ' (' + h.voice.by.map(nm).join(' and ') + ', joined by ' + h.voice.n + ' of 9)' && / with /.test(h.voice.text);
+  }), bonds.map(h => Z.textOf(Z.nodeAt(tree, h.place))).join(' | '));
+  check('M: and the last place carries its winning sentence, as in the other game; surviving words sit in their seats, knocked-out seats stay empty', Z.textOf(Z.nodeAt(tree, last.place)) === Z.placeAfter(last, nm)._ && / votes? (each )?of /.test(Z.textOf(Z.nodeAt(tree, last.place))) &&
+    t.hands.every(h => h.ring.every(s => s === h.pick ? Z.readPlace(Z.nodeAt(tree, h.place + s)).word === h.words[s] : Z.textOf(Z.nodeAt(tree, h.place + s)) === h.words[s] + ' · ' + nm(s)) && Object.keys(h.out).every(s => Z.nodeAt(tree, h.place + s) == null)),
+    JSON.stringify({ last: Z.textOf(Z.nodeAt(tree, last.place)), want: Z.placeAfter(last, nm)._, bad: t.hands.map(h => [h.place, h.ring.filter(s => !(s === h.pick ? Z.readPlace(Z.nodeAt(tree, h.place + s)).word === h.words[s] : Z.textOf(Z.nodeAt(tree, h.place + s)) === h.words[s] + ' · ' + nm(s))), Object.keys(h.out).filter(s => Z.nodeAt(tree, h.place + s) != null)]) }));
+  // what the table showed when each joining hand was settled
+  const seen = [1, 2, 3].map(n => host.saw.joined && host.saw.joined[n]);
+  const rowsWant = h => h.ring.slice().sort((a, b) => ((h.joined[b] || 0) - (h.joined[a] || 0)) || (a - b)).map(s => {
+    const from = Object.keys(h.bonds).map(Number).filter(x => h.bonds[x] === s).sort((a, b) => a - b);
+    return { seat: s, l: h.words[s], by: nm(s) + ' · joined by ' + (h.joined[s] || 0) + (h.bonds[s] ? ' · joined to ' + h.words[h.bonds[s]] : '') + (h.bondChips[s] ? ' · +' + h.bondChips[s] : ''),
+      whys: from.map(x => nm(x) + (h.ring.includes(x) ? ', with ' + h.words[x] : '') + (h.whys[x] ? ': ' + (nm(x) === 'Poet' ? 'this sentence keeps the words together' : h.whys[x]) : '')), won: s === h.voice.seat };
+  });
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const names = list => list.length <= 1 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  // the headline, and on a tie how it was settled: a word in a pair first, then the card turned first
+  const headWant = h => {
+    const v = h.voice, top = cap(h.words[v.seat]), paired = x => h.pairs.some(pr => pr.includes(x));
+    const level = h.ring.filter(x => x !== v.seat && (h.joined[x] || 0) === v.n);
+    return !level.length ? top + ' was joined most, by ' + v.n + ' of 9. It goes one level deeper.'
+      : cap(names([h.words[v.seat]].concat(level.map(x => h.words[x])))) + ' were each joined by ' + v.n + ' of 9. ' + top + (paired(v.seat) && !level.some(paired) ? ' is one of a pair' : ' was the card turned first') + ', so it goes one level deeper.';
+  };
+  check('M: when a joining hand is settled the table says which word was joined most and that it goes deeper (and on a tie, how it was settled), with no button to press: the next hand is dealt by itself', seen.every((x, k) => x && x.head === headWant(bonds[k]) &&
+    x.dealing && !x.buttons.length && /the voice$/.test(x.phase) && x.centre === bonds[k].voice.text && x.pot === cap(bonds[k].words[bonds[k].voice.seat]) + ' goes deeper'), JSON.stringify(seen.map(x => x && [x.head, x.buttons, x.centre, x.pot])));
+  check('M: and lists every standing word, the most joined first, with its writer, its joins, what it was joined to, its chips, and who joined it and why', seen.every((x, k) => x && JSON.stringify(x.rows) === JSON.stringify(rowsWant(bonds[k]))),
+    JSON.stringify((seen.find((x, k) => !x || JSON.stringify(x.rows) !== JSON.stringify(rowsWant(bonds[k]))) || {}).rows || '').slice(0, 500));
+  check('M: a pair is said plainly ("Grate and bellows chose each other: Orla and Tess, 2 more chips each.") and shown on both cards', seen.every((x, k) => x && JSON.stringify(x.pairs) === JSON.stringify(bonds[k].pairs.map(pr => cap(bonds[k].words[pr[0]]) + ' and ' + bonds[k].words[pr[1]] + ' chose each other: ' + nm(pr[0]) + ' and ' + nm(pr[1]) + ', 2 more chips each.')) &&
+    x.cards.every(c => { const s = seatOf(t, c.who), h = bonds[k], pr = h.pairs.find(q => q.includes(s)); return !h.ring.includes(s) ? !c.earn.length && !c.paired
+      : JSON.stringify(c.earn) === JSON.stringify([].concat(h.joined[s] ? ['joined by ' + h.joined[s]] : [], pr ? ['with ' + h.words[pr[0] === s ? pr[1] : pr[0]]] : [])) && c.paired === !!pr && c.win === (s === h.voice.seat); })) && seen[1].pairs.length >= 1,
+    JSON.stringify(seen[1] && [seen[1].pairs, seen[1].cards]).slice(0, 500));
+  // the computer players
+  check('M: the computer players join through Claude, before any person can: asked once a seat a hand, by seat and word only, with no name anywhere', calls.bond - bondsBefore === 18 && await computersFirstAt(beach, code, 'bond') &&
+    calls.bondPrompts.slice(-18).every(u => !['Orla', 'Tess', 'Ugo'].some(n => u.includes(n))) && !calls.badWords.length, (calls.bond - bondsBefore) + ' asked; ' + calls.badWords.slice(0, 3).join(','));
+  check('M: a computer player\'s reason for its join is kept beside it and shown in the page\'s plain words', bonds.every(h => seats.filter(s => Z.isComputer(t, s)).every(s => h.whys[s])) && seen.some(x => x.rows.some(r => r.whys.some(w => /: they belong together, to a /.test(w)))) &&
+    (!seats.some(s => nm(s) === 'Poet') || seen.some(x => x.rows.some(r => r.whys.some(w => /^Poet(, with \S+)?: this sentence keeps the words together$/.test(w))))));
+  sayChecks('M', t, host, ['Orla', 'Tess', 'Ugo'], calls.say - saysBefore);
+  // the last hand, and the end
+  const sofar = host.saw.sofar && host.saw.sofar[4];
+  check('M: the last hand is a sentence: the turn shows the poem so far, the three pairs, and the thread; Orla picks up a word of a pair and is paid for it', !!sofar && sofar.hint && JSON.stringify(sofar.lines) === JSON.stringify(bonds.map(h => h.voice.text)) &&
+    (!host.saw.picked || (!!last.thread[sO] && Z.same(last.thread[sO], host.saw.picked) && bonds.some(h => h.voice.text.split(' with ').some(w => Z.same(w, last.thread[sO]))))) && Object.keys(last.votes).length === 9, JSON.stringify({ sofar, picked: host.saw.picked, thread: last.thread }));
+  check('M: the last hand\'s computer players write sentences and vote as in the other game', calls.line - linesBefore >= last.ring.filter(s => Z.isComputer(t, s)).length && calls.vote - votesBefore === 6);
+  await host.page.waitForSelector('#e-poem .pline');
+  const card = await host.page.evaluate(() => ({ words: Array.from(document.querySelectorAll('#e-poem .pword')).map(x => x.textContent), lines: Array.from(document.querySelectorAll('#e-poem .pline')).map(x => x.textContent), by: Array.from(document.querySelectorAll('#e-poem .pby')).map(x => x.textContent),
+    heads: Array.from(document.querySelectorAll('#e-poem .book thead th')).map(x => x.textContent), rows: Array.from(document.querySelectorAll('#e-poem .book tbody tr')).map(r => Array.from(r.children).map(c => c.textContent)),
+    titles: Array.from(document.querySelectorAll('#e-poem .titles li')).map(li => Array.from(li.children).map(c => c.textContent)) }));
+  const poem = Z.poem(t);
+  check('M: the poem card reads as three pairs and one sentence, each pair signed by both writers', JSON.stringify(card.lines) === JSON.stringify(poem.flatMap(p => p.lines.map(l => l.line))) && JSON.stringify(card.by) === JSON.stringify(poem.flatMap(p => p.lines.map(l => l.name))) &&
+    card.lines.slice(0, 3).every(l => / with /.test(l)) && card.by.slice(0, 3).every(b => / and /.test(b)) && JSON.stringify(card.words) === JSON.stringify(t.hands.map(h => h.zero)), JSON.stringify(card.lines));
+  const signedN = n => n < 0 ? '−' + (-n) : String(n);
+  check('M: the end card lists each player\'s chips from words, from joins and from sentences', JSON.stringify(card.heads) === JSON.stringify(['', 'words', 'joins', 'sentences', 'chips']) &&
+    JSON.stringify(card.rows) === JSON.stringify(seats.map(s => [nm(s), String(book[s].words), String(book[s].bonds), signedN(book[s].sentences), String(book[s].total)])), JSON.stringify(card.rows.slice(0, 2)));
+  const wantTitles = Z.titles(t).map(x => [x.title, x.names.length <= 1 ? x.names.join('') : x.names.slice(0, -1).join(', ') + ' and ' + x.names[x.names.length - 1], x.note]);
+  check('M: and the titles earned, with Most joined among those a bond table can earn', JSON.stringify(card.titles) === JSON.stringify(wantTitles) && wantTitles.every(x => ['Boldest', 'Most original', 'Most joined', 'Kept the thread'].includes(x[0])), JSON.stringify(card.titles));
+  // What this game shows, at the end
+  await host.page.waitForSelector('#e-shows .look-shows');
+  const g = L.tableGame(t);
+  const shows = await host.page.evaluate(() => ({ heads: Array.from(document.querySelectorAll('#e-shows .look-h')).map(x => x.textContent), take: (document.querySelector('#e-shows .look-sec[data-reading="joins"] .look-take') || {}).textContent,
+    said: Array.from(document.querySelectorAll('#e-shows .joins-said')).map(x => x.textContent), items: Array.from(document.querySelectorAll('#e-shows .look-list.joins')).map(ul => Array.from(ul.children).map(li => li.textContent)),
+    chips: Array.from(document.querySelectorAll('#e-shows .look-table.chips tbody tr')).map(r => Array.from(r.children).map(c => c.textContent)), chipHeads: Array.from(document.querySelectorAll('#e-shows .look-table.chips thead th')).map(x => x.textContent) }));
+  check('M: What this game shows has a reading of its own for a bond table, Who joined whom, after the voting web; and its chips are from words, joins and sentences', JSON.stringify(shows.heads.slice(0, 2)) === JSON.stringify(['Who voted for whom', 'Who joined whom']) && shows.heads.includes('Chips from words, joins and sentences') &&
+    shows.take === L.takes(g).joins.text && /over 3 hands of joining\.$/.test(shows.take) && JSON.stringify(shows.chipHeads) === JSON.stringify(['', 'words', 'joins', 'sentences', 'chips']) &&
+    JSON.stringify(shows.chips) === JSON.stringify(g.book.map(b => [b.name, String(b.words), String(b.bonds), signedN(b.sentences), String(b.total)])), JSON.stringify([shows.heads.slice(0, 3), shows.take]));
+  check('M: it gives each hand of joining: the word joined most, every standing word with who joined it, and the pairs', JSON.stringify(shows.said) === JSON.stringify(g.joins.map(j => 'Under ' + j.place + ': ' + j.voice + ' (' + names(j.by) + '), joined by ' + j.n + ' of ' + j.m + '.')) &&
+    JSON.stringify(shows.items) === JSON.stringify(g.joins.map(j => j.rows.map(r => r.word + ' (' + r.name + ')' + (r.from.length ? ': joined by ' + names(r.from.map(f => f.name + (f.word ? ', with ' + f.word : ''))) : ': joined by nobody'))
+      .concat(j.pairs.map(pr => pr.words.join(' and ') + ' chose each other (' + names(pr.names) + ')')))), JSON.stringify(shows.items[1]).slice(0, 400));
+  check('M: no screen said ring, holds or line', !seenBanned.length, seenBanned.slice(0, 3).join(' / '));
+  for (const [who, p] of [['the host', host], ['Tess', tess], ['Ugo', ugo]]) {
+    await flipChecks('M, ' + who, p.page, t, 1, { steps: 2 });
+    check('M, ' + who + ': no page errors', !p.errors.length, p.errors.join(' / '));
+  }
+  check('M: the table closed after the game', t.closed);
+  await Promise.all([host, tess, ugo].map(p => p.ctx.close()));
+}
+
 // ---- run ----------------------------------------------------------------------------------
 const { server, beach, port } = await serve(0);
 const base = `http://localhost:${port}/zero.html?beach=http://localhost:${port}&fast=1`;
@@ -1485,6 +1682,7 @@ try {
   if (which.includes('I')) await tableI(browser, base, beach);
   if (which.includes('J')) await tableJ(browser, base, beach);
   if (which.includes('L')) await tableL(browser, base, beach);
+  if (which.includes('M')) await tableM(browser, base, beach);
   if (which.includes('H')) await tableH(browser, base, beach);
   if (which.includes('K')) await tableK(browser, base, beach);
 } catch (e) {

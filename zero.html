@@ -321,8 +321,11 @@
   .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; margin: 0.3rem 0 0.4rem; }
   .picks button { font-style: italic; }
   .picks button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--crimson); font-weight: 600; }
-  .picks.eye button { color: var(--ink); border-color: var(--line); background: var(--card); }
-  .picks.eye button[aria-pressed=true] { border-color: var(--crimson); color: var(--crimson); }
+  .picks.eye button, .picks.join button { color: var(--ink); border-color: var(--line); background: var(--card); }
+  .picks.eye button[aria-pressed=true], .picks.join button[aria-pressed=true] { border-color: var(--crimson); color: var(--crimson); }
+  /* a bond hand, settled: two words that chose each other */
+  .moves .pair-note { color: var(--crimson); }
+  .seat.paired .card { border-color: var(--crimson); border-style: double; border-width: 3px; }
   .moves .note s { text-decoration-color: var(--crimson); }
   .moves label.ask { color: var(--ink); text-align: center; font-size: 1.12rem; margin: 0 0 0.55rem; }
 
@@ -508,6 +511,15 @@
               <input type="text" id="first-word" maxlength="32" autocomplete="off" spellcheck="false">
             </div>
           </div>
+          <!-- How to play, chosen by the host (decided by Matthew, 2 December 2026) -->
+          <div class="group">
+            <p class="group-head" id="kind-head">How to play</p>
+            <div class="places" id="kinds" role="group" aria-labelledby="kind-head">
+              <button type="button" id="kind-line" aria-pressed="true"><span class="pw">A sentence every hand</span></button>
+              <button type="button" id="kind-bond" aria-pressed="false"><span class="pw">Join words for three hands</span>, then one sentence</button>
+            </div>
+            <p class="field-note" id="kind-note" style="margin-top:0.2rem" hidden>Quicker. Each hand you join your word to one other word on the table, and the word joined most goes deeper. The last hand is written as a sentence.</p>
+          </div>
           <button type="submit" class="go" id="open-go">Open the table</button>
         </div>
 
@@ -527,6 +539,7 @@
       <div class="bar"><span class="name">Zero</span><span class="phase" id="w-place"></span></div>
       <p class="code-label">The table code</p>
       <p class="code" id="w-code"></p>
+      <p class="field-note centre" id="w-kind" style="text-align:center;margin:0 0 0.6rem" hidden>At this table you join words for three hands, then write one sentence.</p>
       <div class="invite">
         <label for="w-link">Send this link to invite someone</label>
         <input type="text" id="w-link" readonly>
@@ -672,8 +685,8 @@
   window.DOOR = { place: 'Zero', home: 'https://phenomemental.github.io/happyseaurchin-beach/zero.html' };
 </script>
 <script src="door.js?v=2026-10-27a"></script>
-<script src="zero-law.js?v=2026-12-02a"></script>
-<script src="zero-look.js?v=2026-12-02a"></script>
-<script src="zero.js?v=2026-12-02a"></script>
+<script src="zero-law.js?v=2026-12-02b"></script>
+<script src="zero-look.js?v=2026-12-02b"></script>
+<script src="zero.js?v=2026-12-02b"></script>
 </body>
 </html>
