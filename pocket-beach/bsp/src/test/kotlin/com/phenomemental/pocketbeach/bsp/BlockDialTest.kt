@@ -65,14 +65,45 @@ class BlockDialTest {
         assertEquals(2, v.places[1].beneath)
         assertEquals("ID checks", v.places[1].text)
         assertNull(v.glow, "nothing glows where he isn't writing")
-        assertEquals(4, BlockDial.block(pages, "membership", writingHere = true)!!.glow, "where his next line would land")
+        assertEquals(4, BlockDial.block(pages, "membership", writingAt = "")!!.glow, "where his next line would land")
+        assertEquals(3, BlockDial.block(pages, "membership", "2", writingAt = "2")!!.glow, "beneath 2, its first free place")
+        assertNull(BlockDial.block(pages, "membership", writingAt = "2")!!.glow, "his words go beneath 2, not here")
         // Opened at 2: its line at the centre, the two beneath it round it.
         val two = BlockDial.block(pages, "membership", "2")!!
         assertEquals("ID checks", two.centre)
         assertEquals(listOf("Finish the remaining checks", "Log each one in the register"), two.places.filter { it.written }.map { it.text })
         assertEquals("2.1", two.places[0].address)
+        assertEquals("21", two.places[0].path)
+        assertEquals(listOf("2"), BlockDial.block(pages, "membership", "21")!!.trail.map { it.address })
         assertEquals(setOf(1, 2, 3), BlockDial.filled(pages, "membership"))
         assertNull(BlockDial.block(pages, "nowhere"))
         assertNull(BlockDial.block(pages, "membership", "7"))
+    }
+
+    @Test
+    fun aBlockWhoseOpeningFoldedShowsItsTopNineAndTheFirstNineInsideTheCentre() {
+        val (_, pages) = Bench.fixture(shelf, at(10, 10))
+        check(pages.carryOut(pages.planKeep("poems", JsObj.of("_" to str("Poems, as they come.")))).ok)
+        for (i in 1..9) check(pages.carryOut(pages.planAdd("poems", "", "Poem $i")).ok)
+        assertEquals(setOf(1, 2, 3, 4, 5, 6, 7, 8, 9), BlockDial.filled(pages, "poems"))
+        assertNull(BlockDial.block(pages, "poems", writingAt = "")!!.glow, "full: the next line folds it")
+        // The tenth: the whole block goes into the centre, its floor rises, and the line lands at 1.1 of the new top.
+        val tenth = pages.planAdd("poems", "", "Poem 10")
+        assertNull(tenth.refusal, tenth.refusal)
+        assertTrue(tenth.wraps, "the tenth wraps the block")
+        check(pages.carryOut(tenth).ok)
+        val top = BlockDial.block(pages, "poems", writingAt = "")!!
+        assertEquals("Poems, as they come.", top.centre)
+        assertTrue(top.folded)
+        assertEquals(listOf(1), top.places.filter { it.written }.map { it.position }, "one place at the top, not ten lines")
+        assertEquals("10", top.places[0].address)
+        assertEquals(1, top.places[0].beneath)
+        assertEquals(1, top.glow, "his next line lands beneath 1, at 1.2")
+        assertEquals("Poem 10", BlockDial.block(pages, "poems", "1")!!.places[0].text)
+        assertEquals("11", BlockDial.block(pages, "poems", "1")!!.places[0].address)
+        // The nine it began with, inside the centre.
+        val first = BlockDial.block(pages, "poems", "0")!!
+        assertEquals((1..9).map { "Poem $it" }, first.places.map { it.text })
+        assertEquals("03", first.places[2].address)
     }
 }

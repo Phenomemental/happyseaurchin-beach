@@ -46,7 +46,8 @@ import kotlin.math.sin
 
 /** What the dial shows first when held: where the chip sends his words; today, unless it is a block that stands. */
 fun startOf(into: Writing.Into): String = when (into) {
-    is Writing.Into.Block -> "block:${into.name}\n${into.address}"
+    // The chip names an address; it is read as a path once the block is (heldView).
+    is Writing.Into.Block -> "block:${into.name}\n@${into.address}"
     else -> ""
 }
 
@@ -59,8 +60,10 @@ fun heldView(model: Model, showing: String, nowMs: Long): BlockDial.View {
     }
     if (showing.startsWith("block:")) {
         val name = showing.removePrefix("block:").substringBefore('\n')
-        val address = showing.substringAfter('\n', "")
-        BlockDial.block(app.pages, name, address, writingHere = app.asking.into == Writing.Into.Block(name, address))?.let { return it }
+        val rest = showing.substringAfter('\n', "")
+        val path = if (rest.startsWith("@")) BlockDial.pathOf(app.pages, name, rest.drop(1)) else rest
+        val writingAt = (app.asking.into as? Writing.Into.Block)?.takeIf { it.name == name }?.address
+        BlockDial.block(app.pages, name, path, writingAt)?.let { return it }
     }
     return BlockDial.today(today, app.asking.momentsOf(today), nowMs)
 }
@@ -81,7 +84,7 @@ fun HeldBeneath(model: Model, nav: Nav, v: BlockDial.View, picked: Int?, open: (
         Text(said, style = Type.aside, color = ink.soft, modifier = Modifier.weight(1f).testTag("held-said"))
         when {
             v.kind == BlockDial.Kind.PART -> TextLink("Back up", { open("") }, tag = "held-back")
-            v.kind == BlockDial.Kind.BLOCK && v.address.isNotEmpty() -> TextLink("Back up", { open("block:${v.block}\n${v.trail.lastOrNull()?.address.orEmpty()}") }, tag = "held-back")
+            v.kind == BlockDial.Kind.BLOCK && v.path.isNotEmpty() -> TextLink("Back up", { open("block:${v.block}\n${v.path.dropLast(1)}") }, tag = "held-back")
             v.kind == BlockDial.Kind.BLOCK -> {
                 TextLink("Your blocks", choose, tag = "held-blocks")
                 TextLink("Back to today", { open("") }, tag = "held-today")
@@ -103,18 +106,19 @@ fun HeldBeneath(model: Model, nav: Nav, v: BlockDial.View, picked: Int?, open: (
             }
         }
         place != null -> {
-            val address = place.address.ifEmpty { if (v.address.isEmpty()) "${place.position}" else "${v.address}.${place.position}" }
-            HeldCard(address) {
+            HeldCard(place.address) {
                 Text(
                     place.text ?: if (place.written) "(nothing written here)" else "Nothing written here yet.",
                     style = if (place.text != null) Type.body else Type.aside, color = if (place.text != null) ink.ink else ink.soft,
                     modifier = Modifier.testTag(if (place.written) "held-line" else "held-empty"),
                 )
-                if (place.beneath > 0) TextLink("Open what's beneath ›", { open("block:${v.block}\n${place.address}") }, tag = "held-open")
+                if (place.beneath > 0) TextLink("Open what's beneath ›", { open("block:${v.block}\n${place.path}") }, tag = "held-open")
             }
         }
-        v.kind == BlockDial.Kind.BLOCK -> HeldCard(if (v.address.isEmpty()) "0 · its opening line" else v.address) {
+        v.kind == BlockDial.Kind.BLOCK -> HeldCard(if (v.path.isEmpty()) "0 · its opening line" else v.address) {
             Text(v.centre ?: "(no opening line)", style = Type.body, color = ink.ink, modifier = Modifier.testTag("held-line"))
+            // A tenth line at a full opening folds the block: the whole of it goes into the centre, and its first nine with it.
+            if (v.folded) TextLink("Open the nine folded into its centre ›", { open("block:${v.block}\n${v.path}0") }, tag = "held-folded")
         }
     }
 }

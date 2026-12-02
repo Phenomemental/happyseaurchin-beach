@@ -137,4 +137,28 @@ class HeldDialDeviceTest {
             compose.waitFor("held-line", "The first chapter.")
         }
     }
+
+    @Test
+    fun aBlockThatHasFoldedShowsItsTopAndOpensTheNineInItsCentre() {
+        Fresh.hatched()
+        check(app.pages.carryOut(app.pages.planKeep("poems", JsObj.of("_" to str("Poems, as they come.")))).ok)
+        // Ten lines at its opening: the tenth folds it, the first nine going into its centre.
+        for (i in 1..10) check(app.pages.carryOut(app.pages.planAdd("poems", "", "Poem $i")).ok)
+        app.asking.chooseInto(Writing.Into.Today)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            hold()
+            compose.tap("held-blocks")
+            compose.tap("your-block:poems")
+            compose.waitFor("held-line", "Poems, as they come.")
+            tapPlace(1, 1)
+            compose.tap("held-open")
+            tapPlace(1, 1)
+            compose.waitFor("held-line", "Poem 10")
+            compose.tap("held-back")
+            compose.tap("held-folded")
+            compose.waitFor("held-said", "poems › 0")
+            tapPlace(3, 1)
+            compose.waitFor("held-line", "Poem 3")
+        }
+    }
 }
