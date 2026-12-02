@@ -142,13 +142,18 @@ private fun PlaceRow(name: String, line: String, tag: String, onClick: () -> Uni
     }
 }
 
-/** His days kept, read from his now and his P6, up to the beach's today. */
+/**
+ * His days kept, read from his now and his P6, up to the beach's today. Sundial 0.13.12: with the days he wrote only in other
+ * blocks (from his history), so the dial and Your days count every day he wrote, wherever.
+ */
 fun keptDays(model: Model): List<Keep.KeptDay> {
     val app = model.app
     val h = Hatch.hatched(app.storage)
     val clock = app.storage.read(Days.NOW)?.let { runCatching { parseJson(it) }.getOrNull() }
     val p6 = h?.let { app.storage.read(Days.p6Of(it)) }?.let { runCatching { parseJson(it) }.getOrNull() }
-    return Keep.days(clock, p6, Keep.dayOf(System.currentTimeMillis()))
+    val today = Keep.dayOf(System.currentTimeMillis())
+    val history = h?.let { app.storage.read(Hatch.historyOf(it)) }?.let { runCatching { parseJson(it) }.getOrNull() }
+    return com.phenomemental.pocketbeach.bsp.Writing.withDaysElsewhere(Keep.days(clock, p6, today), history, today)
 }
 
 /** Your days: the strandline, newest first; and where they have come to rest. */

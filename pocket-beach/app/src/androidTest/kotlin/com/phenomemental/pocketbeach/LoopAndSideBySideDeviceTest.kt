@@ -57,7 +57,7 @@ class LoopAndSideBySideDeviceTest {
         Fresh.hatched()
         mind.sideLoops = "GPU"
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("menu-settings")
             compose.tap("walk-check")
             compose.waitFor("walk-check-result", "20 of 20 arrived intact.", timeoutMs = 20_000)
@@ -78,7 +78,7 @@ class LoopAndSideBySideDeviceTest {
         Fresh.hatched()
         mind.talkScript += "Walking by the sea in November is " + "the ".repeat(40)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.waitFor("question")
             compose.onNodeWithTag("question").performTextInput("Tell me about the sea in November.")
             compose.tap("ask")

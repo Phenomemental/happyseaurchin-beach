@@ -78,37 +78,11 @@ class LineInTheSandDeviceTest {
     private val hisDay = "Took the dog out with Sam by the river this morning and the water was high after all the rain. " +
         "I felt calm for the first time in a while, which surprised me. Then I spent an hour on the membership form and made good progress with it."
 
-    /**
-     * Sundial 0.12, the plain chat: a places line she writes is never shown and nothing is read from it, so his
-     * moment waits unmarked; Keep today marks it on its own, as it does any moment, and his yes keeps his day.
-     */
-    @Test
-    fun test7_keepTodayKeepsHisDayAndNothingIsReadFromHerReply() {
-        Fresh.hatched()
-        mind.talkScript += "You took the dog out with Sam by the river, and you felt calm. What did you notice on the way back?\n\nPlaces: what happened, what he felt"
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
-            say(hisDay)
-            compose.waitUntil(20_000) { app.asking.settled && app.waiting.all.isNotEmpty() }
-            assertEquals("nothing read from her reply", listOf(emptyList<Int>()), app.waiting.all.map { it.places })
-            assertTrue("her places line never shown", compose.onAllNodes(hasTestTag("say") and hasText("Places", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            compose.keepToday()
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            val before = history().size
-            compose.tap("day-yes")
-            compose.waitFor("kept-shell", "A walk by the river", timeoutMs = 20_000)
-            val line = Keep.dayText(parseJson(app.storage.read(Days.NOW)!!), Keep.dayOf(System.currentTimeMillis()))!!
-            assertTrue(line, !line.contains("In your own words.") && !line.contains("What’s ahead."))
-            compose.waitUntil(10_000) { history().size == before + 1 }
-            assertTrue(history().last(), history().last().startsWith("On his yes: his day of"))
-        }
-    }
-
     @Test
     fun tests1and2_hisDayAndHisShortAnswerTakeTheRoutesTheSentenceSays() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             say(hisDay)
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             // Sundial 0.12, Gemma released: whatever route his words take, her turn is the time and his words, and no line asks her for places.
@@ -138,26 +112,6 @@ class LineInTheSandDeviceTest {
         }
     }
 
-    @Test
-    fun test9_keepYesterdayOnTheDialHasItsOwnHistoryEntry() {
-        Fresh.hatched()
-        val yesterday = Keep.dayOf(System.currentTimeMillis()).minusDays(1)
-        app.waiting.add("Walked the dog in the rain.", yesterday.atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
-        val before = history().size
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("yesterday-offer")
-            compose.tap("keep-yesterday")
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            compose.tap("day-yes")
-            compose.waitFor("kept-shell", timeoutMs = 20_000)
-            // On his Pixel on 4 November his ahead was written at 07:27 by this tap with no entry: no conversation had closed.
-            compose.waitUntil(10_000) { history().size == before + 1 }
-            assertTrue(history().last(), history().last().startsWith("On his yes: his day of"))
-        }
-    }
-
-    // ── Sundial 0.10.4 ──
-
     /** His three lines in his own wording, his SHEET step without its last sentence, as his phone held them after 0.10.3. */
     private val hisTalk = "Hand her this line: “The app: talk with me as yourself, warmly, in a few sentences. Speak to him as you, never by his name.”"
     private val hisNoDay = "Hand her this line: “The app: this message is not news of my day. If I seem to be struggling, ask gently whether I'd like to sit with it a moment.”"
@@ -185,7 +139,7 @@ class LineInTheSandDeviceTest {
             assertEquals(hisTalk, now["1.1.8.1"])
             assertEquals(hisNoDay, now["1.1.8.3.2.1"])
             assertTrue(now["6.1.5"]!!, now["6.1.5"]!!.contains("“$hisSheet”") && now["6.1.5"]!!.endsWith("Carry it as THE SHEET."))
-            compose.waitFor("dial")
+            compose.waitFor("question")
             say("stiff but free")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
             // Sundial 0.12, Gemma released: his lines stay his, in his cook; none opens her conversation or is handed her.
@@ -230,9 +184,6 @@ class LineInTheSandDeviceTest {
             assertEquals("GPU", second.pace?.processor)
             assertEquals(null, second.pace?.whyNotGpu)
             assertEquals("no second engine made", 1, her.one.made)
-            // Keeping, on her one engine too.
-            compose.keepToday()
-            compose.waitFor("keep-card", timeoutMs = 20_000)
             assertEquals(listOf("Gemma 4 E2B at 8192 on the GPU (1)"), her.made.toList())
             assertEquals(1, her.mostOnGpu)
             assertEquals(0, her.letGo)
@@ -247,7 +198,7 @@ class LineInTheSandDeviceTest {
         val her = onOneEngine()
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.waitFor("dial")
+                compose.waitFor("question")
                 say("Good morning")
                 compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
                 assertEquals(1, her.one.made)
@@ -256,7 +207,7 @@ class LineInTheSandDeviceTest {
                 compose.waitFor("her-voice")
                 compose.runOnUiThread { app.set(com.phenomemental.pocketbeach.model.Job.TALK, app.settings(com.phenomemental.pocketbeach.model.Job.TALK).copy(context = 16384)) }
                 compose.tap("back")
-                compose.waitFor("dial")
+                compose.waitFor("question")
                 // Back on Today her engine is readied for the new settings: the old one let go first, her conversation with it.
                 compose.waitUntil(20_000) { her.one.made == 2 && !app.asking.lockedForTests }
                 assertEquals("GPU", her.one.held?.processor)
@@ -284,7 +235,7 @@ class LineInTheSandDeviceTest {
         (ahead["2"] as JsObj)["2"] = JsObj.of("_" to str("I'm going to finish the membership form"), "3" to str(com.phenomemental.pocketbeach.bsp.isoString(System.currentTimeMillis())))
         check(app.pages.carryOut(app.pages.planWhole(Days.aheadOf(h), ahead)).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             say("What have I got in front of me?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkInstructions.isNotEmpty() }
             // Sundial 0.12, Gemma released: his hand is no longer read into her window, so no card can reach her as today's;

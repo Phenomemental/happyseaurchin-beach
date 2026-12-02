@@ -60,6 +60,7 @@ fun ChatFrame(
     model: Model,
     nav: Nav,
     details: Boolean,
+    talk: Boolean = true,
     onTalks: () -> Unit = {},
     onShare: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
@@ -79,9 +80,12 @@ fun ChatFrame(
                 Text("SUNDIAL", style = Type.label.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.5f, androidx.compose.ui.unit.TextUnitType.Em)), color = ink.soft, maxLines = 1, modifier = Modifier.testTag("wordmark"))
                 Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)), style = Type.small.copy(fontFeatureSettings = "smcp, lnum"), color = ink.soft, maxLines = 1, modifier = Modifier.testTag("today-date"))
             }
-            RoundMark("New conversation", { asking.newConversation() }, tag = "new-conversation", enabled = asking.stage !is Asking.Stage.Thinking && !asking.benchRunning) { c -> drawNew(c) }
+            // Sundial 0.13.12: a new conversation, and this conversation's menu, only in Talk: in Write there is a page, never a
+            // conversation to restart. The new conversation's mark is a speech bubble with a plus: it means talk, never a new page.
+            if (talk) RoundMark("New conversation", { asking.newConversation() }, tag = "new-conversation", enabled = asking.stage !is Asking.Stage.Thinking && !asking.benchRunning) { c -> drawNewTalk(c) }
+            else Box(Modifier.size(80.dp))
             // Sundial 0.13.11: this conversation shared or saved as a file, and his others, behind ⋮, never as lines across the thread.
-            Box {
+            if (talk) Box {
                 var open by remember { mutableStateOf(false) }
                 RoundMark("This conversation", { open = true }, tag = "conversation-menu") { c -> drawDotsUpright(c) }
                 androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = ink.sheet, modifier = Modifier.testTag("conversation-menu-open")) {

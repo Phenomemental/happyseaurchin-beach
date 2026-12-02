@@ -75,80 +75,6 @@ class SundialDeviceTest {
         compose.waitUntil(timeoutMs) { compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
-    fun hisWordsWaitAndKeepTodayKeepsThemInSundialsForm() {
-        Fresh.hatched()
-        val today = Keep.dayOf(System.currentTimeMillis())
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
-            compose.waitFor("own-question", "What’s with you")
-            say("Took the dog out with Sam by the river. I felt calm.")
-            compose.waitFor("say", timeoutMs = 20_000)
-            // (d) His words and their instant wait in the app's own file, never a block, until he keeps today.
-            compose.waitUntil(10_000) { app.waiting.of(today).map { it.words } == listOf("Took the dog out with Sam by the river. I felt calm.") }
-            assertTrue("nothing written to his now yet", app.storage.read(Days.NOW)?.contains("Took the dog out") != true)
-            // Keep today waits while she answers.
-            compose.waitUntil(20_000) { app.asking.settled }
-            compose.keepToday()
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            compose.waitFor("keep-title", "A walk by the river")
-            compose.waitFor("keep-places")
-            assertTrue("nothing written before his yes", app.storage.read(Days.NOW)?.contains("Took the dog out") != true)
-            compose.tap("day-yes")
-            // Sundial 0.10.1: the day kept shows as its shell, its title beneath; nothing of the record is pasted in.
-            compose.waitFor("kept-shell", "A walk by the river", timeoutMs = 20_000)
-            assertTrue("no heading, no record", none("keep-note") && none("keep-card"))
-            val now = app.storage.read(Days.NOW)!!
-            // The day's line in Sundial's form at today, his moment at its minute.
-            val line = Keep.dayText(com.phenomemental.pocketbeach.bsp.parseJson(now), today)!!
-            assertTrue(line, line.startsWith("A walk by the river\nYou took the dog out with Sam by the river."))
-            assertTrue(line, line.contains("Tomorrow: ring Jo about the music"))
-            assertTrue(now, now.contains("Took the dog out with Sam by the river. I felt calm."))
-            assertTrue("no P6", app.storage.read(Days.p6Of(h))?.contains("Took the dog out") != true)
-            // (a) Kept: they go from the waiting room.
-            assertTrue(app.waiting.all.isEmpty())
-            // A tap on the shell opens the day's page: its title, its lines, Tomorrow, its places line.
-            compose.tap("kept-shell")
-            compose.waitFor("day-page-title", "A walk by the river")
-            compose.waitFor("day-page-line", "You took the dog out with Sam by the river.")
-            compose.waitFor("day-page-tomorrow", "Tomorrow: ring Jo about the music")
-            compose.waitFor("day-page-places")
-            // The same page from Your days.
-            compose.menu("places-days")
-            compose.waitFor("days-count", "1 DAY")
-            compose.tap("strand:${Keep.dayAddress(today)}")
-            compose.waitFor("day-page-title", "A walk by the river")
-        }
-    }
-
-    @Test
-    fun yesterdaysWordsNotKeptAreOfferedFirst() {
-        Fresh.hatched()
-        val today = Keep.dayOf(System.currentTimeMillis())
-        val yesterday = today.minusDays(1)
-        val noon = yesterday.atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-        app.waiting.add("Walked the dog in the rain.", noon)
-        // Older words are let go as the day turns.
-        app.waiting.add("A word from three days ago.", noon - 2 * 86_400_000L)
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("yesterday-offer")
-            sees("You spoke yesterday and didn't keep it")
-            assertTrue("before today's question", none("own-question") && none("greet-question"))
-            compose.waitUntil(10_000) { app.waiting.all.map { it.words } == listOf("Walked the dog in the rain.") }
-            compose.tap("keep-yesterday")
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            compose.waitFor("keep-card-yesterday", "You spoke yesterday")
-            compose.tap("day-yes")
-            compose.waitFor("kept-shell", "A walk by the river", timeoutMs = 20_000)
-            val clock = com.phenomemental.pocketbeach.bsp.parseJson(app.storage.read(Days.NOW)!!)
-            // At yesterday's address, not today's.
-            assertTrue(Keep.dayText(clock, yesterday)!!.startsWith("A walk by the river"))
-            assertTrue(Keep.dayText(clock, today) == null)
-            assertTrue(app.waiting.all.isEmpty())
-            compose.waitFor("own-question")
-        }
-    }
-
-    @Test
     fun aDayKeptBeforeSundialIsCountedByItsAddress() {
         Fresh.hatched()
         val today = Keep.dayOf(System.currentTimeMillis())
@@ -250,7 +176,7 @@ class SundialDeviceTest {
         }
         // Set once: the dial asks no more.
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             Thread.sleep(1000)
             assertTrue(none("where-ask"))
         }
@@ -288,7 +214,7 @@ class SundialDeviceTest {
             Thread.sleep(1500)
             assertTrue("her reply is never taken out of view", shows("say", "You've done some of the id checks today") && shows("say", question))
             assertTrue("no card after her reply", none("sort-as-day") && none("keep-card") && none("where-day"))
-            assertTrue("Keep today, the one way, among the actions", !none("actions"))
+            assertTrue("the + in the message box", !none("plus"))
             assertTrue("no help line beneath an ordinary day", none("help-line"))
             // Fix 9: every step timed, in the workings.
             compose.waitFor("step", "her first words on screen, from his message")
@@ -467,11 +393,7 @@ class SundialDeviceTest {
                 mind.talkMessages.last().contains("(Sundial asked him, as the dial opened: What has this day held for you?)\nTook the dog out with Sam by the river. I felt calm."),
             )
             compose.waitUntil(20_000) { app.asking.settled }
-            compose.keepToday()
-            compose.waitFor("keep-card", timeoutMs = 20_000)
-            compose.tap("day-yes")
-            compose.waitFor("kept-shell", timeoutMs = 20_000)
-            // The same day, kept: a new conversation opens with the greeting alone.
+            // Sundial 0.13.12: no day waits to be kept. A new conversation opens with the greeting alone.
             compose.tap("new-conversation")
             compose.waitFor("greet-question", "What has this day held for you?", timeoutMs = 20_000)
             compose.waitFor("greet-said", "You said: \u201cTomorrow, ring Jo about the music.\u201d")

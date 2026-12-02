@@ -50,7 +50,7 @@ class WalkCheckDeviceTest {
     fun twentyAddressesSentAsTextAllArriveIntact() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             check()
             compose.waitFor("walk-check-result", "20 of 20 arrived intact.")
             assertEquals(20, mind.toolSettings.size)
@@ -67,7 +67,7 @@ class WalkCheckDeviceTest {
         Fresh.hatched()
         mind.toolNumbers = true
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             check()
             // Sent as numbers, every address is counted altered, the long one losing nothing here but its kind.
             compose.waitFor("walk-check-result", "0 of 20 arrived intact.")

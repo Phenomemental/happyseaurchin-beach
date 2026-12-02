@@ -62,7 +62,7 @@ class ReadFirstDeviceTest {
         Fresh.hatched()
         mind.talkScript += "```tool_code\nprint(bsp(block=\"passport:Phenomemental\"))\n```\nData received. Your passport says you belong to the Temporal Weavers Guild, as a Sovereign Observer."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             say("what does my passport tell you about how to work with me")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }
             val first = mind.talkMessages[0]
@@ -83,7 +83,7 @@ class ReadFirstDeviceTest {
         mind.talkScript += "Kindness first, at its heart."
         mind.talkScript += "Of course."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.asking.point(passport)
             compose.waitFor("pointer-chip-name", "passport:Phenomemental")
             say("how should you work with me?")
@@ -121,7 +121,7 @@ class ReadFirstDeviceTest {
     fun aRealWalkIsNotMarked() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.asking.point(passport)
             mind.walkArgs = mapOf("block" to "passport:Phenomemental", "spindle" to "1")
             mind.talkScript += "Data received: at 1 it says The heart."
@@ -140,7 +140,7 @@ class ReadFirstDeviceTest {
         Fresh.hatched()
         mind.talkScript += "I have read and fully learned the content of His file 02-bsp-walker.md. The documentation describes the **BSP (Block-Spindle-Point)** protocol. Data received and understood."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             app.asking.attach(com.phenomemental.pocketbeach.bsp.Chats.Attached("02-bsp-walker.md", "# The BSP walker\n\nBSP is a pure resolution algorithm for pscale JSON blocks.", block = false))
             say("Read the attached. Learn it.")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.size == 1 }

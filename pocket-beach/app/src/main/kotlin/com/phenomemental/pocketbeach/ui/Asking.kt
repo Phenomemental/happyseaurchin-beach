@@ -10,6 +10,7 @@ import com.phenomemental.pocketbeach.bsp.Asked
 import com.phenomemental.pocketbeach.bsp.Chats
 import com.phenomemental.pocketbeach.bsp.WalkTool
 import com.phenomemental.pocketbeach.bsp.Walking
+import com.phenomemental.pocketbeach.bsp.Writing
 import com.phenomemental.pocketbeach.bsp.Looping
 import com.phenomemental.pocketbeach.bsp.NothingRead
 import com.phenomemental.pocketbeach.bsp.Asks
@@ -558,7 +559,7 @@ class Asking(private val app: PocketApp) {
             var looped: String? = null
             val h = withContext(Dispatchers.IO) { hatched() }
             // Sundial 0.10: his words and their instant wait for Keep today, before his cook walks them (spine:pocket-beach 1.111178719915).
-            if (h != null) runCatching { app.waiting.add(q, e.at) }
+            // Sundial 0.13.12: talk is talk, kept as conversation; it no longer waits to be kept as his day. What he writes is Write.
             // Sundial 0.12, the plain chat (spine:pocket-beach 1.111178719993): his message walks no recipe and sets out no card;
             // the recipes and skills wait for 0.13. Her reply is all that follows his words.
             val readied = app.mind.steps?.take().orEmpty().map { "before his message, $it" }
@@ -1205,6 +1206,78 @@ class Asking(private val app: PocketApp) {
     /** Point at [p]: on until he lifts it; once only. */
     fun point(p: Pointing.Pointer) {
         if (p !in pointers) pointers += p
+        // Sundial 0.13.12: pointing is for talking with her.
+        mode = Mode.TALK
+    }
+
+    // ── Sundial 0.13.12, Write (agreed with Matthew on 2 December) ──
+
+    /** Where his words go: to her, as talk, or into his blocks, as writing. It stays where he last left it. */
+    enum class Mode { TALK, WRITE }
+
+    private val sundialPrefs get() = app.getSharedPreferences("sundial", android.content.Context.MODE_PRIVATE)
+
+    /** Talk or Write; a phone that has never chosen opens on Write: Sundial is about his writing. */
+    var mode by mutableStateOf(runCatching { if (sundialPrefs.getString("mode", "write") == "talk") Mode.TALK else Mode.WRITE }.getOrDefault(Mode.WRITE))
+        private set
+
+    fun chooseMode(m: Mode) {
+        mode = m
+        runCatching { sundialPrefs.edit().putString("mode", if (m == Mode.TALK) "talk" else "write").apply() }
+    }
+
+    /** Where his writing goes: today's page unless he has chosen another; it stays where he last left it. */
+    var into by mutableStateOf<Writing.Into>(runCatching { intoOf(sundialPrefs.getString("into", null)) }.getOrDefault(Writing.Into.Today))
+        private set
+
+    fun chooseInto(i: Writing.Into) {
+        into = i
+        chooseMode(Mode.WRITE)
+        runCatching { sundialPrefs.edit().putString("into", intoText(i)).apply() }
+    }
+
+    private fun intoText(i: Writing.Into): String = when (i) {
+        Writing.Into.Today -> "today"
+        is Writing.Into.Block -> "block:" + i.name + "\n" + i.address
+        is Writing.Into.New -> "new:" + i.name
+    }
+
+    private fun intoOf(t: String?): Writing.Into = when {
+        t == null || t == "today" -> Writing.Into.Today
+        t.startsWith("block:") -> t.removePrefix("block:").split("\n").let { Writing.Into.Block(it[0], it.getOrElse(1) { "" }) }
+        t.startsWith("new:") -> Writing.Into.New(t.removePrefix("new:"))
+        else -> Writing.Into.Today
+    }
+
+    /** His writing being kept, and why the last didn't land, if it didn't. */
+    var writing by mutableStateOf(false)
+        private set
+    var writeNote by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Keep what is in the box whole, where [into] says: nothing cut up, placed or added; her model never asked. Send is his
+     * yes: the chip showed where it goes before he sent it. A new block, once made, is carried on from then.
+     */
+    fun write() {
+        val words = question.trim()
+        if (words.isEmpty() || writing || benchRunning) return
+        val h = hatched() ?: return
+        val where = into
+        writing = true
+        writeNote = null
+        scope.launch {
+            val w = withContext(Dispatchers.IO) {
+                runCatching { Writing.write(app.pages, app.storage, h, where, words, System.currentTimeMillis()) }
+                    .getOrElse { Writing.Wrote(where, null, it.message ?: "it couldn't be written") }
+            }
+            writing = false
+            if (w.ok) {
+                question = ""
+                if (where is Writing.Into.New) chooseInto(Writing.Into.Block(where.name))
+                changed()
+            } else writeNote = "Not written: ${w.problem}"
+        }
     }
 
     /** Lift the pointer [p]. */

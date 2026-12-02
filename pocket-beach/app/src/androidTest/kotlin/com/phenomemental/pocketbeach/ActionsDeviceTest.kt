@@ -46,7 +46,7 @@ class ActionsDeviceTest {
     private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     private fun act(words: String) {
-        compose.tap("actions")
+        compose.plus("actions")
         compose.tap("action:$words")
     }
 
@@ -54,12 +54,12 @@ class ActionsDeviceTest {
     fun theTestRecipesDriveTheAppAndNothingIsWrittenWithoutHisYes() {
         Fresh.hatched()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
-            // Sundial 0.13.11: the actions control stands once he has hatched, Keep today among its actions; no test action before the test recipes stand.
-            compose.tap("actions")
-            compose.waitFor("action-keep-today")
-            assertEquals("no test action before the test recipes stand", 0, count("action:Hello"))
-            compose.tap("actions-not-now")
+            compose.waitFor("question")
+            // Sundial 0.13.12: no actions in the + before the test recipes stand (Keep today is gone: no day waits to be kept).
+            compose.tap("plus")
+            compose.waitFor("point")
+            assertEquals("no actions before the test recipes stand", 0, count("actions"))
+            androidx.test.espresso.Espresso.pressBack()
             // Made on his yes, his own kernel and cook untouched. As the app opens it brings his cook into his pocket, off the main
             // thread; read it once that has landed (the 0.13.10 release run read it before, and saw it appear after).
             val cookName = com.phenomemental.pocketbeach.bsp.Cook.cookOf(com.phenomemental.pocketbeach.bsp.Hatch.MATTHEW_HANDLE)
@@ -111,7 +111,7 @@ class ActionsDeviceTest {
 
             // A1 again: a changed line in the kernel changes what the app offers.
             check(app.pages.carryOut(app.pages.planChange(TestRecipes.KERNEL, "1", "ACTION: Say hello. Run cook:test 1.")).ok)
-            compose.tap("actions")
+            compose.plus("actions")
             compose.waitFor("action:Say hello")
             compose.tap("actions-not-now")
 
@@ -147,7 +147,7 @@ class ActionsDeviceTest {
         mind.jobScript += "The test block has a few parts to read, walk and add to."
         mind.jobScript += "What did you make or mend with your hands today?"
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("places-recipes")
             compose.tap("update-test-recipes")
             compose.waitFor("update-test-said")

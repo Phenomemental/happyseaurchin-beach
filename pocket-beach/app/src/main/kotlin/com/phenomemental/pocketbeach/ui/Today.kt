@@ -120,9 +120,8 @@ fun TodayDial(model: Model, nav: Nav) {
                 Text(pool.question, style = Type.body, color = ink.ink)
             } else for ((d, body) in resting.asReversed().take(3)) Text("${d.title}\n${Words.quoted(body, 240)}", style = Type.small, color = ink.ink)
         }
-    } else if (days.isNotEmpty() || moments.isNotEmpty()) {
-        Text(Words.sundial(app, "1.1", "tap the sundial for your days · hold it for where they rest"), style = Type.aside, color = ink.soft, modifier = Modifier.fillMaxWidth().testTag("dial-invite"))
     }
+    // Sundial 0.13.12: no line inviting a tap: the tap and the hold stay, quietly, until they become the way to explore his writing.
 
     // In summer, between midnight and one, the beach's day hasn't turned: said gently, in summer only.
     // True where summer time is an hour ahead of the beach's clock (Britain, Ireland, Portugal); elsewhere the day turns at another hour, and nothing is said.
@@ -136,34 +135,25 @@ fun TodayDial(model: Model, nav: Nav) {
     // Where he stands: asked once, the phone's rough location; else a town in Settings.
     WhereAsk(model, nav)
 
-    // (b) The day before, offered first, before today's question.
-    val yesterday = app.waiting.yesterday(today)
-    val card = asking.keepCard
-    if (yesterday != null && card == null && !asking.keeping) {
-        Column(Modifier.fillMaxWidth().testTag("yesterday-offer"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(Words.sundial(app, "2.5", "You spoke yesterday and didn't keep it."), style = Type.body.copy(fontStyle = FontStyle.Italic), color = ink.ink)
-            Action("Keep yesterday", { asking.keepToday(yesterday) }, Modifier.fillMaxWidth(), tag = "keep-yesterday")
-        }
-    } else if (asking.history.none { Keep.dayOf(it.at) == today } && card == null) {
-        // Her one question, with his tomorrow line before it; Sundial's own while she isn't ready.
+}
+
+/**
+ * Sundial 0.10, her one question as the dial opens, with his tomorrow line before it; Sundial's own while she isn't ready.
+ * Sundial 0.13.12: in Talk, at the head of the conversation, while nothing has been said today; no day waits to be kept, so no
+ * Keep yesterday and no keep card.
+ */
+@Composable
+fun Greeting(model: Model) {
+    val ink = LocalInk.current
+    val asking = model.app.asking
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); tick = System.currentTimeMillis() } }
+    val today = Keep.dayOf(tick)
+    if (asking.history.none { Keep.dayOf(it.at) == today }) {
         val g = asking.greeting?.takeIf { it.day == today }
         g?.tomorrow?.let { Text("You said: “Tomorrow, $it.”", style = Type.body.copy(fontStyle = FontStyle.Italic), color = ink.ink, modifier = Modifier.testTag("greet-said")) }
         Text(g?.question ?: ownQuestion(model, tick), style = if (g?.question != null) Type.body.copy(fontSize = Type.heading.fontSize) else Type.heading.copy(fontStyle = FontStyle.Italic), color = ink.ink, modifier = Modifier.testTag(if (g?.question != null) "greet-question" else "own-question"))
     }
-
-    // Sundial 0.10.1 (item 11): the one keep card, from his tap of Keep today, brought into view as it is set out.
-    val cardInView = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    LaunchedEffect(card?.walk) { if (card != null) { delay(300); runCatching { cardInView.bringIntoView() } } }
-    card?.let { k ->
-        Column(Modifier.fillMaxWidth().bringIntoViewRequester(cardInView), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeepCardView(model, k.card, asking.keeping, onPlace = { asking.placeKeep(it) }, onTick = { asking.tickKeep(it) }, onKeep = { asking.keepIt() }, onNotNow = { asking.notNowKeep() }, onPlaceMoment = { i, n -> asking.placeKeepMoment(i, n) })
-            k.fellBack?.let { Text(it, style = Type.small, color = ink.crimson) }
-        }
-    }
-    if (asking.keeping && card == null) Text("Setting out your day…", style = Type.aside, color = ink.soft, modifier = Modifier.testTag("keeping"))
-    // Sundial 0.10.1: a day kept shows as its shell, its title beneath; only what went wrong is said in words.
-    asking.keptShell?.takeIf { card == null && !asking.keeping }?.let { KeptShellView(model, nav, it) }
-    asking.keepNote?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("keep-note")) }
 }
 
 /**

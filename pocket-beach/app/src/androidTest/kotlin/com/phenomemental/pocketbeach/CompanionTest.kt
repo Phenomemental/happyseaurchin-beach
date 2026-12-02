@@ -312,7 +312,7 @@ class CompanionTest {
         Fresh.hatched()
         app.wire = away
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             compose.menu("places-room")
             compose.waitFor("room-box")
             compose.onNodeWithTag("room-box").performTextInput("Back on Tuesday")

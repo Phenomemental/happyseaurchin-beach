@@ -69,7 +69,7 @@ class WalkTurnDeviceTest {
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.2")
         mind.talkScript += "At 2.2 it says to log each one in the register."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             pointAtMembership()
             say("What's at 2.2?")
             compose.waitUntil(20_000) { app.asking.settled && mind.toolTurns.isNotEmpty() }
@@ -94,7 +94,7 @@ class WalkTurnDeviceTest {
         membership()
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.2")
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             // His words name the block: nothing is read in, and no walker is offered (no naming in the code).
             say("And what does my membership block say?")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }
@@ -116,7 +116,7 @@ class WalkTurnDeviceTest {
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.9")
         mind.talkScript += "There's no 2.9 in it; it has two ID checks."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             pointAtMembership()
             say("What's at 2.9?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.isNotEmpty() }
@@ -135,7 +135,7 @@ class WalkTurnDeviceTest {
         app.walkCheck = PocketApp.WalkChecked(19, 20, 1, System.currentTimeMillis(), "Gemma 4 E4B")
         mind.walkArgs = mapOf("block" to "membership", "spindle" to "2.9")
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             pointAtMembership()
             say("What's at 2.9?")
             compose.waitUntil(20_000) { app.asking.settled && mind.walkResults.isNotEmpty() }
@@ -158,7 +158,7 @@ class WalkTurnDeviceTest {
         // filter can catch a copy of his words before any of it shows.
         mind.talkScript += "Three steps stand in it. The second has two checks beneath it, and the third is the agreement to print and sign."
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("dial")
+            compose.waitFor("question")
             pointAtMembership()
             say("What do you make of it?")
             // Half her reply, shown while the turn is still going.
