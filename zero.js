@@ -26,8 +26,12 @@
   var LIVE_MS = 2 * 60 * 60 * 1000;   // a table with nothing for two hours no longer holds its place
   // The flip: a breath before the first card, a moment for each card, a breath after the last.
   var FLIP_LEAD = 2600, FLIP_STEP = 1400, FLIP_REST = 900;
+  // Out of time: a little after a person's two minutes are up, the table goes on without them by itself.
+  var GRACE_MS = 15000;
   if (LOCAL && params.get('fast')) { POLL_MS = 500; PAUSE_BEFORE_DEAL = 1200; WAIT_BEFORE_GO_ON = 4000; FLIP_LEAD = 300; FLIP_STEP = 160; FLIP_REST = 150; }   // a builder's test
+  if (LOCAL && params.get('fast')) GRACE_MS = 60000;      // a builder's test plays in seconds: nobody is passed over for being a moment slow
   if (LOCAL && params.get('wait')) WAIT_BEFORE_GO_ON = Number(params.get('wait')) || WAIT_BEFORE_GO_ON;
+  if (LOCAL && params.get('grace')) GRACE_MS = Number(params.get('grace')) || GRACE_MS;
   if (LOCAL && params.get('flip')) { FLIP_STEP = Number(params.get('flip').split(',')[0]) || FLIP_STEP; FLIP_LEAD = Number(params.get('flip').split(',')[1]) || FLIP_LEAD; }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -1486,7 +1490,8 @@
       if (!pick && !w) { n.textContent = n.dataset.end; return; }
       var left = pick ? pickLeft(h) : w.left;
       if (kind === 'mine' || kind === 'pickmine') {
-        n.textContent = left > 0 ? 'You have ' + clockWords(left) + '.' : S.host ? 'Time is up.' : kind === 'mine' ? 'Time is up. The host can go on without you.' : 'Time is up. The host can choose for you.';
+        n.textContent = left > 0 ? 'You have ' + clockWords(left) + '.' : kind === 'pickmine' ? (S.host ? 'Time is up.' : 'Time is up. The host can choose for you.')
+          : S.host ? 'Time is up. The table waits for you.' : 'Time is up. The table goes on without you in a moment.';
       } else if (!pick && w.phase === 'show' && left > WAIT_BEFORE_GO_ON - 10000) {
         n.textContent = n.dataset.end;          // a reveal takes a moment: no clock until it has dragged
       } else {
@@ -1593,8 +1598,15 @@
       box.appendChild(el('p', 'note', 'Dealing…'));
     }
   }
-  // "Go on without them": for the host, once the two minutes are up, by the
-  // same clock everyone sees. Left as it stands while nothing about it changes.
+  // Going on without someone out of time (spine:zero 4.28): they sit out that
+  // move only. The host is offered it the moment the two minutes are up, by
+  // the same clock everyone sees; a little after, the host's page does it by
+  // itself, so a table never stalls on someone who has stepped away. Never
+  // the host: the table is theirs, and waits for them.
+  function goOn(h, st, phase, who) {
+    return post('go', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · the table goes on without ' + names(who), data: { _: st.name, 1: phase, 2: who.join(',') } });
+  }
+  // The host's button. Left as it stands while nothing about it changes.
   function drawGoOn(t, h) {
     var old = $('m-goon');
     var w = S.host ? waitOn(t, h) : null;
@@ -1610,10 +1622,20 @@
     b.type = 'button';
     b.addEventListener('click', function () {
       b.disabled = true;
-      post('go', { who: S.name, at: Z.at(h.place), code: S.code, hand: h.n, text: S.code + ' · the table goes on without ' + names(who), data: { _: st.name, 1: phase, 2: who.join(',') } })
-        .then(function () { soon(); });
+      goOn(h, st, phase, who).then(function () { soon(); });
     });
     $('t-moves').appendChild(b);
+  }
+  // By itself, once the grace has passed: written once for those it names.
+  // Someone whose move reached the beach first keeps it; the beach's own
+  // order decides, not this page.
+  function autoGoOn(t, h) {
+    var w = waitOn(t, h);
+    if (!w || w.left > -GRACE_MS) return;
+    var who = w.who.filter(function (s) { return s !== S.seat; });
+    if (!who.length) return;
+    var st = w.st, phase = w.phase;
+    once('go:' + h.n + st.name + phase + ':' + who.join(','), function () { return goOn(h, st, phase, who); });
   }
 
   // ---- moves: seal, then show ---------------------------------------------------------------
@@ -1692,6 +1714,7 @@
     if (st && st.sealed && !st.shown) once('show:' + h.n + st.name, function () { return showMine(h, st); });
     if (!S.host) return;
     chatter(t, h);
+    autoGoOn(t, h);
     var key = sget(KEY);
     if (owesWords(t, h)) { once('bank:' + h.n, function () { return payWords(h); }); return; }
     if (st && !st.closed) {

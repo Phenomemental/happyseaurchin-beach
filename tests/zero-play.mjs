@@ -893,8 +893,10 @@ async function tableC(browser, base, beach) {
   check('C: every seat is taken', /Every seat is taken/.test(await host.page.textContent('#w-empty')));
   const saysBefore = calls.say;
   await host.page.click('#deal-go');
+  // After hand one every word carries a tail of its own, so that with the seats drawn afresh nobody's
+  // word can be the centre word itself, whichever word the winner chose (the page refuses that, rightly).
   const pool = ['beam', 'keeper', 'rocks', 'storm', 'gull', 'lens', 'spiral', 'foghorn', 'island', 'stairs', 'wick', 'mist'];
-  await Promise.all(ps.map((p, i) => play(p, h => (h === 1 && (i === 4 || i === 5)) ? 'Lamp' : pool[(i + h * 3) % pool.length] + (h > 1 ? 'x'.repeat(i) : ''), { voteIndex: i % 3, timeout: 300000, line: h => `${names[i]} keeps the light for hand ${h}.`, stake: 1 + (i % 3), eye: h => h === 1 ? 'mist' : null })));
+  await Promise.all(ps.map((p, i) => play(p, h => (h === 1 && (i === 4 || i === 5)) ? 'Lamp' : pool[(i + h * 3) % pool.length] + (h > 1 ? 'x'.repeat(i + 1) : ''), { voteIndex: i % 3, timeout: 300000, line: h => `${names[i]} keeps the light for hand ${h}.`, stake: 1 + (i % 3), eye: h => h === 1 ? 'mist' : null })));
   const t = await endChecks('C', beach, host.page, names);
   check('C: nine people, no computer seat', Object.keys(t.roster).length === 9 && Object.values(t.roster).every(r => r.kind === 'person'));
   check('C: Liam and Mona matched on Lamp and were knocked out', t.hands[0].out[seatOf(t, 'Liam')] && t.hands[0].out[seatOf(t, 'Mona')], JSON.stringify(t.hands[0].words));
@@ -1308,10 +1310,10 @@ async function tableI(browser, base, beach) {
 
 // The flip and the clock, watched closely: three people and no key, with the cards turned slowly enough to act on
 // (half a second a card, after a pause longer than a phone's wait between reads, so every phone has the words in time),
-// and eight seconds for a move in place of the test's four.
+// eight seconds for a move in place of the test's four, and eight more before the table goes on by itself.
 async function tableL(browser, base, beach) {
   console.log('L. The flip and the clock: cards turned one at a time on every phone together; the time left for a move');
-  const slow = base + '&flip=500,1600&wait=8000';
+  const slow = base + '&flip=500,1600&wait=8000&grace=8000';
   const host = await phone(browser, slow);
   const { code, link } = await hostOpens(host, 'Lena', 'beneath illumination');
   const max = await arrives(browser, link, 'Max'), noa = await arrives(browser, link, 'Noa');
@@ -1344,9 +1346,10 @@ async function tableL(browser, base, beach) {
     waits.filter(w => /\d$/.test(w)).every((w, k, a) => !k || Number(w.slice(-1)) < Number(a[k - 1].slice(-1))), JSON.stringify(waits));
   check('L: two phones show the same time, to the second or the one beside it: it is counted by the beach\'s clock, not each phone\'s own', together >= 3 && !apart, together + ' together, ' + apart + ' apart');
   await host.page.waitForSelector('#m-goon', { timeout: 6000 });
-  check('L: when the time is up the host is offered "Go on without Noa", and nothing happens by itself', (await host.page.textContent('#m-goon')) === 'Go on without Noa' && (await tableIn(beach, code)).phase === 'word');
+  const goes = () => Z.entriesIn(beach.blocks['pool:zero'], '', floorOf(beach.blocks['pool:zero'])).filter(e => Z.codeKey(e.code) === Z.codeKey(code) && e.kind === 'go');
+  check('L: the moment the time is up the host is offered "Go on without Noa"; the table itself waits a little longer', (await host.page.textContent('#m-goon')) === 'Go on without Noa' && (await tableIn(beach, code)).phase === 'word' && !goes().length);
   await noa.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="mine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 5000 }).catch(() => {});
-  check('L: and Noa is told plainly: "Time is up. The host can go on without you."', (await mineAt(noa)) === 'Time is up. The host can go on without you.', String(await mineAt(noa)));
+  check('L: and Noa is told plainly: "Time is up. The table goes on without you in a moment."', (await mineAt(noa)) === 'Time is up. The table goes on without you in a moment.', String(await mineAt(noa)));
   check('L: a guest is never offered the way on', !(await max.page.locator('#m-goon').count()));
   // the host waits; Noa seals after all
   await noa.page.fill('#m-word', 'kelp');
@@ -1370,6 +1373,7 @@ async function tableL(browser, base, beach) {
   check('L: every phone turns the first card at the same moment, by the beach\'s clock (within a second on these three)', starts.every(Boolean) && Math.max(...starts) - Math.min(...starts) < 1000, 'spread ' + (Math.max(...starts) - Math.min(...starts)) + ' ms');
   const h = t.hands[0], [sL, sM, sN] = seats;
   check('L: wrack and Wracks match and are struck; kelp stands', h.out[sL] && h.out[sM] && !h.out[sN] && JSON.stringify(h.survivors) === JSON.stringify([sN]));
+  check('L: a move sealed after the time is up, before the table has gone on, still counts: Noa was not passed over', h.words[sN] === 'kelp' && !goes().length);
   // after the flip: the eye asks as before
   const pressed = await noa.page.evaluate(() => { const b = document.querySelector('.picks.eye button[aria-pressed="true"]'); return b ? b.textContent : ''; });
   check('L: after the flip the table\'s eye asks as before; the word Noa tapped was matched since, so it is let go and nothing stands chosen', /Does any word not belong under illumination\? Tap one, or tap Skip\./.test(await noa.page.textContent('#t-moves')) &&
@@ -1430,6 +1434,35 @@ async function tableL(browser, base, beach) {
   await host.page.waitForFunction(() => /Hand three/.test(document.getElementById('t-phase').textContent), null, { timeout: 30000 });
   t = await tableIn(beach, code);
   check('L: the host chooses for her, and the table goes one level deeper', t.hands[1].pick >= 1 && t.hands[1].picker === sN && t.hands.length === 3 && t.hands[2].place.length === t.hands[1].place.length + 1, JSON.stringify({ pick: t.hands[1].pick, picker: t.hands[1].picker }));
+  // hand three: the host is never passed over, however long she takes
+  const w3 = ['frond', 'stipe', 'bladder'];
+  for (const k of [1, 2]) {
+    await ps[k].page.waitForFunction(() => /Hand three/.test(document.getElementById('t-phase').textContent) && !!document.getElementById('m-word'), null, { timeout: 30000 });
+    await ps[k].page.fill('#m-word', w3[k]);
+    await ps[k].page.click('#t-moves button[type=submit]');
+  }
+  await host.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="mine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 20000 });
+  const hostTold = await mineAt(host);
+  await host.page.waitForTimeout(11000);          // the eight seconds after which a guest would be passed over, and three more
+  t = await tableIn(beach, code);
+  check('L: the host is never passed over: long after her time is up the table still waits for her, and says so to her and to the others', hostTold === 'Time is up. The table waits for you.' && t.phase === 'word' && t.hands.length === 3 && !goes().length &&
+    /^Sealed\. Waiting for Lena · time is up$/.test(await noteAt(max)) && !(await max.page.locator('#m-goon').count()), JSON.stringify({ hostTold, phase: t.phase, goes: goes().length, max: await noteAt(max) }));
+  await host.page.fill('#m-word', w3[0]);
+  await host.page.click('#t-moves button[type=submit]');
+  // the table's eye: Lena and Max skip at once; Noa does nothing, and nobody taps anything
+  for (const p of [host, max]) { await p.page.waitForSelector('.picks.eye', { timeout: 30000 }); await p.page.locator('#t-moves button', { hasText: 'Skip' }).click(); }
+  await noa.page.waitForSelector('.picks.eye', { timeout: 30000 });
+  await host.page.waitForSelector('#m-goon', { timeout: 20000 });
+  await noa.page.waitForFunction(() => { const c = document.querySelector('#t-moves .clock[data-clock="mine"]'); return c && /^Time is up/.test(c.textContent); }, null, { timeout: 5000 }).catch(() => {});
+  check('L: when a guest\'s time is up the host is offered the way on at once, the guest is told the table goes on in a moment, and for that moment nothing is written', (await host.page.textContent('#m-goon')) === 'Go on without Noa' &&
+    (await mineAt(noa)) === 'Time is up. The table goes on without you in a moment.' && !goes().length, String(await mineAt(noa)));
+  for (let k = 0; k < 100 && !goes().length; k++) await host.page.waitForTimeout(200);
+  await noa.page.waitForSelector('#m-line', { timeout: 20000 });
+  t = await tableIn(beach, code);
+  const went = goes();
+  check('L: a little after, the table goes on without her by itself: written once by the host\'s page, naming her seat and the move, with no tap from anyone', went.length === 1 && went[0].who === 'Lena' && went[0].hand === 3 && went[0].data._ === 'eye' && went[0].data['1'] === 'seal' && went[0].data['2'] === String(sN) &&
+    t.hands[2].steps.eye.skipSeal[sN] === true && !t.hands[2].steps.eye.seals[sN], JSON.stringify(went.map(e => [e.who, e.hand, e.data])));
+  check('L: she sits out that move only: her word still stands, and she writes her sentence with the others', t.phase === 'line' && t.hands[2].ring.includes(sN) && t.hands[2].steps.line.need.includes(sN) && await noa.page.locator('#m-line').isVisible());
   await host.page.click('#t-close-go');
   await host.page.click('#t-close-yes');
   await host.page.waitForSelector('#lobby:not([hidden])');
