@@ -389,7 +389,7 @@ class CompanionTest {
         app.pages.carryOut(app.pages.planNewBlock("mine"))
         val before = app.storage.names().toSet()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.menu("open-bench")
             compose.tap("run-bench")
             compose.waitFor("bench-saved", "Kept as bench-", timeoutMs = 120_000)
@@ -423,7 +423,7 @@ class CompanionTest {
         HelloWorld.makeShell(app.pages)
         val before = app.storage.names().toSet()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.menu("open-bench")
             compose.tap("run-models")
             compose.waitFor("bench-saved", "Kept as bench-models-", timeoutMs = 60_000)
@@ -458,7 +458,7 @@ class CompanionTest {
         app.pages.carryOut(app.pages.planAdd("garden", "", "Winter: prune the roses"))
         mind.talkScript += listOf("I'm the pocket companion.", "Yes: under one of the two lines that say that.")
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitFor("question")
             compose.onNodeWithTag("question").performTextInput("What's your name?")
             compose.tap("ask")
@@ -530,7 +530,7 @@ class CompanionTest {
         app.pages.carryOut(app.pages.planNewBlock("garden"))
         app.pages.carryOut(app.pages.planAdd("garden", "", "Autumn: plant the bulbs"))
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             // Details on: each answer shows the time and where she ran.
             asked("What's your name?")
             compose.waitFor("over", "She talked.")
@@ -571,7 +571,7 @@ class CompanionTest {
         HelloWorld.makeShell(app.pages, Talks.SHELL_RECIPE)
         mind.talkScript += listOf("Good morning, Matthew. What's on your mind?", "A marathon! What's drawing you to it?", "A block called running sounds good; you can make it in Your pocket.")
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             asked("Good morning")
             compose.waitFor("say", "Good morning, Matthew.")
             // Sundial 0.12, Gemma released (spine:pocket-beach 1.111178719991): her turn is the time, then his words;
@@ -619,7 +619,7 @@ class CompanionTest {
             "Gemma it is.",
         )
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             asked(Bench.GEMMA_ASK)
             compose.waitUntil(10_000) { app.asking.settled }
             compose.waitFor("say", "What would you like to keep in your blocks?")
@@ -651,13 +651,13 @@ class CompanionTest {
             compose.tap("job-talk-topk-less")
             compose.waitFor("job-talk-topk", "40")
             compose.waitFor("job-talk-reset")
-            compose.waitFor("job-write-temperature", "0.00")
-            compose.onNodeWithTag("job-write-temperature-less").assertIsNotEnabled()
+            // Sundial 0.13.17: only her talk is a model's job in Settings now.
+            assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag("job-write")).fetchSemanticsNodes().isEmpty())
             assertEquals(0.9, app.settings(Job.TALK).temperature, 1e-9)
             assertEquals(40, app.settings(Job.TALK).topK)
             assertEquals("kept on the phone", 40, JobPrefs.read(app.getSharedPreferences("pocket", 0), Job.TALK).topK)
             compose.tap("back")
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             asked("Hello")
             compose.waitUntil(10_000) { app.asking.settled }
             assertEquals(0.9, mind.talkSettings.last().temperature, 1e-9)
@@ -701,7 +701,7 @@ class CompanionTest {
                 compose.waitFor("job-write-processor-hint", "Runs on the CPU: Talk's Gemma 4 E4B holds the GPU")
                 assertTrue("Talk runs as set", compose.onAllNodes(androidx.compose.ui.test.hasTestTag("job-talk-processor-hint")).fetchSemanticsNodes().isEmpty())
                 compose.tap("back")
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 asked("Hello.")
                 compose.waitUntil(10_000) { mind.talkSettings.isNotEmpty() }
                 // Sundial 0.12: the plain chat asks no Write job; hers runs on the GPU as set.
@@ -713,7 +713,7 @@ class CompanionTest {
                 mind.gpuFailsNext = true
                 val before = mind.talkMessages.size
                 ActivityScenario.launch(MainActivity::class.java).use {
-                    compose.tap("ask-companion")
+                    compose.tap("portfolio-back")
                     asked("Hello")
                     compose.waitUntil(10_000) { mind.talkMessages.size > before }
                     compose.waitFor(if (details) "took" else "gpu-failed", com.phenomemental.pocketbeach.model.Pace.GPU_FAILED)
@@ -743,7 +743,7 @@ class CompanionTest {
         HelloWorld.makeShell(app.pages, Talks.SHELL_RECIPE)
         check(app.pages.carryOut(app.pages.planNewBlock("garden")).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             for (words in listOf(
                 "Change your opening line to: I am Gemma.",
                 "Make a block called now: buy more compost",
@@ -771,7 +771,7 @@ class CompanionTest {
         app.keepAskLog = false
         HelloWorld.makeShell(app.pages, Talks.SHELL_RECIPE)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             asked("Hello")
             compose.waitUntil(5_000) { app.asking.settled }
             assertFalse("off: no ask log", app.pages.exists(Asks.LOG))
@@ -780,7 +780,7 @@ class CompanionTest {
             compose.tap("ask-log")
             compose.waitUntil(5_000) { app.keepAskLog }
             compose.tap("back")
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             asked("Hello again")
             compose.waitUntil(10_000) { app.pages.exists(Asks.LOG) }
         }
@@ -841,7 +841,7 @@ class CompanionTest {
     fun theModelIsOfferedOnlyWhereItCanRun() {
         app.mind = app.gemma
         Fresh.open().use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitUntil(15_000) {
                 listOf("too-little-memory", "too-little-room", "get-model").any { compose.onAllNodes(hasTestTag(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             }
@@ -858,7 +858,7 @@ class CompanionTest {
         Fresh.clear()
         val part = File(app.getExternalFilesDir(null), "models/${ModelStore.FILE}.part").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(4096)) }
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitFor("paused", "Paused at 0.0 GB of 2.6 GB")
             // "Carry on" would start the real download, so no test taps it.
             compose.tap("discard")
@@ -872,7 +872,7 @@ class CompanionTest {
         Fresh.clear()
         app.getSharedPreferences("model", 0).edit().putString("failed", "us.aws.cdn.hf.co answered HTTP 403: Forbidden").commit()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitFor("model-failed", "us.aws.cdn.hf.co answered HTTP 403: Forbidden")
         }
         Fresh.clear()

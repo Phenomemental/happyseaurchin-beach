@@ -1307,6 +1307,12 @@ class Asking(private val app: PocketApp) {
     /** Sundial 0.13.15: what his WRITE recipe said as it kept his words (a SAY step of his), shown beneath the page; null when nothing. */
     var writeSaid by mutableStateOf<String?>(null)
         private set
+    /** Sundial 0.13.17: the recipe his last write ran (its place in his cook, and its name), for "via your recipe WRITE" beneath the page. */
+    var wroteVia by mutableStateOf<Pair<String, String>?>(null)
+        private set
+
+    /** What a write did: what was kept, what his recipe said, the cook's note, and the recipe it ran. */
+    private class WriteRun(val wrote: Writing.Wrote, val said: List<String>, val note: String?, val via: Pair<String, String>? = null)
 
     /**
      * Keep what is in the box whole, where [into] says: nothing cut up, placed or added; her model never asked. Send is his
@@ -1320,11 +1326,16 @@ class Asking(private val app: PocketApp) {
         writing = true
         writeNote = null
         writeSaid = null
+        wroteVia = null
         scope.launch {
-            val (w, said, cookNote) = withContext(Dispatchers.IO) {
+            val run = withContext(Dispatchers.IO) {
                 runCatching { writeThroughKernel(h, where, words, System.currentTimeMillis()) }
-                    .getOrElse { Triple(Writing.Wrote(where, null, it.message ?: "it couldn't be written"), emptyList(), null) }
+                    .getOrElse { WriteRun(Writing.Wrote(where, null, it.message ?: "it couldn't be written"), emptyList(), null) }
             }
+            val w = run.wrote
+            val said = run.said
+            val cookNote = run.note
+            wroteVia = run.via
             writing = false
             if (w.ok) {
                 question = ""
@@ -1348,10 +1359,11 @@ class Asking(private val app: PocketApp) {
      * without keeping them, they stay in the box and the app says why. With no recipe for it in his kernel or the shipped one,
      * they are kept as before.
      */
-    private fun writeThroughKernel(h: String, where: Writing.Into, words: String, atMs: Long): Triple<Writing.Wrote, List<String>, String?> {
+    private fun writeThroughKernel(h: String, where: Writing.Into, words: String, atMs: Long): WriteRun {
         val loaded = Cook.load(h, app.storage, app.procedures)
         val note = loaded.note?.replaceFirstChar { it.lowercase() }
-        val (parsed, place) = loaded.walkFor(Cook.WRITES) ?: return Triple(Writing.write(app.pages, app.storage, h, where, words, atMs), emptyList(), note)
+        val (parsed, place) = loaded.walkFor(Cook.WRITES) ?: return WriteRun(Writing.write(app.pages, app.storage, h, where, words, atMs), emptyList(), note)
+        val via = place to (parsed.procedures[place]?.name ?: "cook $place")
         val world = AppWorld(h, emptyList()).also { it.sent = Triple(words, where, atMs) }
         val walk = Cook.Walk(parsed, world, "")
         walk.carried["THE WORDS"] = words
@@ -1360,9 +1372,9 @@ class Asking(private val app: PocketApp) {
         val said = walk.said.map { it.words }
         val kept = world.kept
         return when {
-            kept != null -> Triple(kept, said, note)
-            walk.waiting != null -> Triple(Writing.Wrote(where, null, "your recipe at cook $place waits for a card, which Write doesn't show; your words are still in the box"), said, note)
-            else -> Triple(Writing.Wrote(where, null, "your recipe at cook $place ended without keeping them, so they are still in the box"), said, note)
+            kept != null -> WriteRun(kept, said, note, via)
+            walk.waiting != null -> WriteRun(Writing.Wrote(where, null, "your recipe at cook $place waits for a card, which Write doesn't show; your words are still in the box"), said, note, via)
+            else -> WriteRun(Writing.Wrote(where, null, "your recipe at cook $place ended without keeping them, so they are still in the box"), said, note, via)
         }
     }
 

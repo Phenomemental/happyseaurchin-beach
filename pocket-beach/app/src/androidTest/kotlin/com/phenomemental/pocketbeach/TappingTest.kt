@@ -168,6 +168,8 @@ class TappingTest {
     @Test
     fun aTeachingBlockIsWalkedAndReadOnly() {
         Fresh.open().use {
+            // Sundial 0.13.17: the teaching blocks are on Engine blocks.
+            compose.menu("places-recipes")
             compose.tap("block:whetstone")
             compose.waitFor("line:2", "Selection-shape derivation")
             compose.tap("line:2")

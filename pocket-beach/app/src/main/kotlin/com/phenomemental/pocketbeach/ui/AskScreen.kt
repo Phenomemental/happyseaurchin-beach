@@ -187,7 +187,7 @@ fun AskScreen(model: Model, nav: Nav) {
         if (writing) {
             TodayDial(model, nav)
             // Sundial 0.13.14: while the held dial shows a block of his, only that block; today's page is back with today.
-            if (!model.app.asking.dialShowsBlock) WritePage(model)
+            if (!model.app.asking.dialShowsBlock) WritePage(model, nav)
         } else if (hatching.hatched != null) Greeting(model)
 
         ModelPart(model, modelState)

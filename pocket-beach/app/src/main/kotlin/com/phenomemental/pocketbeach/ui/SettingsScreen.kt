@@ -57,9 +57,8 @@ fun SettingsScreen(model: Model, nav: Nav) {
         Text("Her voice", style = Type.heading, color = ink.ink, modifier = Modifier.testTag("her-voice"))
         SmallerModel(model)
         Text(
-            "She is Gemma, running on this phone. Each of the companion's jobs has Edge's settings of its own. The phone keeps one engine, hers, on its GPU, " +
-                "and every conversation opens on it. A job set apart onto another model or context runs on the CPU: the engine is made again for it, " +
-                "and again for her after, which is slower. A change is used from the next thing you say in Ask.",
+            "She is Gemma, running on this phone, with Edge's settings for a model. The phone keeps one engine, hers, on its GPU, " +
+                "and every conversation opens on it. A change is used from the next thing you say to her in Talk.",
             style = Type.small, color = ink.soft,
         )
         val e4b by produceState<ModelState?>(null) {
@@ -72,7 +71,9 @@ fun SettingsScreen(model: Model, nav: Nav) {
         // The models a job can be set to: those on this phone.
         val ready = JobSettings.MODELS.filter { it == JobSettings.GEMMA_E2B || it == JobSettings.GEMMA_E4B && e4b is ModelState.Ready }
         BiggerModel(app, e4b)
-        for (job in Job.values()) JobPart(job, app.settings(job), ready, app.cpuWhy(job), follows = if (app.followsTalk(job)) app.settings(Job.TALK).model else null) { app.set(job, it) }
+        // Sundial 0.13.17 (Matthew, 3 December: "Talk, write, sort. In settings. I'm guessing these are obsolete too?"): only her
+        // talk is a model's job now; Write keeps his words whole with no model, and nothing sorts his day any more.
+        for (job in listOf(Job.TALK)) JobPart(job, app.settings(job), ready, app.cpuWhy(job), follows = if (app.followsTalk(job)) app.settings(Job.TALK).model else null) { app.set(job, it) }
 
         AskLog(model)
         ReachTheBeach(model, nav)

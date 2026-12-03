@@ -81,7 +81,7 @@ class SmallReleaseDeviceTest {
             assertTrue(compose.onAllNodes(hasTestTag("wearing"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             assertTrue(compose.onAllNodes(hasTestTag("speak-note"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             for (tag in listOf("menu", "new-conversation", "input-bar", "question", "speak", "ask")) compose.waitFor(tag)
-            assertTrue("the Shore isn't shown first", compose.onAllNodes(hasTestTag("ask-companion")).fetchSemanticsNodes().isEmpty())
+            assertTrue("the Shore isn't shown first", compose.onAllNodes(hasTestTag("portfolio-back")).fetchSemanticsNodes().isEmpty())
             say("Hello")
             compose.waitFor("his", "Hello")
             compose.waitFor("say", timeoutMs = 20_000)
@@ -91,7 +91,7 @@ class SmallReleaseDeviceTest {
             androidx.test.espresso.Espresso.pressBack()
             // The menu holds the rest of the app.
             compose.tap("menu")
-            for (tag in listOf("menu-blocks", "menu-teaching", "open-bench", "details", "menu-settings", "menu-about")) compose.waitFor(tag)
+            for (tag in listOf("places-today", "places-hand", "places-days", "places-talk", "places-talks", "places-room", "menu-blocks", "places-recipes", "open-bench", "details", "menu-settings", "menu-about")) compose.waitFor(tag)
             assertTrue(compose.onAllNodes(hasTestTag("save-conversation"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             androidx.test.espresso.Espresso.pressBack()
             // A new conversation: the thread begins empty, the one before kept in his history.
@@ -100,7 +100,7 @@ class SmallReleaseDeviceTest {
             compose.waitUntil(20_000) { app.pages.position(com.phenomemental.pocketbeach.bsp.Region.POCKET, "history:${Hatch.MATTHEW_HANDLE}")?.lines?.isNotEmpty() == true }
             // Your blocks: the Shore, beneath the chat.
             compose.menu("menu-blocks")
-            compose.waitFor("ask-companion")
+            compose.waitFor("portfolio-back")
             assertFalse(app.asking.stage is com.phenomemental.pocketbeach.ui.Asking.Stage.Thinking)
         }
     }

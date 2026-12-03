@@ -64,15 +64,29 @@
    "9": "She's marked where each moment sits. Tap a colour only to change it."
   },
   "3": {
-   "_": "YOUR PLACES: the menu, a name with its line beneath (sundial.html:6214-6226).",
-   "1": "Today — the sundial, as it is now",
-   "2": "Your days — every day you have kept, the newest first",
-   "3": "Your room — where people leave you a note",
-   "4": "Your hand — what you’re holding",
-   "5": "Your pocket — your blocks, in plain groups",
-   "6": "Your recipes — your cook and kernel: change a line and she behaves differently",
-   "7": "Settings — her voice, where you are, your name and your room",
-   "8": "About — what this is, and who made it"
+   "_": "YOUR PLACES: the menu, in three groups, Write, Talk and Blocks, each a name with its line beneath; then Settings and About.",
+   "1": {
+    "_": "Write",
+    "1": "Today — the sundial, and the page you write into",
+    "2": "To do — what you mean to do, in piles from within hours to this decade",
+    "3": "Your days — every day you have written, the newest first"
+   },
+   "2": {
+    "_": "Talk",
+    "1": "Talk with Gemma — your companion, on this phone",
+    "2": "Your conversations — the talks you have had with her",
+    "3": "Your room — where people leave you a note"
+   },
+   "3": {
+    "_": "Blocks",
+    "1": "Your portfolio — your own blocks",
+    "2": "Engine blocks — what Sundial runs on: your kernel, cook, passport and shell"
+   },
+   "4": {
+    "_": "More",
+    "1": "Settings — her voice, where you are, your name and your room",
+    "2": "About — what this is, and who made it"
+   }
   },
   "4": {
    "_": "YOUR DAYS AND WHERE THEY REST.",

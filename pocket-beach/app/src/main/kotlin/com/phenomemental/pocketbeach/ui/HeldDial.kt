@@ -145,7 +145,9 @@ fun YourBlocks(model: Model, onPick: (String) -> Unit, onDone: () -> Unit) {
     val app = model.app
     val blocks by produceState(emptyList<Pair<com.phenomemental.pocketbeach.bsp.BlockSummary, Set<Int>>>(), model.version) {
         value = withContext(Dispatchers.IO) {
-            runCatching { app.pages.shore().mine.map { it to BlockDial.filled(app.pages, it.name) } }.getOrDefault(emptyList())
+            // Sundial 0.13.17: his portfolio, as Your portfolio lists it; the engine's blocks are on Engine blocks.
+            val h = com.phenomemental.pocketbeach.bsp.Hatch.hatched(app.storage)
+            runCatching { app.pages.shore().mine.filter { h == null || !com.phenomemental.pocketbeach.bsp.Engine.isEngine(it.name, h) }.map { it to BlockDial.filled(app.pages, it.name) } }.getOrDefault(emptyList())
         }
     }
     Dialog(onDismissRequest = onDone) {
