@@ -65,7 +65,7 @@ class HatchDeviceTest {
     @Test
     fun theWelcomeBearsAShellOfFourAndSheWearsIt() {
         Fresh.open().use {
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitFor("hatch-opening", Hatching.OPENING)
             compose.tap("hatch-new")
             compose.waitFor("hatch-question", "A handle")
@@ -100,7 +100,7 @@ class HatchDeviceTest {
             HelloWorld.makeShell(app.pages, Talks.SHELL_RECIPE)
             check(app.pages.carryOut(app.pages.planAdd(HelloWorld.SHELL, "", "Matthew calls me Gemma.")).ok)
             check(app.pages.carryOut(app.pages.planNewBlock("garden")).ok)
-            compose.tap("ask-companion")
+            compose.tap("portfolio-back")
             compose.waitFor("hatch-opening")
             // The file picker can't be driven: the file, as Ask reads it.
             val passport = JsObj.of("_" to str("Matthew Bushell — digital social innovator."), "1" to str("The heart."))

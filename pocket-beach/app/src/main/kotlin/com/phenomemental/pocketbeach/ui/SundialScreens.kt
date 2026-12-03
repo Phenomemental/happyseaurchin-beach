@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phenomemental.pocketbeach.bsp.Cook
 import com.phenomemental.pocketbeach.bsp.Days
+import com.phenomemental.pocketbeach.bsp.Engine
 import com.phenomemental.pocketbeach.bsp.DialMath
 import com.phenomemental.pocketbeach.bsp.Hatch
 import com.phenomemental.pocketbeach.bsp.JsObj
@@ -86,23 +90,36 @@ fun Nav.toPlace(screen: Screen) {
     }
 }
 
-/** Your places: Sundial's menu (sundial.html:6011-6250), YOURS and then Settings and About. */
+/**
+ * Your places: Sundial's menu. Sundial 0.13.17 (agreed with Matthew on 3 December, "a lack of design cohesion"): three groups,
+ * Write (Today, To do, Your days), Talk (Talk with Gemma, Your conversations, Your room) and Blocks (Your portfolio, Engine
+ * blocks); then Settings and About; the workings quietly at the foot.
+ */
 @Composable
 fun PlacesSheet(model: Model, nav: Nav, close: () -> Unit) {
     val ink = LocalInk.current
     val app = model.app
     fun item(at: String, fallback: String) = Words.sundial(app, "3.$at", fallback).split(" — ", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-    val yours = listOf(
-        Triple(item("1", "Today — the sundial, as it is now"), Screen.Ask, "places-today"),
-        Triple(item("2", "Your days — every day you have kept, the newest first"), Screen.Days, "places-days"),
-        Triple(item("3", "Your room — where people leave you a note"), Screen.Room, "places-room"),
-        Triple(item("4", "Your hand — what you’re holding"), Screen.Hand, "places-hand"),
-        Triple(item("5", "Your pocket — your blocks, in plain groups"), Screen.Shore, "menu-blocks"),
-        Triple(item("6", "Your recipes — your cook and kernel"), Screen.Recipes, "places-recipes"),
+    class Place(val words: Pair<String, String>, val tag: String, val go: () -> Unit)
+    val groups = listOf(
+        Words.sundial(app, "3.1", "Write") to listOf(
+            Place(item("1.1", "Today — the sundial, and the page you write into"), "places-today") { nav.toPlace(Screen.Ask) },
+            Place(item("1.2", "To do — what you mean to do, in piles from within hours to this decade"), "places-hand") { nav.toPlace(Screen.Hand) },
+            Place(item("1.3", "Your days — every day you have written, the newest first"), "places-days") { nav.toPlace(Screen.Days) },
+        ),
+        Words.sundial(app, "3.2", "Talk") to listOf(
+            Place(item("2.1", "Talk with Gemma — your companion, on this phone"), "places-talk") { app.asking.chooseMode(Asking.Mode.TALK); nav.toPlace(Screen.Ask) },
+            Place(item("2.2", "Your conversations — the talks you have had with her"), "places-talks") { nav.toPlace(Screen.Talks) },
+            Place(item("2.3", "Your room — where people leave you a note"), "places-room") { nav.toPlace(Screen.Room) },
+        ),
+        Words.sundial(app, "3.3", "Blocks") to listOf(
+            Place(item("3.1", "Your portfolio — your own blocks"), "menu-blocks") { nav.toPlace(Screen.Shore) },
+            Place(item("3.2", "Engine blocks — what Sundial runs on: your kernel, cook, passport and shell"), "places-recipes") { nav.toPlace(Screen.Recipes) },
+        ),
     )
     val more = listOf(
-        Triple(item("7", "Settings — her voice, where you are, your name and your room"), Screen.Settings, "menu-settings"),
-        Triple(item("8", "About — what this is, and who made it"), Screen.About, "menu-about"),
+        Place(item("4.1", "Settings — her voice, where you are, your name and your room"), "menu-settings") { nav.go(Screen.Settings) },
+        Place(item("4.2", "About — what this is, and who made it"), "menu-about") { nav.go(Screen.About) },
     )
     Column(Modifier.fillMaxSize().background(ink.paper).windowInsetsPadding(WindowInsets.safeDrawing).testTag("places")) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 18.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -111,19 +128,19 @@ fun PlacesSheet(model: Model, nav: Nav, close: () -> Unit) {
             Text("SUNDIAL", style = Type.label.copy(letterSpacing = 0.5.sp), color = ink.soft)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Label("Yours")
-            for ((words, screen, tag) in yours) PlaceRow(words.first, words.second, tag) { close(); nav.toPlace(screen) }
+            groups.forEachIndexed { i, (label, places) ->
+                if (i > 0) Rule()
+                Label(label)
+                for (p in places) PlaceRow(p.words.first, p.words.second, p.tag) { close(); p.go() }
+            }
             Rule()
-            for ((words, screen, tag) in more) PlaceRow(words.first, words.second, tag) { close(); if (screen == Screen.Settings || screen == Screen.About) nav.go(screen) else nav.toPlace(screen) }
-            // The workings, quietly at the foot: the teaching blocks, the bench, and the workings shown (Sundial 0.13.11: saving the conversation is in it).
+            for (p in more) PlaceRow(p.words.first, p.words.second, p.tag) { close(); p.go() }
+            // The workings, quietly at the foot: the bench, and the workings shown (Sundial 0.13.11: saving the conversation is in it).
             Rule()
             Label("The workings")
             val asking = app.asking
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TextLink("Teaching blocks", { close(); nav.toPlace(Screen.Shore) }, tag = "menu-teaching")
                 TextLink(if (asking.benchRunning) "See the bench" else "Bench", { close(); nav.go(Screen.Bench) }, tag = "open-bench")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TextLink(if (app.showDetails) "Show the workings: on" else "Show the workings: off", { app.showDetails = !app.showDetails }, tag = "details")
             }
             // Sundial 0.10.1: the help line lives here and in About; beneath her reply only when his words show danger.
@@ -317,7 +334,10 @@ fun RoomScreen(model: Model, nav: Nav) {
     }
 }
 
-/** Your hand: what he's holding, from his ahead, pile by pile. */
+/**
+ * To do (Your hand until Sundial 0.13.17; Matthew, 3 December: "my hand is important. It's a to do list. That's very useful.
+ * Maybe call it that?"): what he means to do, from his ahead, pile by pile; and a box to add one himself, on the pile he picks.
+ */
 @Composable
 fun HandScreen(model: Model, nav: Nav) {
     val ink = LocalInk.current
@@ -346,8 +366,39 @@ fun HandScreen(model: Model, nav: Nav) {
     var asking by remember { mutableStateOf<String?>(null) }
     var taking by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
-    Page(onBack = { nav.back() }, top = { Text("Your hand", style = Type.name, color = ink.ink) }) {
-        if (piles.isEmpty()) Text("Nothing on your hand yet. When you tell her what you mean to do, it comes here.", style = Type.aside, color = ink.soft)
+    // Sundial 0.13.17: a card he adds himself, today's pile unless he picks another.
+    var typed by rememberSaveable { mutableStateOf("") }
+    var pile by rememberSaveable { mutableStateOf(2) }
+    var adding by remember { mutableStateOf(false) }
+    Page(onBack = { nav.back() }, top = { Text("To do", style = Type.name, color = ink.ink) }) {
+        if (h != null) Column(Modifier.fillMaxWidth().testTag("todo-add-part"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PaperField(typed, { typed = it; note = null }, "Something you mean to do", singleLine = true, tag = "todo-words")
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Days.PILES.forEachIndexed { i, p ->
+                    val on = pile == i + 1
+                    Text(
+                        p, style = Type.small, color = if (on) ink.paper else ink.ink,
+                        modifier = Modifier.background(if (on) ink.crimson else ink.paper, RoundedCornerShape(14.dp))
+                            .border(1.dp, if (on) ink.crimson else ink.rule, RoundedCornerShape(14.dp))
+                            .clickable { pile = i + 1 }.padding(horizontal = 10.dp, vertical = 6.dp).testTag("todo-pile:${i + 1}"),
+                    )
+                }
+            }
+            Action("Add it to ${Days.PILES[pile - 1]}", {
+                val words = typed.trim()
+                if (words.isNotEmpty() && !adding) {
+                    adding = true
+                    scope.launch {
+                        val why = withContext(Dispatchers.IO) { runCatching { Days.addCard(h, pile, words, System.currentTimeMillis(), app.pages, app.storage) }.getOrElse { it.message ?: "it couldn't be added" } }
+                        if (why == null) typed = ""
+                        note = why?.let { "It wasn't added: $it." }
+                        adding = false
+                        model.changed()
+                    }
+                }
+            }, Modifier.fillMaxWidth(), enabled = typed.isNotBlank() && !adding, strong = true, tag = "todo-add")
+        }
+        if (piles.isEmpty()) Text("Nothing to do yet. Add one above.", style = Type.aside, color = ink.soft, modifier = Modifier.testTag("todo-empty"))
         for ((pile, cards) in piles) {
             Label(pile)
             for ((at, c) in cards) {
@@ -376,24 +427,90 @@ fun HandScreen(model: Model, nav: Nav) {
             }
         }
         note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("hand-note")) }
-        if (h != null) TextLink("Open it in your pocket", { nav.go(Screen.Block(Region.POCKET, Days.aheadOf(h), "")) }, tag = "hand-open")
+        if (h != null) TextLink("Open it as a block", { nav.go(Screen.Block(Region.POCKET, Days.aheadOf(h), "")) }, tag = "hand-open")
     }
 }
 
-/** Your recipes: his cook and kernel, his to change; change a line and she behaves differently. */
+/**
+ * Engine blocks (Your recipes until Sundial 0.13.17; Matthew, 3 December: "it's kernel, cook and recipes that we need to be clear
+ * about what's being read", and "engine blocks for Kernel, Cook, recipes, passport, shell ... and for the others, my portfolio"):
+ * whether his kernel and cook run as his; what each moment of Sundial runs, in plain words, with the recipe's steps; the sentences
+ * a recipe can use; and his engine blocks, each with what it is for. The teaching blocks and the app's own are here too.
+ */
 @Composable
 fun RecipesScreen(model: Model, nav: Nav) {
     val ink = LocalInk.current
-    val h = Hatch.hatched(model.app.storage)
-    Page(onBack = { nav.back() }, top = { Text("Your recipes", style = Type.name, color = ink.ink) }) {
-        Text("Your cook holds what she does with your words: each step a sentence. Your kernel says which of them each moment runs. Change a line, and she does what it now says.", style = Type.body, color = ink.ink)
+    val app = model.app
+    val h = Hatch.hatched(app.storage)
+    val engine by produceState<Pair<Engine.Status, List<Engine.Moment>>?>(null, model.version) {
+        value = withContext(Dispatchers.IO) { h?.let { runCatching { Engine.read(it, app.storage, app.procedures) }.getOrNull() } }
+    }
+    val shore by produceState<com.phenomemental.pocketbeach.bsp.ShoreView?>(null, model.version) { value = withContext(Dispatchers.IO) { runCatching { app.pages.shore() }.getOrNull() } }
+    var sentences by rememberSaveable { mutableStateOf(false) }
+    Page(onBack = { nav.back() }, top = { Text("Engine blocks", style = Type.name, color = ink.ink) }) {
+        Text(
+            "What Sundial runs on. Your kernel says what each moment runs; your cook holds the recipes, each step a sentence. Change a line, and Sundial does what it now says.",
+            style = Type.body, color = ink.ink,
+        )
         if (h == null) Text("They come with your shell.", style = Type.aside, color = ink.soft)
-        else {
-            TextLink("Your cook", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), "")) }, style = Type.body, tag = "recipes-cook")
-            TextLink("Your kernel", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.kernelOf(h), "")) }, style = Type.body, tag = "recipes-kernel")
-            // Sundial 0.13.16: what 6 holds now (0.13.15): the greeting and what writing does; 6.1, 6.2 and 6.4 wait to be cleared out.
-            Text("At 6 of your cook: the greeting (6.3), and what happens when you write (6.5, WRITE). 6.1, 6.2 and 6.4 are no longer used.", style = Type.small, color = ink.soft)
+        engine?.let { (status, moments) ->
+            Text((if (status.own) "✓ " else "✕ ") + status.said, style = Type.body, color = if (status.own) ink.ink else ink.crimson, modifier = Modifier.testTag("engine-status"))
+            for (n in status.notes) Text(n, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("engine-note"))
+            Label("What each moment runs")
+            for (m in moments) Column(Modifier.fillMaxWidth().testTag("moment:${m.at}"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(m.words, style = Type.body.copy(fontStyle = FontStyle.Italic), color = if (m.runs) ink.ink else ink.soft, modifier = Modifier.testTag("moment-words:${m.at}"))
+                when {
+                    !m.runs -> Text("Kernel ${m.at}, not used: ${m.why}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-unused:${m.at}"))
+                    m.place != null && m.recipe != null -> {
+                        val at = m.place.orEmpty().removePrefix("cook ")
+                        TextLink("Kernel ${m.at} runs ${m.place}, ${m.recipe} ›", { nav.go(Screen.Block(Region.POCKET, Cook.cookOf(h!!), at)) }, tag = "moment-recipe:${m.at}")
+                        for (st in m.steps) Text("${st.at}  ${st.sentence}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-step"))
+                    }
+                    m.place != null -> Text("Kernel ${m.at} runs ${m.place}.", style = Type.small, color = ink.soft)
+                    else -> Text("Kernel ${m.at}: " + m.line.substringAfter(". ", m.line), style = Type.small, color = ink.soft)
+                }
+            }
+            TextLink(if (sentences) "Hide the sentences a recipe can use" else "The sentences a recipe can use ›", { sentences = !sentences }, tag = "engine-sentences")
+            if (sentences) for (x in Engine.SENTENCES) Column(Modifier.fillMaxWidth().testTag("engine-sentence"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(x.does, style = Type.small, color = ink.ink)
+                Text(x.example, style = Type.small.copy(fontStyle = FontStyle.Italic), color = ink.soft)
+            }
+        }
+        if (h != null) {
+            Label("Your engine blocks")
+            val named = listOf(Cook.kernelOf(h) to "recipes-kernel", Cook.cookOf(h) to "recipes-cook", Hatch.passportOf(h) to "engine-passport",
+                Hatch.shellOf(h) to "engine-shell", Hatch.historyOf(h) to "engine-history", Hatch.stashOf(h) to "engine-stash", Days.p6Of(h) to "engine-p6")
+            val mine = shore?.mine.orEmpty()
+            val others = mine.filter { b -> Engine.isEngine(b.name, h) && named.none { it.first == b.name } }.map { it.name }
+            Sheet {
+                (named.filter { (n, _) -> app.pages.exists(n) } + others.map { it to "engine:$it" }).forEachIndexed { i, (n, tag) ->
+                    if (i > 0) Rule()
+                    Column(Modifier.fillMaxWidth().clickable { nav.go(Screen.Block(Region.POCKET, n, "")) }.padding(vertical = 10.dp).testTag(tag)) {
+                        Text(n, style = Type.name, color = ink.ink)
+                        Engine.purpose(n, h)?.let { Text(it, style = Type.aside, color = ink.soft) }
+                    }
+                }
+            }
             TestRecipesPart(model, nav)
+        }
+        shore?.let { loaded ->
+            Label("Teaching blocks, to read")
+            Sheet {
+                loaded.teaching.forEachIndexed { i, b ->
+                    if (i > 0) Rule()
+                    BlockRow(b) { nav.go(Screen.Block(Region.TEACHING, b.name, "")) }
+                }
+            }
+            // 0.8: once he has hatched, the app's own blocks are in a region of their own, which she never sees; his to look at here.
+            if (loaded.hidden.isNotEmpty()) {
+                Label("The app's own, which she never sees")
+                Sheet {
+                    loaded.hidden.forEachIndexed { i, b ->
+                        if (i > 0) Rule()
+                        BlockRow(b) { nav.go(Screen.Block(Region.POCKET, b.name, "")) }
+                    }
+                }
+            }
         }
     }
 }

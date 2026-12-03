@@ -88,7 +88,7 @@ fun whereSaid(asking: Asking): Pair<String, String> = when (asking.mode) {
  * (its lines, his last at the foot), or the new block his writing will open.
  */
 @Composable
-fun WritePage(model: Model) {
+fun WritePage(model: Model, nav: Nav) {
     val ink = LocalInk.current
     val app = model.app
     val asking = app.asking
@@ -143,6 +143,11 @@ fun WritePage(model: Model) {
         asking.writeNote?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("write-note")) }
         // Sundial 0.13.15: what his WRITE recipe said, in the app's own voice, never hers.
         asking.writeSaid?.let { Text(it, style = Type.aside, color = ink.soft, modifier = Modifier.testTag("write-said")) }
+        // Sundial 0.13.17 (Matthew, 3 December: be clear about what's being read): the recipe his writing just ran, a tap from here.
+        val h = Hatch.hatched(app.storage)
+        asking.wroteVia?.let { (place, name) ->
+            if (h != null) TextLink("via your recipe $name ›", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), place)) }, style = Type.small, tag = "write-via")
+        }
     }
 }
 

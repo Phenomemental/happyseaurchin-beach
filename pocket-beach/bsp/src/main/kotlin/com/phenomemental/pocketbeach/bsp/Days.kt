@@ -339,6 +339,24 @@ object Days {
         return problem
     }
 
+    /**
+     * Sundial 0.13.17, To do (agreed with Matthew on 3 December: "my hand is important. It's a to do list"): a card he adds
+     * himself, [words] on [pile] (1 within hours … 7 this decade) of his ahead, stamped [nowMs] at 3 as every card is; his ahead
+     * made as it begins when it isn't there yet. Null when added, else why not (a pile holds nine).
+     */
+    fun addCard(handle: String, pile: Int, words: String, nowMs: Long, pages: Pages, storage: BlockStorage): String? {
+        val w = words.trim()
+        if (w.isEmpty()) return "write the card first"
+        if (pile !in 1..PILES.size) return "there's no such pile"
+        val name = aheadOf(handle)
+        val ahead = storage.read(name)?.let { runCatching { parseJson(it) }.getOrNull() } as? JsObj ?: emptyAhead(handle)
+        val node = (ahead["$pile"] as? JsObj) ?: JsObj.of("_" to str(PILES[pile - 1])).also { ahead["$pile"] = it }
+        val free = (1..9).firstOrNull { !node.has("$it") || textOf(node["$it"]).isNullOrBlank() } ?: return "your hand's ${PILES[pile - 1]} pile holds nine already"
+        node["$free"] = JsObj.of("_" to str(w), "3" to str(isoString(nowMs)))
+        val done = runCatching { pages.carryOut(pages.planWhole(name, ahead)) }.getOrNull()
+        return if (done?.ok == true) null else done?.problem ?: "your hand couldn't be written"
+    }
+
     const val NOW_OPENING = "My now, on the clock (spine:now): each day's line at its date, and the week, month, season and year above it, in my words."
 
     fun emptyAhead(handle: String): JsObj = JsObj.of(

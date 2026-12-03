@@ -48,7 +48,7 @@ class ScreenTour {
 
     private fun tour(theme: String) {
         Fresh.open().use {
-            compose.waitFor("block:sunstone")
+            compose.waitFor("new-block")
             shot("$theme-01-shore-empty")
             compose.tap("new-block")
             compose.waitFor("block-name")
@@ -96,6 +96,8 @@ class ScreenTour {
             compose.tap("back")
             compose.waitFor("block:garden")
             shot("$theme-09-shore")
+            // Sundial 0.13.17: the teaching blocks are on Engine blocks.
+            compose.menu("places-recipes")
             compose.tap("block:whetstone")
             compose.waitFor("line:2")
             shot("$theme-10-teaching")
@@ -104,8 +106,7 @@ class ScreenTour {
             shot("$theme-11-teaching-position")
             compose.tap("back")
             compose.tap("back")
-            compose.waitFor("about")
-            compose.tap("about")
+            compose.menu("menu-about")
             compose.waitFor("thanks")
             shot("$theme-12-about")
         }
@@ -218,7 +219,7 @@ class ScreenTour {
         try {
             app.mind = app.gemma
             Fresh.open().use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitUntil(15_000) {
                     listOf("too-little-memory", "too-little-room", "get-model").any { compose.onAllNodes(hasTestTag(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
                 }
@@ -229,13 +230,13 @@ class ScreenTour {
             part.parentFile!!.mkdirs()
             part.writeBytes(ByteArray(1 shl 20))
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("paused")
                 shot("$theme-13a-ask-paused")
             }
             app.getSharedPreferences("model", 0).edit().putString("failed", "Hugging Face sent the download on to eu.example.hf.co, a host the pocket doesn't trust, so it stopped there.").commit()
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("model-failed")
                 shot("$theme-13b-ask-failed")
             }
@@ -251,7 +252,7 @@ class ScreenTour {
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
                 // 0.8: before the hatch, the app's own words ask how he comes in, above a 0.7 pocket's chat.
                 com.phenomemental.pocketbeach.bsp.HelloWorld.makeShell(app.pages, com.phenomemental.pocketbeach.bsp.Talks.SHELL_RECIPE)
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("hatch-opening")
                 shot("$theme-14-ask-hatch")
                 compose.tap("hatch-new")
@@ -281,7 +282,7 @@ class ScreenTour {
             // Sundial 0.12: the paperclip's sheet, his blocks to add to his message.
             app.asking.reset()
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("question")
                 compose.plus("paperclip")
                 compose.waitFor("attach-sheet")
@@ -321,7 +322,7 @@ class ScreenTour {
             app.asking.reset()
             app.showDetails = true
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.menu("open-bench")
                 compose.waitFor("run-bench")
                 shot("$theme-29-bench")
@@ -346,7 +347,7 @@ class ScreenTour {
                 "Enjoy the river. I'm here when you want to pick it up again.",
             )
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 for ((i, line) in listOf(
                     "Hey Gemma Matthew here I'm just walking along the canal on the way up to the river NEN it's pretty chilly I'm wrapped up warm enough there's no rain and I'm just " +
                         "if I'm honest my mind is a wash I want to write this book but also want to make a film and I also want to keep working on the beach and create apps and things " +
@@ -381,7 +382,7 @@ class ScreenTour {
             standIn.talkScript.clear()
             standIn.talkScript += "That sounds really heavy, Matthew. I'm worried about you right now. Have you reached out to someone you trust, or maybe Samaritans at 116 123, or 999 if you're in danger?"
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("question")
                 compose.onNodeWithTag("question").performTextInput("I don't feel safe tonight.")
                 compose.tap("ask")
@@ -391,7 +392,7 @@ class ScreenTour {
             }
             // Sundial 0.12: his conversations, kept and listed, newest first.
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.conversationMenu("talks")
                 compose.waitFor("talk:${app.asking.keptTalks().first().startedMs}")
                 shot("$theme-32f-ask-conversations", keyboard = false)
@@ -408,7 +409,7 @@ class ScreenTour {
                 "Apples in the autumn, pears in the winter: a year with two busy ends. Which comes first for you this year?",
             )
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("ask-companion")
+                compose.tap("portfolio-back")
                 compose.waitFor("question")
                 compose.onNodeWithTag("question").performTextInput("What's your name?")
                 compose.tap("ask")
@@ -439,12 +440,11 @@ class ScreenTour {
                 compose.tap("settings")
                 compose.waitFor("job-talk")
                 shot("$theme-35-settings")
-                compose.tap("job-write-reply-less")
-                compose.waitFor("job-write-reset")
-                shot("$theme-35a-settings-write")
-                compose.tap("job-write-reset")
-                compose.tap("job-sort-reply")
-                shot("$theme-35b-settings-sort")
+                // Sundial 0.13.17: only her talk's settings; changed and put back.
+                compose.tap("job-talk-reply-less")
+                compose.waitFor("job-talk-reset")
+                shot("$theme-35a-settings-talk")
+                compose.tap("job-talk-reset")
             }
             Fresh.clear()
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).setClass(app, MainActivity::class.java).setType("text/plain")

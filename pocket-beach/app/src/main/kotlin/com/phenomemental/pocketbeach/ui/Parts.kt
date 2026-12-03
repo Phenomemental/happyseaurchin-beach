@@ -78,6 +78,8 @@ fun Page(
     bottom: (@Composable RowScope.() -> Unit)? = null,
     end: (@Composable RowScope.() -> Unit)? = null,
     scroll: ScrollState? = null,
+    /** Sundial 0.13.17: the back arrow's tag, where it goes somewhere of its own (Your portfolio's, to Today). */
+    backTag: String = "back",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val ink = LocalInk.current
@@ -86,7 +88,7 @@ fun Page(
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 4.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Sundial 0.10: the three lines on every screen, opening Your places.
                 LocalPlaces.current?.let { open -> RoundMark("Your places", open, tag = "menu") { c -> drawMenu(c) } }
-                if (onBack != null) BackMark(onBack) else Spacer(Modifier.width(18.dp))
+                if (onBack != null) BackMark(onBack, backTag) else Spacer(Modifier.width(18.dp))
                 if (top != null) Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, content = top)
                 if (end != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = end)
             }
@@ -105,10 +107,10 @@ fun Page(
 }
 
 @Composable
-private fun BackMark(onBack: () -> Unit) {
+private fun BackMark(onBack: () -> Unit, tag: String = "back") {
     val ink = LocalInk.current
     Box(
-        Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack).testTag("back"),
+        Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack).testTag(tag),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(width = 11.dp, height = 20.dp)) {

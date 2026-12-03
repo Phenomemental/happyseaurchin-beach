@@ -90,18 +90,16 @@ fun ShoreScreen(model: Model, nav: Nav) {
         }
     }
 
-    Page(onBack = null) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 18.dp)) {
-            Text("Your pocket", style = Type.title, color = ink.ink)
-            Stroke()
-        }
+    // Sundial 0.13.17 (Matthew, 3 December: "There's no back button on the your pocket screen"): Your portfolio, his own blocks,
+    // the menu and a way back to Today at its top like every other page; the engine's blocks are on Engine blocks.
+    val h = Hatch.hatched(model.app.storage)
+    Page(onBack = { nav.toPlace(Screen.Ask) }, backTag = "portfolio-back", top = { Text("Your portfolio", style = Type.name, color = ink.ink) }) {
         CopyLine(model.lastSavedMs, Copies.reminderDue(model.lastSavedMs, stamps, System.currentTimeMillis()), Copies.changedSince(model.lastSavedMs, stamps), model.app.inFolder) {
             saveTo.launch("pocket-beach-copy-${LocalDate.now()}.json")
         }
         Waiting(model)
         FolderOffer(model, nav)
         OldPlaces(model)
-        TextLink("Ask the companion", { nav.go(Screen.Ask) }, style = Type.body, tag = "ask-companion")
 
         val loaded = shore ?: return@Page
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -110,7 +108,7 @@ fun ShoreScreen(model: Model, nav: Nav) {
             TextLink("Walk a block", { nav.go(Screen.Walker(false, "")) }, tag = "open-walker")
             TextLink("Make a new block", { naming = true }, tag = "new-block")
         }
-        val all = loaded.mine
+        val all = loaded.mine.filter { h == null || !com.phenomemental.pocketbeach.bsp.Engine.isEngine(it.name, h) }
         if (all.size > 1) PaperField(search, { search = it }, "Find a block by its name or its words", singleLine = true, tag = "pocket-search")
         val mine = search.trim().takeIf { it.isNotEmpty() }?.let { q ->
             all.filter { it.name.contains(q, ignoreCase = true) || it.opening?.contains(q, ignoreCase = true) == true }
@@ -126,7 +124,7 @@ fun ShoreScreen(model: Model, nav: Nav) {
                     if (i > 0) Rule()
                     if (tidying) TidyRow(b, rename = { renaming = b.name }, remove = { removing = b.name })
                     // Sundial 0.12: a block of his opens in the editor, in pscale structure.
-                    else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null) { nav.go(Screen.Editor(b.name)) }
+                    else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null, note = h?.let { portfolioNote(b.name, it) }) { nav.go(Screen.Editor(b.name)) }
                 }
             }
         }
@@ -150,24 +148,7 @@ fun ShoreScreen(model: Model, nav: Nav) {
             }
         }
 
-        Label("Teaching blocks", Modifier.padding(top = 6.dp))
-        Sheet {
-            loaded.teaching.forEachIndexed { i, b ->
-                if (i > 0) Rule()
-                BlockRow(b) { nav.go(Screen.Block(Region.TEACHING, b.name, "")) }
-            }
-        }
-
-        // 0.8: once he has hatched, the app's own blocks are in a region of their own, which she never sees; his to look at here.
-        if (loaded.hidden.isNotEmpty()) {
-            Label("The app's own, which she never sees", Modifier.padding(top = 6.dp))
-            Sheet {
-                loaded.hidden.forEachIndexed { i, b ->
-                    if (i > 0) Rule()
-                    BlockRow(b) { nav.go(Screen.Block(Region.POCKET, b.name, "")) }
-                }
-            }
-        }
+        if (h != null) TextLink("Your kernel, cook, passport and shell are on Engine blocks ›", { nav.go(Screen.Recipes) }, tag = "portfolio-engine")
 
         Column(Modifier.padding(top = 4.dp)) {
             TextLink("Save a copy", { saveTo.launch("pocket-beach-copy-${LocalDate.now()}.json") }, tag = "save-copy")
@@ -267,11 +248,19 @@ private fun CopyLine(lastSavedMs: Long?, due: Boolean, changed: Boolean, inFolde
     }
 }
 
+/** Sundial 0.13.17: what the two blocks of his the app writes into are, on Your portfolio. */
+private fun portfolioNote(name: String, handle: String): String? = when (name) {
+    com.phenomemental.pocketbeach.bsp.Days.NOW -> "your days, on the clock: what you write on Today"
+    com.phenomemental.pocketbeach.bsp.Days.aheadOf(handle) -> "your To do, pile by pile"
+    else -> null
+}
+
 @Composable
-private fun BlockRow(b: BlockSummary, file: String? = null, onOpen: () -> Unit) {
+internal fun BlockRow(b: BlockSummary, file: String? = null, note: String? = null, onOpen: () -> Unit) {
     val ink = LocalInk.current
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 12.dp).testTag("block:${b.name}")) {
         Text(b.name, style = Type.name, color = ink.ink)
+        note?.let { Text(it, style = Type.small, color = ink.crimson) }
         b.opening?.let { Text(it, style = Type.aside, color = ink.soft, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         // Sundial 0.12: in his folder, each block is a file of its own.
         file?.let { Text(it, style = Type.small, color = ink.soft.copy(alpha = 0.6f), modifier = Modifier.testTag("block-file:${b.name}")) }
