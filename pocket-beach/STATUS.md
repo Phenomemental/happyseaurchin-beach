@@ -4,6 +4,49 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.17 is released (3 December): the menu in three groups, To do, Your portfolio, Engine blocks:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.17
+- **Install:** `sundial-v0.13.17.apk` over 0.13.16. His blocks stay where
+  they are. His kernel and cook are unchanged; words:sundial, the app's own
+  words, carries the new menu.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.17 (49), from main at `933a977` (PR #319), release run
+  440. APK SHA-256 `9b535bc0…`.
+- **Tests:** 389 core (4 new), the app's own, and all 127 device tests (4
+  new), on the branch's CI run and again in the release run.
+- **What it changes** (with Matthew, 3 December: "there's a lack of design
+  cohesion"; "my hand is important. It's a to do list"; "engine blocks for
+  Kernel, Cook, recipes, passport, shell … and for the others, my
+  portfolio"):
+  1. The menu in three groups: Write (Today, To do, Your days), Talk (Talk
+     with Gemma, Your conversations, Your room), Blocks (Your portfolio,
+     Engine blocks); then Settings and About; the bench and the workings at
+     the foot. "Talk with Gemma" opens Talk.
+  2. To do (was Your hand): a box at the top to add something he means to
+     do, on the pile he picks (today unless he picks another). Cards are
+     taken off as before.
+  3. Your portfolio (was Your pocket): his own blocks only, his now and his
+     To do marked; the menu and a back arrow to Today at its top. "Ask the
+     companion" is gone.
+  4. Engine blocks (was Your recipes): at the top, ✓ "Your kernel and cook
+     are running as yours", or ✕ and where his cook can't be read. Then each
+     moment in plain words, the recipe it runs and its steps (kernel lines
+     1 and 7 marked not used, and why); the sentences a recipe can use, with
+     examples; his engine blocks (kernel, cook, passport, shell, history,
+     stash, p6) with what each is for; the test recipes, the teaching blocks
+     and the app's own.
+  5. Today: after writing, "via your recipe WRITE ›" beneath the page opens
+     cook 6.5.
+  6. Settings: only her talk. The Write and Sort jobs are gone from it.
+- **Waiting on his phone:** whether "Kept, as you wrote it." appears after
+  writing (0.13.16). Engine blocks now says at its top whether his cook is
+  read, and if not, at which line.
+- **Next, as agreed:** Talk through the kernel (kernel 1 hands his message
+  to a recipe before Gemma); then the clean-out (kernel 7, cook 6.1, 6.2 and
+  6.4, cook 1's old routes); then health marks on the dial.
+
 **Sundial 0.13.16 is released (3 December): a step word read as a phone types it; Write says when his cook isn't read:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.16
 - **Install:** `sundial-v0.13.16.apk` over 0.13.15. His blocks stay where
@@ -26,13 +69,6 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
      SAY, ACCOUNT, READ, WALK, SET OUT, ASK HER and LIFT are read in any
      capitals.
   3. Your recipes no longer describes cook 6 as it stood before 0.13.15.
-- **Being planned for 0.13.17** (with Matthew, 3 December: "there's a lack
-  of design cohesion"): the menu in three groups, Write (Today, To do, Your
-  days), Talk (Talk with Gemma, Your conversations, Your room) and Blocks
-  (Your portfolio, Engine blocks); Your hand renamed To do, with a way to
-  add a card; Engine blocks opening with whether his kernel and cook are
-  read and what each moment runs; Settings' Write and Sort, "Ask the
-  companion" and other leftovers cleared.
 
 **Sundial 0.13.15 is released (2 December): Write goes through the kernel:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.15
