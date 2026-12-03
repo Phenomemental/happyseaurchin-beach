@@ -112,7 +112,17 @@ class CohesionDeviceTest {
             // Your portfolio's way back goes to Today.
             compose.waitFor("portfolio-back")
             compose.tap("portfolio-back")
-            compose.waitFor("dial")
+            // Today: its box first, then the dial; if the dial doesn't come, what is on the screen instead.
+            compose.waitFor("question")
+            try {
+                compose.waitUntil(10_000) { count("dial") > 0 }
+            } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+                throw AssertionError(
+                    "No dial on Today after Your portfolio's back arrow: mode ${app.asking.mode}, hatched ${app.hatching.hatched}, " +
+                        "welcome ${app.hatching.takesTheBox}, write-page ${count("write-page")}, greeting ${count("greeting")}, " +
+                        "portfolio-back ${count("portfolio-back")}, standing ${count("standing")}, places ${count("places")}", e,
+                )
+            }
         }
     }
 
