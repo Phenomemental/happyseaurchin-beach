@@ -104,8 +104,8 @@ class CohesionDeviceTest {
             compose.waitFor("engine-passport")
             compose.tap("moment-recipe:6")
             compose.waitFor("standing", "WRITE")
-            compose.tap("back")
-            compose.tap("back")
+            // Back on a block walks up its addresses first (6.5, 6, its top); the menu goes straight to Your portfolio.
+            compose.menu("menu-blocks")
             // Your portfolio's way back goes to Today.
             compose.waitFor("portfolio-back")
             compose.tap("portfolio-back")
