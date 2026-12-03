@@ -106,4 +106,24 @@ class WriteThroughKernelTest {
         walk(w2, parsed2, place)
         assertNull(w2.kept, "nothing tried to keep them")
     }
+
+    @Test
+    fun aStepWordTypedAsAPhoneTypesItIsReadAndALineThatCantBeReadIsSaid() {
+        val (storage, pages) = Bench.fixture(shelf, nowMs)
+        val mine = parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj
+        val five = jsGet(jsGet(mine, "6"), "5") as JsObj
+        // Sundial 0.13.16: a phone's keyboard capitalises only the first letter: "Say." is read as SAY.
+        five["3"] = str("Say. Kept, as you wrote it.")
+        check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
+        val loaded = Cook.load(h, storage, procedures)
+        assertTrue(loaded.own, loaded.note ?: "")
+        val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
+        assertEquals(listOf("Kept, as you wrote it."), walk(World(storage, pages, words), parsed, place).said.map { it.words })
+        // A line no form fits makes his cook unreadable: the shipped copy runs, and the note says where (Write shows it).
+        five["3"] = str("Say kept, as you wrote it.")
+        check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
+        val fell = Cook.load(h, storage, procedures)
+        assertTrue(!fell.own)
+        assertTrue(fell.note!!.startsWith("Your cook couldn't be read at 6.5.3"), fell.note)
+    }
 }

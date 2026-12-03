@@ -391,7 +391,8 @@ fun RecipesScreen(model: Model, nav: Nav) {
         else {
             TextLink("Your cook", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), "")) }, style = Type.body, tag = "recipes-cook")
             TextLink("Your kernel", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.kernelOf(h), "")) }, style = Type.body, tag = "recipes-kernel")
-            Text("Sundial's ways are at 6 of your cook: keeping today (6.1), placing (6.2), the greeting (6.3) and listening (6.4).", style = Type.small, color = ink.soft)
+            // Sundial 0.13.16: what 6 holds now (0.13.15): the greeting and what writing does; 6.1, 6.2 and 6.4 wait to be cleared out.
+            Text("At 6 of your cook: the greeting (6.3), and what happens when you write (6.5, WRITE). 6.1, 6.2 and 6.4 are no longer used.", style = Type.small, color = ink.soft)
             TestRecipesPart(model, nav)
         }
     }
