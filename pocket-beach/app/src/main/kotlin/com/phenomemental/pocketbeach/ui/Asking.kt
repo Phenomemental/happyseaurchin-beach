@@ -1321,9 +1321,9 @@ class Asking(private val app: PocketApp) {
         writeNote = null
         writeSaid = null
         scope.launch {
-            val (w, said) = withContext(Dispatchers.IO) {
+            val (w, said, cookNote) = withContext(Dispatchers.IO) {
                 runCatching { writeThroughKernel(h, where, words, System.currentTimeMillis()) }
-                    .getOrElse { Writing.Wrote(where, null, it.message ?: "it couldn't be written") to emptyList() }
+                    .getOrElse { Triple(Writing.Wrote(where, null, it.message ?: "it couldn't be written"), emptyList(), null) }
             }
             writing = false
             if (w.ok) {
@@ -1332,6 +1332,8 @@ class Asking(private val app: PocketApp) {
                 changed()
                 // What his recipe says after keeping them (a SAY he added), beneath the page; nothing when it says nothing.
                 writeSaid = said.takeIf { it.isNotEmpty() }?.joinToString("\n")
+                // Sundial 0.13.16: when his cook couldn't be read and the shipped copy ran, he is told, here, where it happened.
+                writeNote = cookNote?.let { "Kept. But $it" }
             } else {
                 writeNote = "Not written: ${w.problem}."
                 writeSaid = said.takeIf { it.isNotEmpty() }?.joinToString("\n")
@@ -1346,9 +1348,10 @@ class Asking(private val app: PocketApp) {
      * without keeping them, they stay in the box and the app says why. With no recipe for it in his kernel or the shipped one,
      * they are kept as before.
      */
-    private fun writeThroughKernel(h: String, where: Writing.Into, words: String, atMs: Long): Pair<Writing.Wrote, List<String>> {
+    private fun writeThroughKernel(h: String, where: Writing.Into, words: String, atMs: Long): Triple<Writing.Wrote, List<String>, String?> {
         val loaded = Cook.load(h, app.storage, app.procedures)
-        val (parsed, place) = loaded.walkFor(Cook.WRITES) ?: return Writing.write(app.pages, app.storage, h, where, words, atMs) to emptyList()
+        val note = loaded.note?.replaceFirstChar { it.lowercase() }
+        val (parsed, place) = loaded.walkFor(Cook.WRITES) ?: return Triple(Writing.write(app.pages, app.storage, h, where, words, atMs), emptyList(), note)
         val world = AppWorld(h, emptyList()).also { it.sent = Triple(words, where, atMs) }
         val walk = Cook.Walk(parsed, world, "")
         walk.carried["THE WORDS"] = words
@@ -1357,10 +1360,9 @@ class Asking(private val app: PocketApp) {
         val said = walk.said.map { it.words }
         val kept = world.kept
         return when {
-            kept?.ok == true -> kept to said
-            kept != null -> kept to said
-            walk.waiting != null -> Writing.Wrote(where, null, "your recipe at cook $place waits for a card, which Write doesn't show; your words are still in the box") to said
-            else -> Writing.Wrote(where, null, "your recipe at cook $place ended without keeping them, so they are still in the box") to said
+            kept != null -> Triple(kept, said, note)
+            walk.waiting != null -> Triple(Writing.Wrote(where, null, "your recipe at cook $place waits for a card, which Write doesn't show; your words are still in the box"), said, note)
+            else -> Triple(Writing.Wrote(where, null, "your recipe at cook $place ended without keeping them, so they are still in the box"), said, note)
         }
     }
 

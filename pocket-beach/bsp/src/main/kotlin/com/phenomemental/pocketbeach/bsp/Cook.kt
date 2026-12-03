@@ -317,12 +317,19 @@ object Cook {
     /** A label at a sentence's start: words in capitals (or "Yes", "No") ending in a stop or a colon. Never "THE …", which is carried. */
     private val LABEL = Regex("""^((?!THE )[A-Z][A-Z' ]*[A-Z]|Yes|No)([.:])\s*""")
 
+    /**
+     * Sundial 0.13.16: the step words he is most likely to type, read in any capitals. A phone's keyboard capitalises only the
+     * first letter, so "SAY." came out as "Say.", and on his phone on 3 December that one line made his whole cook unreadable
+     * and the shipped copy ran without his line. Only these words: a sentence such as "Stop." stays the step it is.
+     */
+    private val LOOSE_LABEL = Regex("""^(say|account|read|walk|set out|ask her|lift)([.:])\s*""", RegexOption.IGNORE_CASE)
+
     /** The sentence of a step, read: its label and its verb; null when no form fits. */
     fun read(text: String): Pair<String?, Verb>? {
         val t = text.trim()
-        val label = LABEL.find(t)
+        val label = LABEL.find(t) ?: LOOSE_LABEL.find(t)
         val rest = label?.let { t.substring(it.range.last + 1).trim() } ?: t
-        val name = label?.groupValues?.get(1)
+        val name = label?.groupValues?.get(1)?.let { n -> if (n == "Yes" || n == "No") n else n.uppercase().replace(Regex("""\s+"""), " ") }
         if (rest.isEmpty()) return name to Verb.Answer
         if (name == "ACCOUNT") return name to Verb.Account(rest)
         // Sundial 0.13.9: SAY's words are his, as ACCOUNT's are: a carried name (THE LINE) says what it carries.

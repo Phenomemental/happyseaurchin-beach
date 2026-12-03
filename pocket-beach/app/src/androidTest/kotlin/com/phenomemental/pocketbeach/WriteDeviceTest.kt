@@ -178,4 +178,28 @@ class WriteDeviceTest {
             assertEquals("Words that must not be lost.", app.asking.question)
         }
     }
+
+    @Test
+    fun whenHisCookCantBeReadWritingSaysWhereAndKeepsHisWords() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        // Sundial 0.13.16: a line of his cook no form fits; the shipped copy runs, his words are kept, and he is told where.
+        hisWrite(mapOf("1" to "Keep THE WORDS whole at THE PLACE.", "2" to "ACCOUNT. His words, kept whole where he chose.", "3" to "Say kept, as you wrote it."))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            write("Kept all the same.")
+            compose.waitFor("write-entry", "Kept all the same.")
+            compose.waitFor("write-note", "couldn't be read at 6.5.3")
+        }
+    }
+
+    @Test
+    fun aStepWordTypedWithOnlyItsFirstLetterCapitalIsRead() {
+        Fresh.hatched()
+        app.asking.chooseInto(Writing.Into.Today)
+        hisWrite(mapOf("1" to "Keep THE WORDS whole at THE PLACE.", "2" to "ACCOUNT. His words, kept whole where he chose.", "3" to "Say. Kept, as you wrote it."))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            write("A line, and a word from my recipe.")
+            compose.waitFor("write-said", "Kept, as you wrote it.")
+        }
+    }
 }
