@@ -440,12 +440,11 @@ class ScreenTour {
                 compose.tap("settings")
                 compose.waitFor("job-talk")
                 shot("$theme-35-settings")
-                compose.tap("job-write-reply-less")
-                compose.waitFor("job-write-reset")
-                shot("$theme-35a-settings-write")
-                compose.tap("job-write-reset")
-                compose.tap("job-sort-reply")
-                shot("$theme-35b-settings-sort")
+                // Sundial 0.13.17: only her talk's settings; changed and put back.
+                compose.tap("job-talk-reply-less")
+                compose.waitFor("job-talk-reset")
+                shot("$theme-35a-settings-talk")
+                compose.tap("job-talk-reset")
             }
             Fresh.clear()
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).setClass(app, MainActivity::class.java).setType("text/plain")

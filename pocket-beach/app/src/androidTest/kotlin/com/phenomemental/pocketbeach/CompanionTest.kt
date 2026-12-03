@@ -687,9 +687,11 @@ class CompanionTest {
                 assertEquals("GPU", app.running(job).processor)
                 assertEquals(null, app.cpuWhy(job))
             }
+            // Sundial 0.13.17: Settings shows only her talk; the Write and Sort jobs are no longer set there.
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.tap("settings")
-                compose.waitFor("job-write-follows", "Runs on her talk's model, Gemma 4 E4B")
+                compose.waitFor("job-talk")
+                assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag("job-write")).fetchSemanticsNodes().isEmpty())
             }
             // Write set apart (its own context): on E2B, which can't share the GPU with Talk's E4B, so on the CPU, and said.
             app.set(Job.WRITE, JobSettings.of(Job.WRITE).copy(context = 4096))
@@ -698,7 +700,7 @@ class CompanionTest {
             assertEquals("GPU", app.running(Job.SORT).processor)
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.tap("settings")
-                compose.waitFor("job-write-processor-hint", "Runs on the CPU: Talk's Gemma 4 E4B holds the GPU")
+                compose.waitFor("job-talk")
                 assertTrue("Talk runs as set", compose.onAllNodes(androidx.compose.ui.test.hasTestTag("job-talk-processor-hint")).fetchSemanticsNodes().isEmpty())
                 compose.tap("back")
                 compose.tap("portfolio-back")

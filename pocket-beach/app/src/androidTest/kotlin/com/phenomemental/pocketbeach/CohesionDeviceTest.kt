@@ -97,7 +97,7 @@ class CohesionDeviceTest {
             assertEquals(0, count("block:passport:$h"))
             compose.tap("portfolio-engine")
             compose.waitFor("engine-status", "Your kernel and cook are running as yours.")
-            compose.waitFor("moment:6", "When you write")
+            compose.waitFor("moment-words:6", "When you write")
             compose.waitFor("moment-recipe:6", "Kernel 6 runs cook 6.5, WRITE")
             compose.waitFor("moment-unused:1")
             compose.waitFor("recipes-cook")

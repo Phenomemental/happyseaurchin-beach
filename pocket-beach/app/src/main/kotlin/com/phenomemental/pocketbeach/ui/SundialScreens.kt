@@ -458,7 +458,7 @@ fun RecipesScreen(model: Model, nav: Nav) {
             for (n in status.notes) Text(n, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("engine-note"))
             Label("What each moment runs")
             for (m in moments) Column(Modifier.fillMaxWidth().testTag("moment:${m.at}"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(m.words, style = Type.body.copy(fontStyle = FontStyle.Italic), color = if (m.runs) ink.ink else ink.soft)
+                Text(m.words, style = Type.body.copy(fontStyle = FontStyle.Italic), color = if (m.runs) ink.ink else ink.soft, modifier = Modifier.testTag("moment-words:${m.at}"))
                 when {
                     !m.runs -> Text("Kernel ${m.at}, not used: ${m.why}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-unused:${m.at}"))
                     m.place != null && m.recipe != null -> {
