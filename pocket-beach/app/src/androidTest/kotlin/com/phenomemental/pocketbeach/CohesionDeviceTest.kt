@@ -42,12 +42,15 @@ class CohesionDeviceTest {
     fun standIns() {
         app.wire = NowhereWire()
         app.mind = StandIn()
+        // Talk or Write is kept between openings: each test begins in Write, as the app does.
+        app.asking.chooseMode(Asking.Mode.WRITE)
     }
 
     @After
     fun backAsTheyWere() {
         app.wire = HttpsWire
         app.mind = app.gemma
+        app.asking.chooseMode(Asking.Mode.WRITE)
     }
 
     private fun count(tag: String) = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
