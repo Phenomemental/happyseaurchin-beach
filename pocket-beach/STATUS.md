@@ -4,6 +4,36 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.16 is released (3 December): a step word read as a phone types it; Write says when his cook isn't read:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.16
+- **Install:** `sundial-v0.13.16.apk` over 0.13.15. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.16 (48), from main at `c4e725c` (PR #317), release run
+  429. APK SHA-256 `2ca6ba26…`.
+- **Tests:** 385 core (1 new), the app's own 21 and all 123 device tests
+  (2 new), on the branch's CI run and again in the release run.
+- **What it changes** (from his phone on 3 December: he added "SAY. Kept,
+  as you wrote it." at 6.5.3 of his cook, wrote, and nothing was said; the
+  line was right, run here it says its words):
+  1. When any line of his cook can't be read, the shipped copy runs in its
+     place, and Write said nothing of it. Now his words are kept and the
+     note beneath the page says where: "Kept. But your cook couldn't be
+     read at …, so the shipped copy ran."
+  2. A phone's keyboard capitalises only the first letter: the step words
+     SAY, ACCOUNT, READ, WALK, SET OUT, ASK HER and LIFT are read in any
+     capitals.
+  3. Your recipes no longer describes cook 6 as it stood before 0.13.15.
+- **Being planned for 0.13.17** (with Matthew, 3 December: "there's a lack
+  of design cohesion"): the menu in three groups, Write (Today, To do, Your
+  days), Talk (Talk with Gemma, Your conversations, Your room) and Blocks
+  (Your portfolio, Engine blocks); Your hand renamed To do, with a way to
+  add a card; Engine blocks opening with whether his kernel and cook are
+  read and what each moment runs; Settings' Write and Sort, "Ask the
+  companion" and other leftovers cleared.
+
 **Sundial 0.13.15 is released (2 December): Write goes through the kernel:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.15
 - **Install:** `sundial-v0.13.15.apk` over 0.13.14. His blocks stay where
