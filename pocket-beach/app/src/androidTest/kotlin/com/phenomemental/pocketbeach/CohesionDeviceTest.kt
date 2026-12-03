@@ -42,8 +42,6 @@ class CohesionDeviceTest {
     fun standIns() {
         app.wire = NowhereWire()
         app.mind = StandIn()
-        // Talk or Write is kept between openings: each test begins in Write, as the app does.
-        app.asking.chooseMode(Asking.Mode.WRITE)
     }
 
     @After
@@ -91,6 +89,8 @@ class CohesionDeviceTest {
     @Test
     fun yourPortfolioHoldsHisOwnBlocksAndEngineBlocksSaysWhatEachMomentRuns() {
         Fresh.hatched()
+        // Fresh begins the tests in Talk; Sundial opens in Write, on the dial, as it does on his phone.
+        app.asking.chooseMode(Asking.Mode.WRITE)
         check(app.pages.carryOut(app.pages.planKeep("story", JsObj.of("_" to str("A story.")))).ok)
         ActivityScenario.launch(MainActivity::class.java).use {
             cookIn()
