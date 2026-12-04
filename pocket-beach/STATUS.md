@@ -4,6 +4,40 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.18 is released (4 December): the cook reads a line added with the app's Add:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.18
+- **Install:** `sundial-v0.13.18.apk` over 0.13.17. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.18 (50), from main at `c50a2d5` (PR #321), release run
+  444. APK SHA-256 `30d310b0…`.
+- **Tests:** 390 core (1 new), the app's own, and all 127 device tests, on
+  the branch's CI run and again in the release run.
+- **What it changes** (his phone, 4 December, Engine blocks: "Your cook
+  couldn't be read at 6.5.3.3: the sentence “2026-12-03T07:22:15Z” is none
+  of the app's forms"): he had added "SAY. Kept, as you wrote it." beneath
+  6.5 with the editor's Add. The beach stamps every appended line with when
+  it arrived, at 3 beneath it, and the editor hides that stamp; the cook
+  reader took it for a step, so his whole cook fell back to the shipped
+  copy. The cook reader now passes over an arrival stamp at 3, as the
+  walker, the editor and the dial already did. The stamps stay, by
+  Matthew's word: "We must have a full capability of knowing what happened
+  when." A new test adds the line exactly as he did, through the app's Add,
+  and fails without the fix with his phone's message.
+- **Being planned next** (with Matthew, 4 December: "I'm hating the app …
+  I wanted to open a block to write. Like a word editor"): the dial as the
+  way to look at blocks (a tap, said under the sundial; "Your days" and
+  "Your portfolio" off the dial, kept in the menu); one block page to write
+  on, one send one line, Beneath or Beside, never split by the app (the
+  teaching: sunstone 8.5, well-formed 2.2); block health read by the
+  teaching blocks well-formed and sunstone 8, Sundial deciding the
+  mechanical half by the beach's own rules (shape, summaries owed, lines
+  with no words of their own, full places) and Gemma the reading half by a
+  recipe in his cook; then copying blocks from the beach in one screen.
+  Four decisions wait on his yes before 0.13.19 is built.
+
 **Sundial 0.13.17 is released (3 December): the menu in three groups, To do, Your portfolio, Engine blocks:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.17
 - **Install:** `sundial-v0.13.17.apk` over 0.13.16. His blocks stay where
@@ -40,12 +74,6 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
   5. Today: after writing, "via your recipe WRITE ›" beneath the page opens
      cook 6.5.
   6. Settings: only her talk. The Write and Sort jobs are gone from it.
-- **Waiting on his phone:** whether "Kept, as you wrote it." appears after
-  writing (0.13.16). Engine blocks now says at its top whether his cook is
-  read, and if not, at which line.
-- **Next, as agreed:** Talk through the kernel (kernel 1 hands his message
-  to a recipe before Gemma); then the clean-out (kernel 7, cook 6.1, 6.2 and
-  6.4, cook 1's old routes); then health marks on the dial.
 
 **Sundial 0.13.16 is released (3 December): a step word read as a phone types it; Write says when his cook isn't read:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.16
