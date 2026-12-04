@@ -368,7 +368,15 @@ object Cook {
     private fun outside(text: String): List<String> =
         text.replace(Regex("""“[^”]*”|"[^"]*""""), " ").split(Regex("""\s+""")).filter { it.isNotBlank() }
 
-    private fun digits(o: JsObj): List<String> = (1..9).map { "$it" }.filter { o.has(it) }
+    /**
+     * The lines beneath a place of his cook or kernel. Sundial 0.13.18 (his phone, 4 December: "Your cook couldn't be read at
+     * 6.5.3.3: the sentence “2026-12-03T07:22:15Z”"): a line he adds with the app's Add is stamped by the beach with when it
+     * arrived, at 3 beneath it, as every appended line is. That stamp is not a step: it is passed over, as the editor hides it.
+     */
+    private fun digits(o: JsObj): List<String> {
+        val stamped = entryStamp(o) != null
+        return (1..9).map { "$it" }.filter { o.has(it) && !(stamped && it == "3") }
+    }
 
     private fun step(node: Js, at: String, refused: MutableList<String>, ringOf: Boolean = false, unreadable: MutableList<Pair<String, String>>? = null): Step? {
         val text = when (node) {

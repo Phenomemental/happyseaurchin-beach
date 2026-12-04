@@ -108,6 +108,30 @@ class WriteThroughKernelTest {
     }
 
     @Test
+    fun aLineHeAddsWithTheAppsAddIsReadThoughTheBeachStampsIt() {
+        val (storage, pages) = Bench.fixture(shelf, nowMs)
+        check(pages.carryOut(pages.planWhole(Cook.cookOf(h), parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj)).ok)
+        // As on his phone on 3 December: in the editor, on 6.5, Add, "SAY. Kept, as you wrote it."
+        val add = pages.planAdd(Cook.cookOf(h), "6.5", "SAY. Kept, as you wrote it.")
+        assertNull(add.refusal, add.refusal)
+        assertEquals("6.53", add.landsAt)
+        check(pages.carryOut(add).ok)
+        // The beach stamps its arrival at 3 beneath it, as every line appended; the editor never shows it.
+        val three = jsGet(jsGet(jsGet(pages.whole(Cook.cookOf(h)), "6"), "5"), "3") as JsObj
+        assertTrue(Regex("""^\d{4}-\d{2}-\d{2}T""").containsMatchIn((three["3"] as JsStr).value), stringify(three))
+        // Read as his own, the stamp passed over; writing says his line.
+        val loaded = Cook.load(h, storage, procedures)
+        assertTrue(loaded.own, loaded.note ?: "")
+        val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
+        assertEquals(listOf("6.5.1", "6.5.2", "6.5.3"), parsed.procedures.getValue("6.5").steps.map { it.at })
+        assertTrue(parsed.procedures.getValue("6.5").steps.last().kids.isEmpty(), "the stamp is not a step")
+        val w = World(storage, pages, words)
+        assertEquals(listOf("Kept, as you wrote it."), walk(w, parsed, place).said.map { it.words })
+        assertTrue(w.kept!!.ok)
+        assertEquals(listOf(words), todays(storage))
+    }
+
+    @Test
     fun aStepWordTypedAsAPhoneTypesItIsReadAndALineThatCantBeReadIsSaid() {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         val mine = parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj
