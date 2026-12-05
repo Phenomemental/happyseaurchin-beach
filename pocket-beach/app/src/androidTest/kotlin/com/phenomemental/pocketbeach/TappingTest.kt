@@ -70,8 +70,13 @@ class TappingTest {
             compose.tap("page-fold-yes")
             compose.waitFor("page-note", "Kept, whole, at 11.")
             compose.waitFor("page-line:11", "line 10")
-            // And a summary of the first nine falls due: Sundial's health check marks it.
-            compose.waitUntil(10_000) { compose.anyTagged("page-mark:") }
+            // And a summary of the first nine falls due at 10, which has no line of its own: Sundial's health check shows it, with Write it.
+            compose.waitFor("page-owed:10", "A summary is owed here")
+            compose.tap("owed-write:10")
+            compose.waitFor("owed-field")
+            compose.onNodeWithTag("owed-field").performTextInput("The first nine lines began the garden's year.")
+            compose.tap("owed-keep")
+            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("page-owed:10")).fetchSemanticsNodes().isEmpty() }
 
             val stored = parseJson(File(Fresh.app.filesDir, "regions/pocket/garden.json").readText()) as JsObj
             assertEquals(2, floorDepth(stored))

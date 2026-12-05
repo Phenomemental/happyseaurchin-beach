@@ -69,7 +69,9 @@ object BlockHealth {
                 else "This line has lines beneath it but no words of its own, so it frames nothing for them. Give it a full sentence that stands alone (well-formed 2.1).",
             )
             // Full as the beach finds it: no free digit (a line's own arrival time takes 3, as it does when the beach places a line).
-            if ((1..9).all { n.has("$it") }) marks += Mark(
+            // A folded block's centre holds its first nine by the fold itself: that is not a place to write in, so it isn't marked.
+            val centre = path.isNotEmpty() && path.all { it == '0' }
+            if (!centre && (1..9).all { n.has("$it") }) marks += Mark(
                 path, Kind.FULL,
                 when {
                     path.isEmpty() && floor == 1 -> "Its opening holds nine lines, the most a place holds: the next line written at the opening folds the whole block one level deeper (sunstone 1.6)."

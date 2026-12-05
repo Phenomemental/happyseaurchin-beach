@@ -108,6 +108,8 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
     // The block as it stood when he began a change (its words, a move, a removal): the change is carried with that, so a block
     // changed meanwhile by another hand (his laptop, through his folder) is never written over; the page shows it fresh instead.
     var seenAt by remember { mutableStateOf<Seen?>(null) }
+    // The place with no line of its own whose words he is writing (a summary owed), if any.
+    var unplaced by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     var healthOpen by rememberSaveable(name) { mutableStateOf(false) }
     var draft by rememberSaveable(name) { mutableStateOf("") }
@@ -285,6 +287,26 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
             }
         }
         if (healthOpen) health?.let { h -> HealthPanel(h, floor) }
+        // A mark at a place with no line of its own on the page (a folded block's 10, where a summary is owed): shown here, gold,
+        // with a way to write its words.
+        val placed = lines.map { it.address }.toSet()
+        for ((address, ms) in marksAt.filterKeys { it.isNotEmpty() && it !in placed }) Column(
+            Modifier.fillMaxWidth().border(1.dp, ink.gold, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp).testTag("page-owed:$address"),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("At $address", style = Type.small, color = ink.soft)
+            HealthNotes(ms)
+            if (unplaced == address) {
+                PaperField(words, { words = it }, "A full sentence: what they add up to", focus = true, tag = "owed-field")
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Action("Keep", {
+                        val p = pages.planChange(name, address, words.trim())
+                        if (p.refusal != null) note = p.refusal else { unplaced = null; carry(p, seenAt ?: seen, "Kept its words at $address.") }
+                    }, Modifier.weight(1f), enabled = words.isNotBlank(), strong = true, tag = "owed-keep")
+                    Action("Not now", { unplaced = null; seenAt = null }, Modifier.weight(1f), tag = "owed-not-now")
+                }
+            } else TextLink("Write it", { words = ""; seenAt = seen; unplaced = address }, tag = "owed-write:$address")
+        }
         note?.let { Text(it, style = Type.small, color = if (it.startsWith("Kept") || it == "Done." || it.startsWith("Changed")) ink.soft else ink.crimson, modifier = Modifier.testTag("page-note")) }
         if (doing == PageDoing.MOVE) {
             Text("Tap the line it should stand beneath.", style = Type.aside, color = ink.crimson, modifier = Modifier.testTag("move-ask"))

@@ -150,7 +150,7 @@ fun HeldBeneath(
 @Composable
 fun HealthNotes(marks: List<com.phenomemental.pocketbeach.bsp.BlockHealth.Mark>) {
     val ink = LocalInk.current
-    for (m in marks) Row(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("health-note"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (m in marks) Row(Modifier.fillMaxWidth().padding(top = 4.dp).semantics(mergeDescendants = true) {}.testTag("health-note"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.padding(top = 6.dp).size(8.dp).background(ink.gold, androidx.compose.foundation.shape.CircleShape))
         Text(m.why, style = Type.small, color = ink.ink, modifier = Modifier.weight(1f))
     }

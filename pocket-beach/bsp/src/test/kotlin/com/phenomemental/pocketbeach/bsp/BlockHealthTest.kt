@@ -96,6 +96,7 @@ class BlockHealthTest {
         assertEquals("1", owed.path)
         assertTrue(owed.why.contains("1-9"), owed.why)
         assertTrue(r.at("1").none { it.kind == BlockHealth.Kind.NO_WORDS }, "owed, not merely wordless")
+        assertTrue(r.marks.none { it.kind == BlockHealth.Kind.FULL }, "its centre holds its first nine by the fold, not marked full: ${r.marks}")
         // His summary, written at 10, settles it.
         check(pages.carryOut(pages.planChange("pages", "10", "The first nine mornings found the habit again.")).ok)
         assertTrue(pages.health("pages")!!.marks.none { it.kind == BlockHealth.Kind.OWED })

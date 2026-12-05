@@ -114,28 +114,28 @@ class WriteDeviceTest {
         app.asking.chooseInto(Writing.Into.Today)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("write-page")
-            compose.waitFor("where-said", "Today")
+            compose.waitFor("where", "Today")
             compose.tap("where")
             compose.tap("where-block")
             compose.waitFor("your-blocks")
             compose.tap("your-block:story")
             compose.waitFor("held-said", "story")
-            compose.waitFor("where-said", "story \u00b7 beneath its opening")
+            compose.waitFor("where", "story \u00b7 beneath its opening")
             tapPlace(1)
-            compose.waitFor("where-said", "story \u00b7 beneath 1")
+            compose.waitFor("where", "story \u00b7 beneath 1")
             write("She walked to the sea.")
             compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "story", "1.1")?.text == "She walked to the sea." }
             assertEquals("The first chapter: the walk to the harbour.", app.pages.position(Region.POCKET, "story", "1")?.text)
             // The dial follows his words down: the first chapter's nine, what he wrote picked, the box beneath it.
             compose.waitFor("held-said", "story \u203a 1")
             compose.waitFor("held-line", "She walked to the sea.")
-            compose.waitFor("where-said", "story \u00b7 beneath 1.1")
+            compose.waitFor("where", "story \u00b7 beneath 1.1")
             // Beside it: a peer, at the next free place at its level.
             compose.tap("where")
-            compose.waitFor("where-said", "story \u00b7 beside 1.1")
+            compose.waitFor("where", "story \u00b7 beside 1.1")
             write("The tide was out.")
             compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "story", "1.2")?.text == "The tide was out." }
-            compose.waitFor("where-said", "story \u00b7 beside 1.2")
+            compose.waitFor("where", "story \u00b7 beside 1.2")
             // A new block, from the picker: made with its opening line, then on the dial.
             compose.tap("held-blocks")
             compose.tap("your-blocks-new")
@@ -145,11 +145,11 @@ class WriteDeviceTest {
             compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("make-block") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             compose.tap("make-block")
             compose.waitFor("held-said", "poems")
-            compose.waitFor("where-said", "poems \u00b7 beneath its opening")
+            compose.waitFor("where", "poems \u00b7 beneath its opening")
             // Done: back to the sundial, and the box writes to Today.
             compose.tap("held-done")
             compose.waitFor("dial-caption")
-            compose.waitFor("where-said", "Today")
+            compose.waitFor("where", "Today")
             assertEquals(Writing.Into.Today, app.asking.into)
         }
     }
