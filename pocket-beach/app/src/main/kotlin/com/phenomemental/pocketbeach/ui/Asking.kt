@@ -162,8 +162,19 @@ class Asking(private val app: PocketApp) {
         /** The proposal whole, as he saw it; null when there was none. */
         var proposal: String? = null
             internal set
-        /** The lines of her reply left out, as her turn played back. */
-        var copied: List<String> = emptyList()
+        /**
+         * Sundial 0.13.20 (Matthew, 5 December: "You'll need to be able to see what she was handed otherwise you'll never be able to
+         * trouble shoot"): everything she was handed on this turn, word for word, for the log: her window when her conversation was
+         * opened for it ([window]), her turn as it went to her ([sent]), the walker as it was offered ([tool]), and what each walk
+         * of hers was handed back ([walkedTexts]: her call, then the text).
+         */
+        var window: String? = null
+            internal set
+        var sent: String? = null
+            internal set
+        var tool: String? = null
+            internal set
+        var walkedTexts: List<Pair<String, String>> = emptyList()
             internal set
         /** How long her reply took, where it ran, when her first words showed. */
         internal var took: Long? = null
@@ -510,6 +521,9 @@ class Asking(private val app: PocketApp) {
      * other's, the other is let go, and from then on each is opened in turn.
      * Called holding [talking].
      */
+    /** Sundial 0.13.20: the window her conversation was last opened with, until the exchange it was opened for has taken it for the log. */
+    private var openedWith: String? = null
+
     private suspend fun talker(job: MindJob): Mind.Talker {
         val settings = app.running(job)
         kept[job]?.let { k ->
@@ -532,7 +546,9 @@ class Asking(private val app: PocketApp) {
                     val h = hatched()
                     // Sundial 0.12, Gemma released (spine:pocket-beach 1.111178719991): her window is the time alone, before the hatch and after;
                     // no heart, no three lines, no recipe opens her conversation.
-                    app.mind.talker(HerWindow.released(now), context.getValue(job).toList(), settings = settings)
+                    val window = HerWindow.released(now)
+                    openedWith = window
+                    app.mind.talker(window, context.getValue(job).toList(), settings = settings)
                 }
             }
         }
@@ -601,6 +617,8 @@ class Asking(private val app: PocketApp) {
                         if (h == null && talkTurns >= TURNS) stale += MindJob.TALK
                         kept[MindJob.TALK]?.talker?.tokens()?.let { held -> if (held > app.running(MindJob.TALK).context * 3 / 4) stale += MindJob.TALK }
                         val t = talker(MindJob.TALK)
+                        e.window = openedWith
+                        openedWith = null
                         val before = t.pace.turns.size
                         val first = history.count { it.app == null } == 1
                         conversation.said += q
@@ -618,26 +636,24 @@ class Asking(private val app: PocketApp) {
                         e.handed = e.pointed.mapNotNull { p -> runCatching { Pointing.walk(app.pages, p) }.getOrNull() }
                         val files = e.files
                         conversation.read += e.handed.map { "his ${it.chip}, pointed at, walked by the app" }
-                        e.offered = Pointing.offered(e.pointed)
+                        // Sundial 0.13.20: the walker is not offered for his days: walked, they come as addresses, and he is handed them in words.
+                        e.offered = Pointing.offered(e.pointed).filter { name -> e.handed.none { it.name == name && it.clock != null } }
                         // Sundial 0.12, Gemma released: her turn is the time and his words, and nothing added to shape how she answers.
-                        // Sundial 0.13.7: his first words in a conversation the greeting opened carry its question beside them, as what
-                        // Sundial asked him, never as a turn of hers.
-                        val greetedWith = greeting?.takeIf { first && it.day == Keep.dayOf(e.at) }?.question
-                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.handed), saidAt, last, greetedWith)
+                        // Sundial 0.13.20 (Matthew, 5 December): the greeting's question no longer rides beside his first words. From
+                        // 0.13.7 it went as "(Sundial asked him, as the dial opened: …)", a line of the app's code; on his phone that
+                        // morning she took Sundial for a character in a story of his, and five of nine exchanges went on it.
+                        val message = HerWindow.releasedTurn(Chats.withFiles(q, files + e.handed), saidAt, last)
                         sent = message
-                        val echo = HerWindow.echoLines(message)
-                        // Sundial 0.12: the echo filter is given only the app's own lines (the time it stamps on his turn); his words are hers to say.
-                        val opening = ""
+                        e.sent = message
                         val words = StringBuilder()
-                        val hisWords = false
-                        val handed = emptyList<String>()
-                        // Never shown: a line of hers that plays her turn back. Never taken out of view: a line once shown (Sundial 0.10.1).
-                        val shown = Talking.Shown(q, opening, echo, hisWords, handed)
-                        // Sundial 0.10.2: her reply written free, streamed as she writes it. Her places line, if she gives one, is never shown.
+                        // Sundial 0.13.20 (Matthew, 5 December: "Why does it stay for now?"): her reply is shown whole, every word she
+                        // writes, streamed as she writes it. The guard from 0.6.1 that left out a line playing her turn back (the time,
+                        // his words at length, a line the app handed her) was made for a Gemma who carried a long instruction; that
+                        // morning it hid her line about the time and showed the one about Sundial.
                         val piece: (String) -> Unit = { p ->
                             if (looped == null) {
                                 words.append(p)
-                                val now = shown.of(words.toString())
+                                val now = words.toString().trim()
                                 if (firstShown == null && now.isNotBlank()) firstShown = (System.nanoTime() - started) / 1_000_000
                                 live = now
                                 // Sundial 0.13.1: plain machinery, nothing about how she answers. Her words fallen into one word or phrase
@@ -655,6 +671,8 @@ class Asking(private val app: PocketApp) {
                         // whatever the walk check found; an address not in the block is not walked, and she is told so.
                         val walks = mutableListOf<Walking.Walked>()
                         val calls = mutableListOf<String>()
+                        val walkedTexts = mutableListOf<Pair<String, String>>()
+                        if (e.offered.isNotEmpty()) e.tool = WalkTool.forBlocks(e.offered)
                         val reply = if (e.offered.isEmpty()) t.stream.say(message, piece)
                         else t.sayWithTool(message, WalkTool.forBlocks(e.offered), call = { c ->
                             // Sundial 0.13.10: what she walks is handed her as walked, even what the app handed her with his words on
@@ -663,10 +681,12 @@ class Asking(private val app: PocketApp) {
                             calls += Walking.asked(c.arguments)
                             val w = Walking.walk(app.pages, c.arguments, e.offered, h)
                             walks += w
+                            walkedTexts += Walking.asked(c.arguments) to w.text
                             w.text
                         }, piece = piece).reply
                         e.walked = walks.map { it.said }
                         e.calls = calls.toList()
+                        e.walkedTexts = walkedTexts.toList()
                         // Sundial 0.13.5: how full her conversation is now, shown beneath it.
                         held = t.tokens()
                         contextSize = app.running(MindJob.TALK).context
@@ -691,12 +711,8 @@ class Asking(private val app: PocketApp) {
                         talkTurns++
                         // She has now seen his blocks as they stand.
                         runCatching { copies.writeText(HerWindow.copies(app.pages, app.storage)) }
-                        e.copied = Talking.copied(reply, q, opening, echo, hisWords)
-                        // 0.6.1 holds in a kept conversation: her turn played back is never given her again, so it is opened afresh with what was shown.
-                        // Sundial 0.10.2: once he has hatched, her one conversation stays; what she played back is never shown.
-                        if (e.copied.isNotEmpty() && h == null) stale += MindJob.TALK
                         e.jobMs[MindJob.TALK] = (System.nanoTime() - started) / 1_000_000
-                        val whole = shown.of(reply, over = true)
+                        val whole = reply.trim()
                         // A short reply shows whole at its end: its first words are shown then.
                         if (firstShown == null && whole.isNotBlank()) firstShown = (System.nanoTime() - started) / 1_000_000
                         message to whole
@@ -1035,8 +1051,8 @@ class Asking(private val app: PocketApp) {
                             // Sundial 0.10.2: the example in her line is a frame for her question, not a line she plays back: six of its words
                             // in a row ("How did you get on with") are hers to use; eight of anything she was handed never are.
                             // Sundial 0.13.7: the greeting stays out of her conversation: the line asking her for one question, and her
-                            // question, were its first exchange and the one example there of how she replies. The question is handed her
-                            // beside his first words instead, as what Sundial asked him.
+                            // question, were its first exchange and the one example there of how she replies. Sundial 0.13.20: nor is
+                            // the question handed her beside his first words any more (HerWindow.releasedTurn).
                             Talking.oneQuestion(said, HerWindow.echoLines(message).filter { it.startsWith("It is ") }, handed)
                         } finally {
                             runCatching { t.close() }
@@ -1497,7 +1513,8 @@ class Asking(private val app: PocketApp) {
         val h = hatched()
         // Sundial 0.13.11: since 0.12 she is handed no shell, before the hatch or after; the log said she wore one.
         appendLine("She is handed no shell: her window is the time alone.")
-        for (j in MindJob.values()) appendLine("${j.title}: " + settingsLine(app.running(j)) + app.cpuWhy(j)?.let { " On the CPU: $it." }.orEmpty())
+        // Sundial 0.13.20: only her talk is a model's job since 0.13.17; the log listed Write and Sort still.
+        for (j in listOf(MindJob.TALK)) appendLine("${j.title}: " + settingsLine(app.running(j)) + app.cpuWhy(j)?.let { " On the CPU: $it." }.orEmpty())
         for (e in history) {
             appendLine()
             appendLine("${time.format(at(e.at))} Matthew: ${e.question}")
@@ -1514,7 +1531,11 @@ class Asking(private val app: PocketApp) {
             e.steps.forEach { appendLine("  Step: $it") }
             e.unfinished?.let { appendLine("  $it") }
             e.slower?.let { appendLine("  $it") }
-            if (e.copied.isNotEmpty()) appendLine("  Left out of her reply, as her turn played back: " + e.copied.joinToString(" / "))
+            // Sundial 0.13.20: everything she was handed on this turn, word for word.
+            e.window?.let { appendLine("  Her conversation was opened for this message. Her window, word for word:"); appendLine(it.prependIndent("    | ")) }
+            e.sent?.let { appendLine("  Her turn as it went to her, word for word:"); appendLine(it.prependIndent("    | ")) }
+            e.tool?.let { appendLine("  The walker as it was offered her, word for word:"); appendLine(it.prependIndent("    | ")) }
+            for ((asked, text) in e.walkedTexts) { appendLine("  What her walk ($asked) was handed back, word for word:"); appendLine(text.prependIndent("    | ")) }
             // Sundial 0.13.10: what he pointed at, what the app walked for it, and the walker offered for those blocks.
             if (e.pointed.isNotEmpty()) {
                 val gone = e.pointed.filter { p -> e.handed.none { it.name == p.block && it.at == p.address } }

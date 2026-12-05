@@ -108,23 +108,35 @@ fun ShoreScreen(model: Model, nav: Nav) {
             TextLink("Walk a block", { nav.go(Screen.Walker(false, "")) }, tag = "open-walker")
             TextLink("Make a new block", { naming = true }, tag = "new-block")
         }
-        val all = loaded.mine.filter { h == null || !com.phenomemental.pocketbeach.bsp.Engine.isEngine(it.name, h) }
+        // Sundial 0.13.20: once he has a roster, his blocks are listed by it, group by group, every block of his in the group he
+        // gave it (the engine's among them, where his roster puts them) and any not yet placed under their own heading. Until
+        // then, the list is as it was: his own blocks, the engine's on Engine blocks.
+        val listing = rosterListing(model)
+        val rostered = listing?.view?.stands == true
+        if (h != null) listing?.let { RosterLine(model, nav, it) }
+        fun engine(name: String) = h != null && com.phenomemental.pocketbeach.bsp.Engine.isEngine(name, h)
+        val all = if (rostered) loaded.mine else loaded.mine.filter { !engine(it.name) }
         if (all.size > 1) PaperField(search, { search = it }, "Find a block by its name or its words", singleLine = true, tag = "pocket-search")
         val mine = search.trim().takeIf { it.isNotEmpty() }?.let { q ->
             all.filter { it.name.contains(q, ignoreCase = true) || it.opening?.contains(q, ignoreCase = true) == true }
         } ?: all
+        @Composable fun row(b: BlockSummary) {
+            // Renaming and removing are for his own blocks; an engine block opens, as ever.
+            if (tidying && !engine(b.name)) TidyRow(b, rename = { renaming = b.name }, remove = { removing = b.name })
+            // Sundial 0.12: a block of his opens in the editor, in pscale structure.
+            else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null, note = h?.let { portfolioNote(b.name, it) }) { nav.go(Screen.Page(b.name)) }
+        }
         Sheet {
             when {
                 all.isEmpty() -> Text(
                     "Nothing here yet. Make a new block to begin: its name, and its opening line.",
                     style = Type.aside, color = ink.soft, modifier = Modifier.padding(vertical = 10.dp),
                 )
+                rostered -> RosterGroups(listing!!, search, unplaced = { b -> PlaceInRoster(model, listing, b.name) }, divided = true) { b -> row(b) }
                 mine.isEmpty() -> Text("No block's name or opening line has those words.", style = Type.aside, color = ink.soft, modifier = Modifier.padding(vertical = 10.dp).testTag("search-none"))
                 else -> mine.forEachIndexed { i, b ->
                     if (i > 0) Rule()
-                    if (tidying) TidyRow(b, rename = { renaming = b.name }, remove = { removing = b.name })
-                    // Sundial 0.12: a block of his opens in the editor, in pscale structure.
-                    else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null, note = h?.let { portfolioNote(b.name, it) }) { nav.go(Screen.Page(b.name)) }
+                    row(b)
                 }
             }
         }

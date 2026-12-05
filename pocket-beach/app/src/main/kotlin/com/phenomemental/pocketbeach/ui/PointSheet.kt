@@ -92,6 +92,21 @@ fun PointSheet(model: Model, onDone: () -> Unit) {
     val places by produceState<List<com.phenomemental.pocketbeach.bsp.Line>?>(null, block, at, model.version) {
         value = block?.let { b -> withContext(Dispatchers.IO) { runCatching { Pointing.places(app.pages, b, at) }.getOrNull() } }
     }
+    // Sundial 0.13.20: his blocks by his roster, once he has one; and his days in words, never as addresses.
+    val listing = rosterListing(model)
+    var search by remember { mutableStateOf("") }
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    val days by produceState<List<Pointing.ClockPlace>?>(null, block, model.version) {
+        value = block?.let { b ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    (app.pages.whole(b) as? com.phenomemental.pocketbeach.bsp.JsObj)
+                        ?.takeIf { com.phenomemental.pocketbeach.bsp.Clock.isClock(b, com.phenomemental.pocketbeach.bsp.floorDepth(it), com.phenomemental.pocketbeach.bsp.collectUnderscore(it)) }
+                        ?.let { Pointing.clockPlaces(it, System.currentTimeMillis(), zone) }
+                }.getOrNull()
+            }
+        }
+    }
     fun point(p: Pointing.Pointer) {
         app.asking.point(p)
         onDone()
@@ -108,13 +123,32 @@ fun PointSheet(model: Model, onDone: () -> Unit) {
                     "A block of yours, or a place in it. Sundial walks it and hands her the walk with each message you send; she can walk further in it herself. It stays pointed at until you lift it with its ×.",
                     style = Type.small, color = ink.soft,
                 )
+                if (blocks.size > 6) PaperField(search, { search = it }, "Find a block by its name or its words", singleLine = true, tag = "point-search")
                 Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (blocks.isEmpty()) Text("No blocks in your pocket yet.", style = Type.aside, color = ink.soft)
-                    for (s in blocks) Column(Modifier.fillMaxWidth().clickable { block = s.name; at = "" }.padding(vertical = 7.dp).testTag("point-block:${s.name}")) {
+                    @Composable fun row(s: com.phenomemental.pocketbeach.bsp.BlockSummary) = Column(Modifier.fillMaxWidth().clickable { block = s.name; at = "" }.padding(vertical = 7.dp).testTag("point-block:${s.name}")) {
                         Text(s.name, style = Type.body, color = ink.ink)
                         s.opening?.let { Text(Words.quoted(it, 90), style = Type.small, color = ink.soft) }
                     }
+                    val l = listing
+                    val q = search.trim()
+                    if (l != null && l.view.stands) RosterGroups(l, search) { s -> row(s) }
+                    else for (s in blocks.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || it.opening?.contains(q, ignoreCase = true) == true }) row(s)
                 }
+            } else if (days != null) {
+                // Sundial 0.13.20: his days in words: today, each thing he wrote today by its time, then each scale he has written.
+                Text("Your days", style = Type.body, color = ink.ink, modifier = Modifier.testTag("point-where"))
+                Text("She is handed what you wrote there, in your words, with the time of each. No addresses.", style = Type.small, color = ink.soft)
+                val ds = days.orEmpty()
+                Action("Point at today", { ds.firstOrNull()?.let { point(Pointing.Pointer(b, it.address, "today")) } }, Modifier.fillMaxWidth(), strong = true, tag = "point-here")
+                Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (ds.size > 1) Label("Or one of these")
+                    for (d in ds.drop(1)) Column(Modifier.fillMaxWidth().clickable { point(Pointing.Pointer(b, d.address, d.said)) }.padding(vertical = 5.dp).testTag("point-day:${d.said}")) {
+                        Text(d.said, style = Type.small, color = ink.soft)
+                        Text(d.words?.let { Words.quoted(it, 90) } ?: "", style = Type.body, color = ink.ink)
+                    }
+                }
+                TextLink("Back to your blocks", { block = null }, tag = "point-back")
             } else {
                 Text(if (at.isEmpty()) b else "$b at $at", style = Type.body, color = ink.ink, modifier = Modifier.testTag("point-where"))
                 Action(if (at.isEmpty()) "Point at the whole block" else "Point at $at", { point(Pointing.Pointer(b, at)) }, Modifier.fillMaxWidth(), strong = true, tag = "point-here")

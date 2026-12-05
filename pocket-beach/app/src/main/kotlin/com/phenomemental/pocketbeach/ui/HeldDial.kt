@@ -16,6 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -177,6 +180,12 @@ private fun HeldCard(head: String, content: @Composable () -> Unit) {
 fun YourBlocks(model: Model, onPick: (String) -> Unit, onDone: () -> Unit, onNew: () -> Unit = {}, onBeach: () -> Unit = {}) {
     val ink = LocalInk.current
     val app = model.app
+    val listing = rosterListing(model)
+    var search by remember { mutableStateOf("") }
+    // Each block's nine places, filled where a line stands, for a block the roster lists that the list below doesn't.
+    val dots by produceState(emptyMap<String, Set<Int>>(), model.version) {
+        value = withContext(Dispatchers.IO) { runCatching { app.pages.shore().mine.associate { it.name to BlockDial.filled(app.pages, it.name) } }.getOrDefault(emptyMap()) }
+    }
     val blocks by produceState(emptyList<Pair<com.phenomemental.pocketbeach.bsp.BlockSummary, Set<Int>>>(), model.version) {
         value = withContext(Dispatchers.IO) {
             // His portfolio, as Your portfolio lists it; the engine's blocks are on Engine blocks; his now is today, at the top.
@@ -197,6 +206,7 @@ fun YourBlocks(model: Model, onPick: (String) -> Unit, onDone: () -> Unit, onNew
                 TextLink("Not now", onDone, tag = "your-blocks-not-now")
             }
             Text("Pick one to see it on the dial. The box then writes there.", style = Type.aside, color = ink.soft)
+            if ((listing?.blocks?.size ?: 0) > 6) PaperField(search, { search = it }, "Find a block by its name or its words", singleLine = true, tag = "your-blocks-search")
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     Modifier.fillMaxWidth().clickable { onPick(com.phenomemental.pocketbeach.bsp.Days.NOW) }.padding(vertical = 7.dp).testTag("your-block-today"),
@@ -209,7 +219,7 @@ fun YourBlocks(model: Model, onPick: (String) -> Unit, onDone: () -> Unit, onNew
                     }
                 }
                 if (blocks.isEmpty()) Text("No blocks of your own yet. Start one below.", style = Type.aside, color = ink.soft)
-                for ((s, filled) in blocks) Row(
+                @Composable fun row(s: com.phenomemental.pocketbeach.bsp.BlockSummary, filled: Set<Int>) = Row(
                     Modifier.fillMaxWidth().clickable { onPick(s.name) }.padding(vertical = 7.dp).testTag("your-block:${s.name}"),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -219,6 +229,10 @@ fun YourBlocks(model: Model, onPick: (String) -> Unit, onDone: () -> Unit, onNew
                         s.opening?.let { Text(Words.quoted(it, 80), style = Type.small, color = ink.soft, maxLines = 1) }
                     }
                 }
+                // Sundial 0.13.20: by his roster once he has one, group by group, every block of his; until then, as it was.
+                val l = listing
+                if (l != null && l.view.stands) RosterGroups(l, search) { s -> row(s, dots[s.name].orEmpty()) }
+                else for ((s, filled) in blocks.filter { search.isBlank() || it.first.name.contains(search.trim(), ignoreCase = true) || it.first.opening?.contains(search.trim(), ignoreCase = true) == true }) row(s, filled)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TextLink("New block \u203a", onNew, tag = "your-blocks-new")

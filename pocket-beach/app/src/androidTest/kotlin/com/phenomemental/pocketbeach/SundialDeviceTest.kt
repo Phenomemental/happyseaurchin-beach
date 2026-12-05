@@ -237,9 +237,12 @@ class SundialDeviceTest {
 
     private val glum = "no I'm not focused at all. I'm feeling glum"
 
-    /** Item 1: on E4B her reply is written free; a places line, if she writes one, is never shown. Sundial 0.12: the plain chat reads nothing from it. */
+    /**
+     * Item 1: on E4B her reply is written free. Sundial 0.12: the plain chat reads nothing from a places line. Sundial 0.13.20
+     * (Matthew, 5 December): her reply is shown whole, every line she writes, a places line among them.
+     */
     @Test
-    fun onE4BHerReplyIsWrittenFreeAndHerPlacesLineIsTakenOff() {
+    fun onE4BHerReplyIsWrittenFreeAndShownWhole() {
         Fresh.hatched()
         hisHand()
         app.set(Job.TALK, JobSettings.of(Job.TALK).copy(model = JobSettings.GEMMA_E4B))
@@ -250,7 +253,7 @@ class SundialDeviceTest {
             compose.waitFor("say", "You've done some of the id checks today", timeoutMs = 20_000)
             compose.waitUntil(20_000) { app.asking.settled }
             assertTrue(shows("say", question))
-            assertFalse("her places line is never shown", shows("say", "Places"))
+            assertTrue("every line she writes is shown", shows("say", "Places: what happened, what's ahead"))
             // No tool call: she was asked once, free. Sundial 0.12, Gemma released: her turn no longer asks for a places line.
             assertEquals(1, mind.talkMessages.size)
             assertFalse(mind.talkMessages.last(), mind.talkMessages.last().contains("Places:"))
@@ -379,13 +382,12 @@ class SundialDeviceTest {
             say("Took the dog out with Sam by the river. I felt calm.")
             compose.waitFor("say", timeoutMs = 20_000)
             assertTrue(mind.talkInstructions.last().startsWith("It is "))
-            // Sundial 0.13.7: the greeting stays out of her conversation; its question stands beside his first words, as what
-            // Sundial asked him.
+            // Sundial 0.13.7: the greeting stays out of her conversation. Sundial 0.13.20: nor does its question ride beside his
+            // first words: her turn is the time and his words, and nothing of Sundial's.
             assertTrue(mind.talkHistories.last().none { it.second == "What has this day held for you?" || it.first.contains("Ask him one question") })
-            assertTrue(
-                mind.talkMessages.last(),
-                mind.talkMessages.last().contains("(Sundial asked him, as the dial opened: What has this day held for you?)\nTook the dog out with Sam by the river. I felt calm."),
-            )
+            assertTrue(mind.talkMessages.last(), mind.talkMessages.last().endsWith(".)\nTook the dog out with Sam by the river. I felt calm."))
+            assertFalse(mind.talkMessages.last(), mind.talkMessages.last().contains("Sundial"))
+            assertEquals(2, mind.talkMessages.last().lines().size)
             compose.waitUntil(20_000) { app.asking.settled }
             // Sundial 0.13.12: no day waits to be kept. A new conversation opens with the greeting alone.
             compose.tap("new-conversation")
@@ -410,17 +412,21 @@ class SundialDeviceTest {
         }
     }
 
-    /** Item 10: the check runs on every reply, not the greeting alone: an app line in her talk is never shown as hers (since 0.12 she is never handed his passport). */
+    /**
+     * Sundial 0.13.20 (Matthew, 5 December: "Why does it stay for now?"): in Talk every line of her reply is shown, as she
+     * wrote it. From 0.10.1 a line of hers that began "The app:", or said "Kept.", was left out of what he saw.
+     */
     @Test
-    fun noReplyOfHersShowsTheAppsLineOrHisPassport() {
+    fun everyLineOfHerReplyInTalkIsShownAsSheWroteIt() {
         Fresh.hatched()
-        mind.talkScript += "(The app: nothing is being kept or set out from this.)\nYou just want to talk. What's on today?\nKept."
+        val reply = "(The app: nothing is being kept or set out from this.)\nYou just want to talk. What's on today?\nKept."
+        mind.talkScript += reply
         ActivityScenario.launch(MainActivity::class.java).use {
             say(justTalk)
             compose.waitFor("say", "You just want to talk.", timeoutMs = 20_000)
             compose.waitUntil(20_000) { app.asking.settled }
-            assertEquals("You just want to talk. What's on today?", app.asking.history.last().said)
-            for (text in listOf("The app", "Kept.")) assertFalse(text, shows("say", text))
+            assertEquals(reply, app.asking.history.last().said)
+            for (text in listOf("(The app: nothing is being kept or set out from this.)", "Kept.")) assertTrue(text, shows("say", text))
         }
     }
 }

@@ -18,18 +18,16 @@ class HerWindowTest {
         assertEquals("That one's yours to change, on the Write screen.", shown)
     }
 
-    /** Sundial 0.13.7: the greeting's question beside his first words, as what Sundial asked him, and never shown as hers. */
+    /**
+     * Sundial 0.13.20 (Matthew, 5 December): her turn is the time and his words, and nothing else. The greeting's question no
+     * longer rides beside his first words: "(Sundial asked him, as the dial opened: …)" was a line of the app's code, and on his
+     * phone that morning she took Sundial for a character.
+     */
     @Test
-    fun theGreetingsQuestionStandsBesideHisFirstWords() {
-        val now = java.time.ZonedDateTime.of(2026, 12, 1, 0, 41, 0, 0, java.time.ZoneId.of("Europe/London"))
-        val turn = HerWindow.releasedTurn("it's dark. and I'm looking for a million dollar idea.", now, greetedWith = "What are you noticing in the light right now?")
-        val lines = turn.lines()
-        assertEquals(3, lines.size, turn)
-        assertEquals("(Sundial asked him, as the dial opened: What are you noticing in the light right now?)", lines[1])
-        assertEquals("it's dark. and I'm looking for a million dollar idea.", lines[2])
-        val reply = "Sundial asked him, as the dial opened: What are you noticing in the light right now?\nA dark room is a good place to start: here are three ideas."
-        assertEquals("A dark room is a good place to start: here are three ideas.", Talking.unechoed(reply, "it's dark.", HelloWorld.SHELL_OPENING, HerWindow.echoLines(turn)))
-        // Without a greeting, the turn is the time and his words, as before.
-        assertEquals(2, HerWindow.releasedTurn("hi", now).lines().size)
+    fun herTurnIsTheTimeAndHisWordsAndNothingElse() {
+        val now = java.time.ZonedDateTime.of(2026, 12, 5, 2, 44, 0, 0, java.time.ZoneId.of("Europe/London"))
+        val turn = HerWindow.releasedTurn("Hello Gemma", now)
+        assertEquals(listOf("(It is Saturday 5 December 2026, 02:44, dawn.)", "Hello Gemma"), turn.lines())
+        assertEquals(false, turn.contains("Sundial"), turn)
     }
 }

@@ -186,7 +186,7 @@ fun TodayDial(model: Model, nav: Nav) {
             onTap = { if (held) backToSundial() else showBlocks() },
             onHold = { if (!held) showBlocks() },
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f).bringIntoViewRequester(whole),
-            held = view.takeIf { held }, picked = picked, onPick = { picked = if (picked == it) null else it },
+            held = view.takeIf { held }, picked = picked, onPick = { asking.beside = false; picked = if (picked == it) null else it },
             marks = marks,
         )
     }
@@ -196,7 +196,7 @@ fun TodayDial(model: Model, nav: Nav) {
     LaunchedEffect(held, view?.kind) { asking.dialShowsBlock = held && view?.kind == BlockDial.Kind.BLOCK }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asking.dialShowsBlock = false } }
     val v = view
-    if (held && v != null) HeldBeneath(model, nav, v, picked, health, open = { showing = it; picked = null }, choose = { choosing = true }, done = { backToSundial() })
+    if (held && v != null) HeldBeneath(model, nav, v, picked, health, open = { showing = it; picked = null; asking.beside = false }, choose = { choosing = true }, done = { backToSundial() })
     // His now is his days: picked from Your blocks, it opens at today, its nine parts, not at the clock's first digit.
     if (choosing) YourBlocks(
         model,

@@ -329,6 +329,8 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
                             note = null
                             setOut = null
                             doing = PageDoing.NOTHING
+                            // Sundial 0.13.20: a line newly stood on is written beneath; "beside" was for the line before it.
+                            if (mark != l.address) beside = false
                             mark = l.address
                             selected = if (open) null else l.address
                         }
@@ -414,6 +416,7 @@ private fun HealthPanel(h: BlockHealth.Report, floor: Int) {
             Text("At " + (if (m.path.isEmpty()) "its opening" else BlockDial.addressOf(m.path, floor)), style = Type.small, color = ink.soft)
             HealthNotes(listOf(m))
         }
-        Text("Gemma's reading, by the teaching (well-formed 2: headings, framing, voice, the read-back), comes in the next version.", style = Type.small, color = ink.soft)
+        // Sundial 0.13.20: these are Sundial's own checks, the half a program decides. The reading half (well-formed 2) is a reader's; Gemma isn't asked for it.
+        Text("These are the checks a program can decide. How well it reads (well-formed 2: headings, framing, voice) is a reader's to judge, and Sundial doesn't ask Gemma for it.", style = Type.small, color = ink.soft)
     }
 }

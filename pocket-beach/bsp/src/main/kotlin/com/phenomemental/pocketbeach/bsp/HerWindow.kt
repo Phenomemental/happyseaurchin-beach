@@ -103,20 +103,12 @@ object HerWindow {
     fun released(now: ZonedDateTime): String = "It is ${WHEN.format(now)} as this conversation opens."
 
     /**
-     * Sundial 0.12: her turn, released: the time as the beach gives it, then his words, and nothing else. Sundial 0.13.7: on his
-     * first message of a conversation that opened with the greeting, the greeting's question beside them, [greetedWith], as what
-     * Sundial asked him.
+     * Sundial 0.12: her turn, released: the time as the beach gives it, then his words, and nothing else. Sundial 0.13.20
+     * (Matthew, 5 December): nothing else again. From 0.13.7 the greeting's question rode beside his first words as "(Sundial
+     * asked him, as the dial opened: …)", a line added by the app's code; on his phone that morning she took Sundial for a
+     * character in a story of his. What the app hands her beyond the time and his words is his kernel's and cook's to say.
      */
-    fun releasedTurn(said: String, now: ZonedDateTime, lastMs: Long? = null, greetedWith: String? = null): String =
-        "(${stamp(now, lastMs)})\n" + (greetedWith?.let { "(${greeted(it)})\n" } ?: "") + said.trim()
-
-    /**
-     * Sundial 0.13.7: the greeting's question as she is told it, beside his first words: what Sundial asked him as the dial opened.
-     * Before, the greeting went into her conversation as its first exchange, the line asking her for one question and only one, and
-     * her one question; it was the one example there of how she replies, and on his phone on 1 December every reply after it was
-     * one question back to him.
-     */
-    fun greeted(question: String): String = "Sundial asked him, as the dial opened: ${question.trim()}"
+    fun releasedTurn(said: String, now: ZonedDateTime, lastMs: Long? = null): String = "(${stamp(now, lastMs)})\n" + said.trim()
 
     /**
      * The lines of a turn she must never play back: the time, how his last
@@ -125,7 +117,7 @@ object HerWindow {
      * may well say again.
      */
     fun echoLines(turn: String): List<String> = turn.lines().filter { it.startsWith("(") && it.endsWith(")") }.map { it.removePrefix("(").removeSuffix(")") }
-        .filter { it.startsWith("It is ") || it.startsWith("The app: ") || it.startsWith("How his last proposal ended") || it.startsWith("Sundial asked him") }
+        .filter { it.startsWith("It is ") || it.startsWith("The app: ") || it.startsWith("How his last proposal ended") }
 
     private val MY_FOUR = Regex("""\bmy\s+(passport|stash|shell|history)\b""", RegexOption.IGNORE_CASE)
 
