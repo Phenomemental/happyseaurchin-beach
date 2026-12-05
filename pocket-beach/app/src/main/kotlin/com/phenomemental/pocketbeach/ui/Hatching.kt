@@ -63,12 +63,22 @@ class Hatching(private val app: PocketApp) {
     var note by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * One look at a time. The bring-up plans its writes to his shell, cook and kernel and then carries them out, and the screen
+     * that asked for a look can be left while it is still under way. On CI (Sundial 0.13.20, twice in three runs) a look outliving
+     * its test wrote his shell into the pocket the next test had just cleared, which then found "shell:Phenomemental already stands".
+     */
+    private val looking = Any()
+
     /** Look again at whether he has hatched. Called off the main thread. */
-    fun refresh() {
+    fun refresh() = synchronized(looking) {
         hatched = runCatching { Hatch.hatched(app.storage) }.getOrNull()
         known = true
         if (hatched != null) correct()
     }
+
+    /** For the device tests: wait for a look still under way from the screen last left, so the next test's pocket is its own. */
+    fun awaitSettled() = synchronized(looking) {}
 
     /** 0.8.1: what was corrected in a shell 0.8 adopted, said once in the thread; null when nothing was. Sundial 0.10.1: the full account, under Show the workings. */
     var corrected by mutableStateOf<String?>(null)
