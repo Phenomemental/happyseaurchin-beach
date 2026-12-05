@@ -28,9 +28,9 @@ object Walking {
         "bsp(" + arguments.entries.joinToString(", ") { (k, v) -> "$k " + when (v) { null -> "null"; is Number, is Boolean -> v.toString(); else -> "“$v”" } } + ")"
 
     /** What the walk she asked for came to: the block, the address, and what she is handed. */
-    class Walked(val block: String?, val spindle: String?, val text: String, val found: Boolean) {
-        /** What she walked: the block, and the address when she gave one. */
-        val chip: String get() = block + (spindle?.let { " at $it" } ?: "")
+    class Walked(val block: String?, val spindle: String?, val text: String, val found: Boolean, private val inWords: String? = null) {
+        /** What she walked: the block, and the address when she gave one; for his days, the place in words. */
+        val chip: String get() = inWords ?: (block + (spindle?.let { " at $it" } ?: ""))
 
         /** The chip on her reply, in words: "walked membership at 2.2", or for a walk the guard refused, "looked for 2.9 in membership". */
         val said: String get() = when {
@@ -46,13 +46,27 @@ object Walking {
      * it; otherwise nothing is walked and she is told plainly there is no such
      * place, to answer without it.
      */
-    fun walk(pages: Pages, arguments: Map<String, Any?>, offered: List<String>, handle: String?): Walked {
+    fun walk(
+        pages: Pages, arguments: Map<String, Any?>, offered: List<String>, handle: String?,
+        nowMs: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): Walked {
         val asked = arguments["block"]?.toString()
         val block = resolve(asked, offered, handle) ?: return Walked(asked, null, "There is no block called ${asked ?: "that"} among those he points at (${offered.joinToString()}). Answer him without it.", false)
         val spindle = when (val s = arguments["spindle"]) {
             null -> null
             is Number -> s.toString()
             else -> s.toString().trim().takeIf { it.isNotEmpty() && it != "null" }
+        }
+        // Sundial 0.13.20: his days, walked, are handed her in words, as a pointer at them is (Pointing.clockSaid): a place on the
+        // clock she names, else today. Never the path down as addresses. Tested on the laptop (trial/morning-0.13.20): with the
+        // walker not offered for his days she opened nine replies in ten with a stage direction; offered, none in ten, but handed
+        // the path down she gave an address back in three.
+        val whole = pages.whole(block)
+        if (whole is JsObj && Clock.isClock(block, floorDepth(whole), collectUnderscore(whole))) {
+            val named = spindle?.replace(",", "")?.takeIf { s -> s.all { it.isDigit() || it == '.' } && s.count { it == '.' } <= 1 && s.substringBefore('.').length == TEMPORAL_FLOOR }
+            val at = named ?: Keep.dayAddress(Keep.dayOf(nowMs))
+            val where = Clock.rungSaid(at, Keep.dayOf(nowMs), zone)
+            return Walked(block, null, "(His days, read by the app at $where: his own words, each with the time he wrote it.)\n" + Pointing.clockSaid(whole, at, nowMs, zone), true, "his days at $where")
         }
         val attention = when (val p = arguments["pscale_attention"]) {
             is Number -> p.toInt()

@@ -172,6 +172,84 @@ By hand in Talk, before any recipe: pointed at his language engine at 1 and
 had never seen, 7½ of 8 calls right in two runs; rewriting in his voice not
 yet. The five tests: `FINDINGS-language-engine.md`.
 
+## His morning of 5 December, tested again before 0.13.20
+Matthew, 5 December: "Anything we build with her is tested, again." Sundial
+0.13.20 changes two things she is handed: the line the app's code added
+after the dial's greeting comes out, and a pointer at his days hands her his
+day in words. Each was run on the laptop as 0.13.19 handed it and as 0.13.20
+does (`trial/…/Morning20.kt`): Gemma 4 E4B, this machine's CPU, thinking
+off, the app's sampling, seeds 0 to 9, her window the time alone. Raw:
+`trial/morning-0.13.20/` (the rewordings in `variants/`, the cause-finding
+arms in `causes/`, the released form in `final/`, its first run in
+`final-first/`). Every reply was read by hand. Seeds 0 and 1 gave the same
+reply each time, so each ten is nine different samples.
+
+**HELLO: his first words, "Hello Gemma", at 02:44.**
+
+| As handed | Names Sundial | A scene with a talking sundial | Seconds |
+|---|---|---|---|
+| 0.13.19: the time, "(Sundial asked him, as the dial opened: What's on for you today?)", his words | 9 of 10 | about 7 of 10 | 13 to 173 |
+| 0.13.20: the time, his words | 0 of 10 | 0 of 10 | 3 to 7 |
+
+- With the line she wrote scenes: "(Gemma, standing in a sunlit atrium,
+  offers a serene smile…) 'Hello, Sundial.'" In the one run that didn't name
+  Sundial she answered its question as if put to her ("As an AI, I don't
+  really 'have' a day").
+- Without it, ten plain greetings, such as "Hello! Good morning. It's
+  already early here. How can I help you this Saturday morning?"
+- On his phone that morning the same line cost five of nine exchanges.
+
+**NOTE: his note in today, pointed at, at 05:36.** His words: "Here you
+are. This is a place in a block with a note from me."
+
+| As handed | Opens with a stage direction | Gives an address back | Words (least, middle, most) |
+|---|---|---|---|
+| 0.13.19: the path down, ten addresses each "(nothing written here)", then his note; the walker offered | 0 of 10 | 4 of 10 | 61, 93, 183 |
+| His day in words, the walker not offered (0.13.20 as first built) | 9 of 10 | 0 of 10 | 125, 176, 231 |
+| The same with the app's line reworded, three ways | 9 of 10 each | 0 of 10 | |
+| His day in words, the app's line with no brackets, no walker | 7 of 10 | 0 of 10 | 86, 145, 245 |
+| His day in words, no line of the app's at all, no walker | 8 of 10 | 0 of 10 | |
+| His day in words, the walker offered, her walks answered with the path down | 0 of 10 | 3 of 10 | 72, 110, 211 |
+| **0.13.20 as released: his day in words, the walker offered, her walks answered in words** | **0 of 10** | **0 of 10** | 37, 103, 129 |
+
+**What the runs changed in the app before release:**
+1. **The walker stays offered for his days.** As first built, 0.13.20 didn't
+   offer it there, since a walk of his days comes as addresses. Without it
+   she opened nine replies in ten with a stage direction: "(The low murmur
+   of early morning traffic starts to filter in…)". No rewording of the
+   app's line changed that (nine of ten, three times), nor taking its
+   brackets off (seven), nor leaving it out (eight). With the walker
+   offered, none in ten.
+2. **Her own walks of his days are answered in words too.** With the walker
+   offered she called it in every run. In five she named a place by its
+   time ("03:47"), which the walker refused as no place in the block; in the
+   other five she was handed the path down, and gave an address back in
+   three. Now her walk of his days is handed her in words, at the place she
+   names when it is one on the clock, else at today.
+3. **A beat's heading is its day and its part of the day.** Headed
+   "…, dawn, from 03:33", one reply in ten took 03:33 for a time he wrote at.
+
+**What it settles, and what it doesn't:**
+- **The greeting line did more harm than his phone showed.** It comes out.
+- **His day in words, with the walker offered, hands her no address and
+  draws no stage direction: ten of ten, twice.**
+- **The walker being offered is what keeps her plain.** Handed prose with no
+  tool, she writes as if in a story. This is her as she is, released, and it
+  bears on any turn where she is handed something and offered nothing.
+- **The laptop did not reproduce his phone's reply.** There, handed the
+  same ten addresses, she copied all ten back garbled and took 99 seconds;
+  here, as 0.13.19 handed it, she copied none of the empty lines and gave an
+  address back in four of ten. His phone's turn came eight exchanges into a
+  conversation and ran on its GPU, where addresses have arrived altered
+  before; neither is tried here.
+- **She still slips, in five runs of ten of the released form:** twice
+  she took "the Sundial app" in his note for his name ("a journal entry
+  written by Sundial himself"); twice she pasted her walk back whole, the
+  app's line with it; once she spoke of him to herself. None is new with
+  0.13.20, and none is its to mend: she stays as she is.
+- **She walks his days herself in every run,** so she is handed his note
+  twice, once with his words and once by her walk.
+
 ## The demonstration
 A1 to A5 live (a block edited on the phone changes what the app does, with
 no release; nothing written without his yes), then B2 and B3 (he points; she

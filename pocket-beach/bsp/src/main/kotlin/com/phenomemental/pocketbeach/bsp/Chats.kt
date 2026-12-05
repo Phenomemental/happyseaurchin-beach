@@ -26,9 +26,11 @@ object Chats {
     data class Attached(
         val name: String, val text: String, val block: Boolean, val whole: Boolean = true,
         val view: Boolean = false, val walked: Boolean = false, val pointed: Boolean = false, val at: String = "",
+        /** Sundial 0.13.20: for a pointer at his days, the place in words ("Today, Saturday 5 December"); its text is his day in words. */
+        val clock: String? = null,
     ) {
-        /** What it is, as a chip says it: the block, and the place when he pointed at one. */
-        val chip: String get() = if (at.isEmpty()) name else "$name at $at"
+        /** What it is, as a chip says it: the place in his days in words; else the block, and the place when he pointed at one. */
+        val chip: String get() = clock ?: if (at.isEmpty()) name else "$name at $at"
     }
 
     /**
@@ -57,6 +59,8 @@ object Chats {
             append("\n\n(")
             append(
                 when {
+                    // Sundial 0.13.20: his days in words, each line his own, with the time he wrote it; no address and no block name.
+                    f.clock != null -> "He is pointing at what he wrote in his days. His own words, each with the time he wrote it:"
                     f.pointed && f.at.isEmpty() -> "He is pointing at his block ${f.name}. The app walked it, as bsp() reads it: $TOP_LINES; then its shape, worked out by the app:"
                     f.pointed -> "He is pointing at ${f.at} in his block ${f.name}. The app walked to it: the path from the block's opening line down to it, then the lines beneath it:"
                     f.view && f.walked -> "What he is looking at: his walk of the block ${f.name}, then its shape, worked out by the app:"

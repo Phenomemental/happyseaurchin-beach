@@ -186,7 +186,7 @@ fun TodayDial(model: Model, nav: Nav) {
             onTap = { if (held) backToSundial() else showBlocks() },
             onHold = { if (!held) showBlocks() },
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f).bringIntoViewRequester(whole),
-            held = view.takeIf { held }, picked = picked, onPick = { picked = if (picked == it) null else it },
+            held = view.takeIf { held }, picked = picked, onPick = { asking.beside = false; picked = if (picked == it) null else it },
             marks = marks,
         )
     }
@@ -196,7 +196,7 @@ fun TodayDial(model: Model, nav: Nav) {
     LaunchedEffect(held, view?.kind) { asking.dialShowsBlock = held && view?.kind == BlockDial.Kind.BLOCK }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asking.dialShowsBlock = false } }
     val v = view
-    if (held && v != null) HeldBeneath(model, nav, v, picked, health, open = { showing = it; picked = null }, choose = { choosing = true }, done = { backToSundial() })
+    if (held && v != null) HeldBeneath(model, nav, v, picked, health, open = { showing = it; picked = null; asking.beside = false }, choose = { choosing = true }, done = { backToSundial() })
     // His now is his days: picked from Your blocks, it opens at today, its nine parts, not at the clock's first digit.
     if (choosing) YourBlocks(
         model,
@@ -245,24 +245,6 @@ fun Greeting(model: Model) {
         val g = asking.greeting?.takeIf { it.day == today }
         g?.tomorrow?.let { Text("You said: “Tomorrow, $it.”", style = Type.body.copy(fontStyle = FontStyle.Italic), color = ink.ink, modifier = Modifier.testTag("greet-said")) }
         Text(g?.question ?: ownQuestion(model, tick), style = if (g?.question != null) Type.body.copy(fontSize = Type.heading.fontSize) else Type.heading.copy(fontStyle = FontStyle.Italic), color = ink.ink, modifier = Modifier.testTag(if (g?.question != null) "greet-question" else "own-question"))
-    }
-}
-
-/**
- * Her reply in Sundial's shape: the reflection upright, the question in
- * italic beneath (sundial.html:2294-2301). Sundial 0.10.2: her words as she
- * wrote them, once checked: a closing sentence ending in "?" is the question,
- * in italic, and what comes before it part one; with no closing question,
- * plain words (HerReply.split).
- */
-fun replyShaped(said: String): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
-    // Sundial 0.10.1 (item 10): checked once more as it is shown: no app line, no keep status, no quote marks wrapping it.
-    // Sundial 0.10.2: of what is shown, a closing sentence ending in "?" is her question, in italic, and what comes before it part one; no closing question, plain words.
-    val (reflection, question) = com.phenomemental.pocketbeach.bsp.HerReply.split(com.phenomemental.pocketbeach.bsp.Talking.hers(said))
-    if (reflection.isNotBlank()) append(reflection.trim())
-    if (question.isNotBlank()) {
-        if (reflection.isNotBlank()) append("\n")
-        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(question.trim()) }
     }
 }
 

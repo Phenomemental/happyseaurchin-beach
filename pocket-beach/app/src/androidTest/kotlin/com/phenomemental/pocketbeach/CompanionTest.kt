@@ -606,36 +606,39 @@ class CompanionTest {
     }
 
     /**
-     * 0.6.1, from his first test of 0.6 (29 October): her turn played back is
-     * never shown, nor given her again; his message, one run of his words,
-     * isn't offered as a day.
+     * Sundial 0.13.20 (Matthew, 5 December: "Why does it stay for now?"; "You'll need to be able to see what she was handed
+     * otherwise you'll never be able to trouble shoot"): her reply is shown whole, and the log holds what she was handed, word
+     * for word. From 0.6.1 a line of hers that played her turn back (the time, his words at length) was left out of what he
+     * was shown; that morning it hid her line about the time and showed the one about Sundial.
      */
     @Test
-    fun herTurnPlayedBackIsNeverShown() {
+    fun herReplyIsShownWholeAndTheLogHoldsWhatSheWasHanded() {
         Fresh.clear()
         HelloWorld.makeShell(app.pages, Talks.SHELL_RECIPE)
         mind.talkScript += listOf(
-            "Shell: \"${HelloWorld.SHELL_OPENING}\"\nIt's Thursday, October 29, 2026, 17:37.\nMatthew: ${Bench.GEMMA_ASK}\nWhat would you like to keep in your blocks?",
+            "You gave me two things.\nThe current time and date: it is Thursday 29 October 2026, 17:37.\nMatthew: ${Bench.GEMMA_ASK}",
             "Gemma it is.",
         )
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.tap("portfolio-back")
             asked(Bench.GEMMA_ASK)
             compose.waitUntil(10_000) { app.asking.settled }
-            compose.waitFor("say", "What would you like to keep in your blocks?")
-            for (copy in listOf("Shell:", "It's Thursday", "Matthew: Hey")) {
-                assertTrue(copy, compose.onAllNodes(hasText(copy, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            }
+            // Every line of hers, the ones the old guard left out among them.
+            for (line in listOf("You gave me two things.", "The current time and date: it is Thursday 29 October 2026, 17:37.", "Matthew: ${Bench.GEMMA_ASK}")) compose.waitFor("say", line)
             assertTrue("one run of his words is no day", compose.onAllNodes(hasTestTag("sort-as-day"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             if (app.asking.waiting is Asking.Stage.Shown) compose.tap("not-now").also { compose.tap("just-not-now") }
             asked("Gemma it is, then.")
             compose.waitFor("say", "Gemma it is.")
-            assertEquals("her turn played back isn't given her again", "What would you like to keep in your blocks?", mind.talkHistories.last().single().second)
         }
         val t = app.asking.transcript()
-        assertFalse("Sundial 0.12: no line of the app's in her turn", t.contains("The app's line to her"))
-        assertTrue(t, t.contains("Left out of her reply, as her turn played back: "))
-        assertTrue(t, t.contains("Companion: What would you like to keep in your blocks?"))
+        assertFalse(t, t.contains("Left out of her reply"))
+        assertTrue(t, t.contains("Companion: You gave me two things.\nThe current time and date: it is Thursday 29 October 2026, 17:37.\nMatthew: ${Bench.GEMMA_ASK}"))
+        // Her window, once, on the message her conversation was opened for; her turn, each time, exactly as it went to her.
+        assertEquals(1, Regex("""  Her conversation was opened for this message\. Her window, word for word:\n    \| It is [^\n]+ as this conversation opens\.""").findAll(t).count())
+        assertTrue(t, Regex("""  Her turn as it went to her, word for word:\n    \| \(It is [^\n]+\)\n    \| """ + Regex.escape(Bench.GEMMA_ASK) + "\n").containsMatchIn(t))
+        assertTrue(t, Regex("""  Her turn as it went to her, word for word:\n    \| \(It is [^\n]+\)\n    \| Gemma it is, then\.\n""").containsMatchIn(t))
+        assertEquals("her turn, as the log has it, is her turn as the engine had it", true, mind.talkMessages.all { m -> t.contains(m.prependIndent("    | ")) })
+        assertFalse("only her talk is a model's job", t.contains("\nWrite: ") || t.contains("\nSort: "))
     }
 
     /** 0.5's Stage 1: a job's settings, changed in Settings, are what its next conversation is opened with. */

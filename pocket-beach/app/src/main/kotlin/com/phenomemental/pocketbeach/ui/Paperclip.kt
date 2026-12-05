@@ -25,6 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -130,7 +133,10 @@ private fun readPicked(context: Context, uri: Uri): Chats.Attached? = runCatchin
     val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
         if (c.moveToFirst()) c.getString(0) else null
     } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "a file"
-    val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: return null
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    // Sundial 0.13.20: the picker offers more than text now (a block's JSON); a file that isn't text is never read in as text.
+    if (bytes.take(8192).any { it == 0.toByte() }) return null
+    val text = bytes.toString(Charsets.UTF_8)
     // A block chosen from elsewhere is read as his blocks are: readable text, never JSON.
     Chats.picked(name, text, (context.applicationContext as com.phenomemental.pocketbeach.PocketApp).shelf)
 }.getOrNull()
@@ -151,10 +157,12 @@ fun AttachSheet(model: Model, onDone: () -> Unit) {
     val texts by produceState(emptyList<java.io.File>(), model.version) {
         value = withContext(Dispatchers.IO) { if (app.inFolder && app.allFilesAccess()) runCatching { Chats.textFiles(app.folderDir) }.getOrDefault(emptyList()) else emptyList() }
     }
+    var unread by remember { mutableStateOf<String?>(null) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         scope.launch {
             val read = withContext(Dispatchers.IO) { uris.mapNotNull { readPicked(context, it) } }
             read.forEach(asking::attach)
+            unread = if (read.size < uris.size) Words.count(uris.size - read.size, "file") + " couldn't be read as text or as a block, and wasn't added." else null
         }
     }
     Dialog(onDismissRequest = onDone) {
@@ -179,7 +187,10 @@ fun AttachSheet(model: Model, onDone: () -> Unit) {
                     }.padding(vertical = 7.dp).testTag("attach-text:${f.name}"),
                 ) { Text(f.name, style = Type.body, color = ink.ink) }
             }
-            TextLink("Choose a text file from elsewhere", { pick.launch(arrayOf("text/*")) }, tag = "attach-pick")
+            // Sundial 0.13.20 (his phone, 4 December: "I couldn't add a JSON"): a block's file, JSON, can be chosen too; it is handed
+            // her as readable lines, never as JSON (Chats.picked). Some file apps call a .json file a plain binary one.
+            TextLink("Choose a text or block file from elsewhere", { pick.launch(PICKABLE) }, tag = "attach-pick")
+            unread?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("attach-unread")) }
             Action("Done", onDone, Modifier.fillMaxWidth(), strong = true, tag = "attach-done")
         }
     }
@@ -232,3 +243,6 @@ fun TalkScreen(model: Model, nav: Nav, startedMs: Long) {
         }
     }
 }
+
+/** Sundial 0.13.20: what Add a file's picker offers: text, and a block's JSON, as the file apps on a phone name it. */
+val PICKABLE = arrayOf("text/*", "application/json", "application/octet-stream")
