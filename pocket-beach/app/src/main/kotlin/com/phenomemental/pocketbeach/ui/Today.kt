@@ -104,6 +104,77 @@ fun TodayDial(model: Model, nav: Nav) {
     val view by produceState<BlockDial.View?>(null, held, showing, model.version, today, tick, asking.into, app.waiting.all) {
         value = if (!held) null else withContext(Dispatchers.IO) { runCatching { heldView(model, showing, tick) }.getOrNull() }
     }
+    // Sundial 0.13.19: Sundial's half of a block's health, for the marks on the dial and the reasons in its card.
+    val shownBlock = view?.takeIf { held && it.kind == BlockDial.Kind.BLOCK }?.block
+    val health by produceState<com.phenomemental.pocketbeach.bsp.BlockHealth.Report?>(null, shownBlock, model.version) {
+        value = shownBlock?.let { b -> withContext(Dispatchers.IO) { runCatching { app.pages.health(b) }.getOrNull() } }
+    }
+    val marks = view?.takeIf { shownBlock != null }?.let { v -> v.places.filter { p -> health?.at(p.path)?.isNotEmpty() == true }.map { it.position }.toSet() }.orEmpty()
+    // Sundial 0.13.19 (agreed with Matthew on 4 December): a tap shows his blocks, today first or where his words are going;
+    // Done, or a tap off the circles, goes back to the sundial, and the box back to Today.
+    fun showBlocks() {
+        held = true
+        picked = null
+        showing = startOf(asking.into)
+    }
+    fun backToSundial() {
+        held = false
+        picked = null
+        asking.beside = false
+        asking.dialLabel = null
+        asking.dialPicked = false
+        asking.chooseInto(Writing.Into.Today)
+    }
+    // The box writes where the dial is looking, and its chip says where.
+    LaunchedEffect(held, view, picked, asking.beside) {
+        val v = view
+        if (!held || v == null) { asking.dialLabel = null; asking.dialPicked = false; return@LaunchedEffect }
+        if (v.kind != BlockDial.Kind.BLOCK) {
+            asking.dialLabel = null
+            asking.dialPicked = false
+            if (asking.into != Writing.Into.Today) asking.chooseInto(Writing.Into.Today)
+            return@LaunchedEffect
+        }
+        val p = picked?.let { v.places.getOrNull(it - 1) }?.takeIf { it.written }
+        asking.dialPicked = p != null
+        asking.dialLabel = v.block + " \u00b7 " + when {
+            p == null -> "beneath " + (if (v.path.isEmpty()) "its opening" else v.address)
+            asking.beside -> "beside " + p.address
+            else -> "beneath " + p.address
+        }
+        // Beside the picked line is beneath the place shown: the next free place at its level.
+        val into = Writing.Into.Block(v.block, if (p == null || asking.beside) v.address else p.address)
+        if (asking.into != into) asking.chooseInto(into)
+    }
+    // After he writes in a block on the dial, the dial moves onto what he wrote: the next line carries the thought on from it.
+    LaunchedEffect(asking.landed) {
+        val (name, address, _) = asking.landed ?: return@LaunchedEffect
+        val v = view ?: return@LaunchedEffect
+        if (!held || v.kind != BlockDial.Kind.BLOCK || v.block != name) return@LaunchedEffect
+        val path = withContext(Dispatchers.IO) { runCatching { BlockDial.pathOf(app.pages, name, address) }.getOrDefault("") }
+        if (path.isEmpty() || path.last() == '0') return@LaunchedEffect
+        showing = "block:$name\n" + path.dropLast(1)
+        picked = path.last().digitToInt()
+    }
+    // "On the dial", from a block's page: that block at that place, the line he stood on picked.
+    LaunchedEffect(asking.toDial) {
+        val (name, address) = asking.toDial ?: return@LaunchedEffect
+        asking.toDial = null
+        val path = if (address.isEmpty()) "" else withContext(Dispatchers.IO) { runCatching { BlockDial.pathOf(app.pages, name, address) }.getOrDefault("") }
+        held = true
+        showing = "block:$name\n" + path.dropLast(1)
+        picked = path.lastOrNull()?.takeIf { it != '0' }?.digitToInt()
+    }
+    // "A block", from the chip's sheet: the dial opens its picker.
+    var pickerSeen by remember { mutableStateOf(asking.openPicker) }
+    LaunchedEffect(asking.openPicker) {
+        if (asking.openPicker != pickerSeen) {
+            pickerSeen = asking.openPicker
+            if (!held) showBlocks()
+            choosing = true
+        }
+    }
+    var naming by remember { mutableStateOf(false) }
     // Sundial 0.10.1: held, the whole dial comes into view, clear of the bar beneath, so no caption is under it.
     val whole = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     // Sundial 0.13.13: and again whenever another view of it opens (a part, a place, Back up), so its nine are seen as they change.
@@ -112,24 +183,37 @@ fun TodayDial(model: Model, nav: Nav) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Dial(
             state, answering = asking.stage is Asking.Stage.Thinking || asking.keeping,
-            onTap = { if (held) { held = false; picked = null } else nav.go(Screen.Days) },
-            onHold = {
-                held = !held
-                picked = null
-                showing = startOf(asking.into)
-            },
+            onTap = { if (held) backToSundial() else showBlocks() },
+            onHold = { if (!held) showBlocks() },
             modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f).bringIntoViewRequester(whole),
             held = view.takeIf { held }, picked = picked, onPick = { picked = if (picked == it) null else it },
+            marks = marks,
         )
     }
+    // Sundial 0.13.19 (Matthew, 4 December: "maybe a helpful phrase so people know"): what a tap does, said once, under the sundial.
+    if (!held) Text("Tap the dial to see your blocks", style = Type.small, color = ink.soft, modifier = Modifier.fillMaxWidth().testTag("dial-caption"), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     // Sundial 0.13.14: a block of his on the dial, and today's page stands aside until he is back at today.
     LaunchedEffect(held, view?.kind) { asking.dialShowsBlock = held && view?.kind == BlockDial.Kind.BLOCK }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { asking.dialShowsBlock = false } }
     val v = view
-    if (held && v != null) HeldBeneath(model, nav, v, picked, open = { showing = it; picked = null }, choose = { choosing = true })
+    if (held && v != null) HeldBeneath(model, nav, v, picked, health, open = { showing = it; picked = null }, choose = { choosing = true }, done = { backToSundial() })
     // His now is his days: picked from Your blocks, it opens at today, its nine parts, not at the clock's first digit.
-    if (choosing) YourBlocks(model, onPick = { name -> showing = if (name == com.phenomemental.pocketbeach.bsp.Days.NOW) "" else "block:$name\n"; picked = null; choosing = false }, onDone = { choosing = false })
-    // Sundial 0.13.12: no line inviting a tap: the tap and the hold stay, quietly, until they become the way to explore his writing.
+    if (choosing) YourBlocks(
+        model,
+        onPick = { name -> showing = if (name == com.phenomemental.pocketbeach.bsp.Days.NOW) "" else "block:$name\n"; picked = null; asking.beside = false; choosing = false },
+        onDone = { choosing = false },
+        onNew = { choosing = false; naming = true },
+        onBeach = { choosing = false; nav.go(Screen.BringAcross) },
+    )
+    // A new block, from the picker: made, then shown on the dial, the box writing beneath its opening.
+    if (naming) NewBlockDialog(model) { name ->
+        naming = false
+        if (name != null) {
+            model.changed()
+            showing = "block:$name\n"
+            picked = null
+        }
+    }
 
     // In summer, between midnight and one, the beach's day hasn't turned: said gently, in summer only.
     // True where summer time is an hour ahead of the beach's clock (Britain, Ireland, Portugal); elsewhere the day turns at another hour, and nothing is said.

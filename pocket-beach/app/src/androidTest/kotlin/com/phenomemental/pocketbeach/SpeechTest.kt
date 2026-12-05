@@ -96,11 +96,11 @@ class SpeechTest {
     }
 
     private fun lineText(): String =
-        compose.onNodeWithTag("line-text").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+        compose.onNodeWithTag("page-words").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
+    /** Sundial 0.13.19: a block's page, its box and its Speak beside it. */
     private fun openALine() {
         compose.makeBlock("spoken")
-        compose.tap("add")
         compose.waitFor("speak")
     }
 
@@ -114,7 +114,7 @@ class SpeechTest {
             main { made[0].heard!!.partial("plant the bulbs") }
             compose.waitFor("speech-heard", "plant the bulbs")
             compose.tap("speak")
-            compose.waitFor("speak", "Speak the line")
+            compose.waitFor("speak", "Speak")
             assertTrue("let go at once", made[0].destroyed)
             oneAtMost()
             assertEquals("plant the bulbs", lineText())
@@ -127,7 +127,7 @@ class SpeechTest {
             openALine()
             listen()
             main { made[0].heard!!.done("prune the roses") }
-            compose.waitFor("speak", "Speak the line")
+            compose.waitFor("speak", "Speak")
             assertTrue(made[0].destroyed)
             oneAtMost()
             assertEquals("prune the roses", lineText())
@@ -180,7 +180,7 @@ class SpeechTest {
     fun theKeyboardGoesBeforeListening() {
         Fresh.open().use { scenario ->
             openALine()
-            compose.onNodeWithTag("line-text").performClick()
+            compose.onNodeWithTag("page-words").performClick()
             fun keyboardUp(): Boolean {
                 var up = false
                 scenario.onActivity { a -> up = ViewCompat.getRootWindowInsets(a.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
@@ -216,7 +216,7 @@ class SpeechTest {
             compose.waitUntil(10_000) { made[0].destroyed }
             assertFalse(app.speech.holding)
             scenario.moveToState(Lifecycle.State.RESUMED)
-            compose.waitFor("speak", "Speak the line")
+            compose.waitFor("speak", "Speak")
         }
     }
 }

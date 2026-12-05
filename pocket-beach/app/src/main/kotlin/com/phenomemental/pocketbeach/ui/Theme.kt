@@ -38,6 +38,8 @@ class Ink(
     val dark: Boolean,
     /** Sundial's wash: the night glow on the dial, and a lit mark. */
     val glow: Color = wash,
+    /** Sundial 0.13.19: the gold of a health mark, Sundial's own check (crimson is kept for Gemma's reading). */
+    val gold: Color = Color(0xFFC9B24A),
 )
 
 val PaperInk = Ink(
@@ -50,6 +52,7 @@ val PaperInk = Ink(
     wash = Color(0xFFF6F1E6),
     dark = false,
     glow = Color(0xFFF5E95A),
+    gold = Color(0xFF8F7A1C),
 )
 
 val NightInk = Ink(

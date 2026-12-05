@@ -106,6 +106,8 @@ fun Dial(
     held: BlockDial.View? = null,
     picked: Int? = null,
     onPick: (Int) -> Unit = {},
+    /** Sundial 0.13.19: the circles (1 to 9) where Sundial's health check found something: a small gold mark on each. */
+    marks: Set<Int> = emptySet(),
 ) {
     val pooled = held != null
     val ink = LocalInk.current
@@ -230,7 +232,7 @@ fun Dial(
                             drawOval(ink.crimson, topLeft = Offset(Heart.CENTRE_X - rx, Heart.CENTRE_Y - ry), size = Size(2 * rx, 2 * ry), alpha = cen.opacity.toFloat())
                         }
                     }
-                    if (held != null) drawNine(state, held, picked, ink) else {
+                    if (held != null) drawNine(state, held, picked, ink, marks) else {
                         drawMoments(state, ink)
                         drawSpiral(state, bloomed.value, ink)
                     }
@@ -326,7 +328,7 @@ internal fun topOf(view: BlockDial.View?): Int = if (view?.kind == BlockDial.Kin
  * beneath it marked with a small dark dot; the place that is now, or where
  * his next line would land, haloed; the one picked ringed in crimson.
  */
-private fun DrawScope.drawNine(state: DialState, view: BlockDial.View, picked: Int?, inks: Ink) {
+private fun DrawScope.drawNine(state: DialState, view: BlockDial.View, picked: Int?, inks: Ink, marks: Set<Int> = emptySet()) {
     val r = DialMath.NINE_R.toFloat()
     DialMath.nineAt(topOf(view)).forEachIndexed { i, p ->
         val place = view.places[i]
@@ -341,6 +343,12 @@ private fun DrawScope.drawNine(state: DialState, view: BlockDial.View, picked: I
         } else {
             drawCircle(inks.paper, radius = r, center = c)
             drawCircle(inks.soft, radius = r, center = c, style = Stroke(1.5f), alpha = 0.6f)
+        }
+        // Sundial 0.13.19: a health mark, gold, at the circle's upper right; its reason is in the card beneath the dial.
+        if (place.position in marks) {
+            val m = Offset(c.x + r * 0.74f, c.y - r * 0.74f)
+            drawCircle(inks.paper, radius = 6.5f, center = m)
+            drawCircle(inks.gold, radius = 5f, center = m)
         }
     }
 }

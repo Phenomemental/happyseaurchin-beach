@@ -280,7 +280,8 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                 FileChips(asking.attached.toList(), remove = { asking.attached.remove(it) }, small = true)
             }
             Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp, end = 6.dp), contentAlignment = Alignment.CenterStart) {
-                if (asking.question.isEmpty()) Text(if (welcome) "Write your answer" else if (writing) "Write" else "Message", style = Type.body, color = ink.soft)
+                // Sundial 0.13.19: in Write the chip says where; the box says nothing more.
+                if (asking.question.isEmpty() && !writing) Text(if (welcome) "Write your answer" else "Message", style = Type.body, color = ink.soft)
                 androidx.compose.foundation.text.BasicTextField(
                     value = asking.question, onValueChange = { asking.question = it },
                     textStyle = Type.body.copy(color = ink.ink), maxLines = 6,
@@ -289,8 +290,9 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                 )
             }
             Row(Modifier.fillMaxWidth().offset(x = (-6).dp), verticalAlignment = Alignment.CenterVertically) {
-                // The +: in Talk, point at a block and add a file; the actions, when a kernel offers any.
-                if (!welcome && (!writing || actions.isNotEmpty())) Box {
+                // The +: in Talk, point at a block and add a file; the actions, when a kernel offers any. Sundial 0.13.19: not in
+                // Write, where picking, starting and copying blocks are in the dial's picker.
+                if (!welcome && !writing) Box {
                     var open by remember { mutableStateOf(false) }
                     RoundMark("More", { open = true }, tag = "plus", enabled = !thinking) { c -> drawNew(c) }
                     androidx.compose.material3.DropdownMenu(open, { open = false }, containerColor = ink.sheet) {
@@ -315,15 +317,17 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
                 }
                 // The chip: where his words go; a tap to change it. Before the hatch, the welcome's answer, no chip.
                 if (keep != null && !welcome) {
-                    val (kind, where) = whereSaid(asking)
+                    // Sundial 0.13.19: with a written circle picked on the dial, the chip switches beneath and beside; else it opens where.
+                    val switches = writing && asking.dialPicked
                     Row(
                         Modifier.padding(start = 6.dp).height(36.dp).background(ink.paper, RoundedCornerShape(18.dp)).border(1.dp, ink.rule, RoundedCornerShape(18.dp))
-                            .clickable(enabled = !thinking && !asking.writing, onClickLabel = "Change where your words go") { whereOpen = true }
-                            .padding(horizontal = 12.dp).widthIn(max = 200.dp).testTag("where"),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            .clickable(enabled = !thinking && !asking.writing, onClickLabel = if (switches) "Switch beneath and beside" else "Change where your words go") {
+                                if (switches) asking.beside = !asking.beside else whereOpen = true
+                            }
+                            .padding(horizontal = 12.dp).widthIn(max = 250.dp).testTag("where"),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(kind, style = Type.small, color = ink.ink, maxLines = 1)
-                        Text("· $where", style = Type.small, color = ink.soft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("where-said"))
+                        Text(whereSaid(asking), style = Type.small, color = ink.ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.testTag("where-said"))
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {

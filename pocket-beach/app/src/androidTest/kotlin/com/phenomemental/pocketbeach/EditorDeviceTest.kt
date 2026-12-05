@@ -52,16 +52,16 @@ class EditorDeviceTest {
             compose.onNodeWithTag("pocket-search").performTextInput("through the year")
             compose.waitUntil(5_000) { count("block:letters") == 0 }
             compose.tap("block:orchard")
-            compose.waitFor("outline-line:", "The orchard, through the year.")
-            compose.waitFor("outline-line:1.1", "pick the apples")
-            compose.waitFor("outline-line:3", "Spring: net the trees")
-            compose.tap("outline-line:2")
+            compose.waitFor("page-line:", "The orchard, through the year.")
+            compose.waitFor("page-line:1.1", "pick the apples")
+            compose.waitFor("page-line:3", "Spring: net the trees")
+            compose.tap("page-line:2")
             compose.tap("change-words")
             compose.waitFor("edit-field")
             compose.onNodeWithTag("edit-field").performTextReplacement("Winter: prune the pears and the plums")
             compose.tap("keep-words")
             compose.waitUntil(10_000) { text("2") == "Winter: prune the pears and the plums" }
-            compose.waitFor("outline-line:2", "and the plums")
+            compose.waitFor("page-line:2", "and the plums")
         }
     }
 
@@ -71,38 +71,35 @@ class EditorDeviceTest {
         orchard()
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.tap("block:orchard")
-            compose.waitFor("outline-line:1", "Autumn")
+            compose.waitFor("page-line:1", "Autumn")
             // Removed: set out with what goes, nothing written before his yes.
-            compose.tap("outline-line:3")
+            compose.tap("page-line:3")
             compose.tap("remove-part")
             compose.waitFor("change-said", "Remove 3, “Spring: net the trees”.")
             assertEquals("Spring: net the trees", text("3"))
             compose.tap("change-not-now")
             assertEquals("Spring: net the trees", text("3"))
-            compose.tap("outline-line:3")
+            // Its actions are still open beneath it.
             compose.tap("remove-part")
             compose.tap("change-yes")
             compose.waitUntil(10_000) { text("3") == null }
             // Moved, with everything beneath it: autumn beneath winter.
-            compose.tap("outline-line:1")
+            compose.tap("page-line:1")
             compose.tap("move-part")
             compose.waitFor("move-ask")
-            compose.tap("outline-line:2")
+            compose.tap("page-line:2")
             compose.waitFor("change-said", "Move 1, “Autumn”, with two lines beneath it, to stand beneath 2, at 2.1.")
             assertEquals("Autumn", text("1"))
             compose.tap("change-yes")
             compose.waitUntil(10_000) { text("2.1") == "Autumn" }
             assertEquals("pick the apples", text("2.11"))
             assertNull(text("1"))
-            compose.waitFor("outline-line:2.12", "rake the leaves")
-            // Added beneath: set out with where it lands.
-            compose.tap("outline-line:2")
-            compose.tap("add-part")
-            compose.waitFor("part-field")
-            compose.onNodeWithTag("part-field").performTextInput("mulch the beds")
-            compose.tap("set-out-part")
-            compose.waitFor("change-said", "Add “mulch the beds” beneath 2, at 2.2.")
-            compose.tap("change-yes")
+            compose.waitFor("page-line:2.12", "rake the leaves")
+            // Sundial 0.13.19: added from the page's box, beneath the line he stands on, where the box says it lands; his send is his yes.
+            compose.tap("page-line:2")
+            compose.waitFor("page-where", "Beneath 2")
+            compose.waitFor("page-room", "lands at 2.2")
+            compose.sendLine("mulch the beds", at = "2.2")
             compose.waitUntil(10_000) { text("2.2") == "mulch the beds" }
         }
     }
@@ -117,7 +114,7 @@ class EditorDeviceTest {
             compose.onNodeWithTag("block-root").performTextInput("Letters I mean to write.")
             compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("make-block") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             compose.tap("make-block")
-            compose.waitFor("outline-line:", "Letters I mean to write.")
+            compose.waitFor("page-line:", "Letters I mean to write.")
             assertEquals("Letters I mean to write.", app.pages.position(Region.POCKET, "letters")!!.text)
             assertTrue("one line, its opening", app.pages.outline(Region.POCKET, "letters")!!.size == 1)
         }

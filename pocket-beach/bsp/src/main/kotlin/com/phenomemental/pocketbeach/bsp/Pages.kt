@@ -18,7 +18,7 @@ class ShoreView(
 class Line(val address: String, val text: String?, val stamp: String?, val beneath: Int)
 
 /** Sundial 0.12: one line of a block in pscale structure: its address ("" the opening), its depth, its words, and how many lines stand beneath it. */
-class OutlineLine(val address: String, val depth: Int, val text: String?, val beneath: Int)
+class OutlineLine(val address: String, val depth: Int, val text: String?, val beneath: Int, val stamp: String? = null)
 
 /** Sundial 0.12: an outline as plain text: the opening line, then each line indented by its depth, its address before it. */
 fun outlineAsText(lines: List<OutlineLine>): String = lines.joinToString("\n") { l ->
@@ -183,6 +183,41 @@ class Pages(
         )
     }
 
+    /** Sundial 0.13.19: the block [name]'s health, Sundial's half ([BlockHealth]), the beach saying what summaries are owed. */
+    fun health(name: String, region: Region = Region.POCKET): BlockHealth.Report? {
+        val block = load(region, name) ?: return null
+        val floor = floorDepth(block)
+        return BlockHealth.read(block, name, if (floor > OWED_FLOOR) emptyList() else beach.owedSummaries(block))
+    }
+
+    /**
+     * Sundial 0.13.19: where a line written beneath [address] of [name] would go, as the beach places it ([BlockHealth.Room]):
+     * at the opening, the beach's next free slot, or none when the next line folds the block; beneath a place, its first free
+     * digit (a line's own arrival time holding 3), or none when it is full. Null when there's no such block or place.
+     */
+    fun room(name: String, address: String): BlockHealth.Room? {
+        val block = beach.loadBlock(name) ?: return null
+        val floor = floorDepth(block)
+        if (address.isEmpty()) {
+            val slot = beach.nextZeroFreeSlot(block, floor)
+            return BlockHealth.Room(ringBeneath(block).size, slot?.let { fullWidthAddress(it.toList(), floor) }, slot == null)
+        }
+        val digits = try { parseSpindle(address, floor).digits } catch (_: InvalidAddressError) { return null }
+        val node = walk(block, digits) ?: return null
+        // A line of words alone takes writing beneath it once it is made a node (Writing.write does so).
+        if (node !is JsObj) return BlockHealth.Room(0, fullWidthAddress(digits + '1', floor), false)
+        val free = (1..9).firstOrNull { !node.has("$it") }
+        return BlockHealth.Room(ringBeneath(node).size, free?.let { fullWidthAddress(digits + ('0' + it), floor) }, false)
+    }
+
+    /** Sundial 0.13.19: the place one step above [address] of [name], where a line written beside it goes; "" the opening. */
+    fun parentOf(name: String, address: String): String? {
+        val block = beach.loadBlock(name) ?: return null
+        val floor = floorDepth(block)
+        val digits = try { parseSpindle(address, floor).digits } catch (_: InvalidAddressError) { return null }
+        return if (digits.size <= 1) "" else fullWidthAddress(digits.dropLast(1), floor)
+    }
+
     /**
      * Sundial 0.12: a block in pscale structure, as the editor and the chat
      * show it: its opening line, then every line beneath its parent, each with
@@ -195,7 +230,7 @@ class Pages(
         fun walk(lines: List<Line>, depth: Int) {
             for (l in lines) {
                 if (out.size >= most) return
-                out += OutlineLine(l.address, depth, l.text, l.beneath)
+                out += OutlineLine(l.address, depth, l.text, l.beneath, l.stamp)
                 if (l.beneath > 0) position(region, name, l.address)?.let { walk(it.lines, depth + 1) }
             }
         }

@@ -124,7 +124,7 @@ fun ShoreScreen(model: Model, nav: Nav) {
                     if (i > 0) Rule()
                     if (tidying) TidyRow(b, rename = { renaming = b.name }, remove = { removing = b.name })
                     // Sundial 0.12: a block of his opens in the editor, in pscale structure.
-                    else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null, note = h?.let { portfolioNote(b.name, it) }) { nav.go(Screen.Editor(b.name)) }
+                    else BlockRow(b, file = if (model.app.inFolder) "${b.name}.json" else null, note = h?.let { portfolioNote(b.name, it) }) { nav.go(Screen.Page(b.name)) }
                 }
             }
         }
@@ -180,7 +180,7 @@ fun ShoreScreen(model: Model, nav: Nav) {
         naming = false
         if (name != null) {
             model.changed()
-            nav.go(Screen.Editor(name))
+            nav.go(Screen.Page(name))
         }
     })
 
@@ -384,7 +384,7 @@ private fun RemoveDialog(model: Model, name: String, lastSavedMs: Long?, onDone:
 }
 
 @Composable
-private fun NewBlockDialog(model: Model, onDone: (String?) -> Unit) {
+internal fun NewBlockDialog(model: Model, onDone: (String?) -> Unit) {
     val ink = LocalInk.current
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf("") }
@@ -415,7 +415,8 @@ private fun NewBlockDialog(model: Model, onDone: (String?) -> Unit) {
             }, enabled = plan?.call != null, strong = true, tag = "make-block")
         },
     ) {
-        Text("Give it a name, and its opening line: what the block is about. The block begins as that one line.", style = Type.small, color = ink.soft)
+        // Sundial 0.13.19: the opening line frames every line beneath it, so it is a sentence that stands alone (well-formed 2.1).
+        Text("Give it a name, and its opening line: a full sentence saying what the block is for. It frames every line beneath it, so it stands alone, not as a title.", style = Type.small, color = ink.soft)
         PaperField(name, { name = it }, "garden, letters, the year…", singleLine = true, focus = true, tag = "block-name")
         PaperField(root, { root = it }, "Its opening line", minLines = 1, tag = "block-root")
         val p = plan

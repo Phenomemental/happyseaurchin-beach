@@ -106,7 +106,7 @@ class CohesionDeviceTest {
             compose.waitFor("recipes-cook")
             compose.waitFor("engine-passport")
             compose.tap("moment-recipe:6")
-            compose.waitFor("standing", "WRITE")
+            compose.waitFor("page-line:6.5", "WRITE")
             // Back on a block walks up its addresses first (6.5, 6, its top); the menu goes straight to Your portfolio.
             compose.menu("menu-blocks")
             // Your portfolio's way back goes to Today.
@@ -139,7 +139,7 @@ class CohesionDeviceTest {
             compose.waitFor("write-entry", "Carried the book forward this morning.")
             compose.waitFor("write-via", "via your recipe WRITE")
             compose.tap("write-via")
-            compose.waitFor("standing", "WRITE")
+            compose.waitFor("page-line:6.5", "WRITE")
             assertTrue(count("write-via") == 0)
         }
     }

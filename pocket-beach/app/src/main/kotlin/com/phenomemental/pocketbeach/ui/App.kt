@@ -45,6 +45,8 @@ sealed interface Screen {
     data class Talk(val startedMs: Long) : Screen
     /** Sundial 0.12: one of his blocks in pscale structure, to edit. */
     data class Editor(val name: String) : Screen
+    /** Sundial 0.13.19: a block as one page to write on, standing at [address] ("" its opening). */
+    data class Page(val name: String, val address: String = "") : Screen
     /** Sundial 0.12: a text file in his Sundial folder, read as plain text. */
     data class TextFile(val name: String) : Screen
     /** Sundial 0.12: the walker, a block walked as the beach's bsp() walks it, his own or (with Reach the beach on) the beach's. */
@@ -83,6 +85,7 @@ class Nav(initial: List<Screen>) {
             Screen.Talks -> "talks"
             is Screen.Talk -> listOf("talk", s.startedMs.toString()).joinToString(SEP)
             is Screen.Editor -> listOf("editor", s.name).joinToString(SEP)
+            is Screen.Page -> listOf("page", s.name, s.address).joinToString(SEP)
             is Screen.TextFile -> listOf("textfile", s.name).joinToString(SEP)
             is Screen.Walker -> listOf("walker", if (s.beach) "beach" else "pocket", s.block).joinToString(SEP)
             Screen.BringAcross -> "bring"
@@ -108,6 +111,7 @@ class Nav(initial: List<Screen>) {
                 "talks" -> Screen.Talks
                 "talk" -> p.getOrNull(1)?.toLongOrNull()?.let { Screen.Talk(it) }
                 "editor" -> p.getOrNull(1)?.let { Screen.Editor(it) }
+                "page" -> p.getOrNull(1)?.let { Screen.Page(it, p.getOrElse(2) { "" }) }
                 "textfile" -> p.getOrNull(1)?.let { Screen.TextFile(it) }
                 "walker" -> Screen.Walker(p.getOrNull(1) == "beach", p.getOrNull(2).orEmpty())
                 "bring" -> Screen.BringAcross
@@ -182,7 +186,9 @@ fun PocketScreens(app: PocketApp) {
             is Screen.Day -> DayScreen(model, nav, s.address)
             Screen.Talks -> TalksScreen(model, nav)
             is Screen.Talk -> TalkScreen(model, nav, s.startedMs)
-            is Screen.Editor -> EditorScreen(model, nav, s.name)
+            // Sundial 0.13.19: the editor is the block page now; a saved way back to it opens the page.
+            is Screen.Editor -> BlockPage(model, nav, Screen.Page(s.name))
+            is Screen.Page -> BlockPage(model, nav, s)
             is Screen.TextFile -> TextFileScreen(model, nav, s.name)
             is Screen.Walker -> WalkerScreen(model, nav, s)
             Screen.BringAcross -> BringAcrossScreen(model, nav)
