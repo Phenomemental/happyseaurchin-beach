@@ -14,12 +14,17 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
 - **Version** 0.13.20 (52), from main at `6fd34e0` (PR #325), release run
   459. APK SHA-256 `add30ed1…`.
 - **Tests:** 405 core (9 new), the app's own, and all 130 device tests (2
-  new), on the branch's CI run and again in the release run. On the
-  branch's run one folder test failed once, finding a shell left standing
-  by the test before it, and passed when the job was run again: the app
-  lists his cook and kernel in his shell as it opens, and that write can
-  land after the next test has cleared the pocket. Not new with 0.13.20,
-  and not mended in it.
+  new), on the branch's CI run and again in the release run.
+- **One fault between tests, mended after the release.** On the branch's
+  run one folder test failed once, finding "shell:Phenomemental already
+  stands" in a pocket it had just cleared, and passed when the job was run
+  again; on this entry's own PR a chat test failed the same way. The likely
+  cause: as the app opens it brings his cook and kernel up and lists them
+  in his shell, off the main thread, and that work could outlive the test
+  that started it and write his shell into the next test's pocket. Now
+  the bring-up runs one at a time and the tests wait for it before they
+  clear the pocket. That change is in main, after 0.13.20's APK: on his
+  phone it only stops two bring-ups running at once.
 - **What it changes** (agreed with Matthew on 5 December: "You'll need to
   be able to see what she was handed otherwise you'll never be able to
   trouble shoot"; "bring the greeting line removal forward, otherwise I

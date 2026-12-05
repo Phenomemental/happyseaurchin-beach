@@ -54,6 +54,8 @@ object Fresh {
     fun clear() {
         // Rockpool: the test before left Ask, and its close may still be writing his history into the pocket about to be cleared.
         app.asking.awaitClosing()
+        // Sundial 0.13.20: and the screen last left may still be bringing his cook and kernel up, listing them in his shell.
+        app.hatching.awaitSettled()
         // Sundial 0.13.12: the tests talk with her unless they say otherwise; writing goes to today's page.
         app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
         app.asking.chooseMode(com.phenomemental.pocketbeach.ui.Asking.Mode.TALK)
