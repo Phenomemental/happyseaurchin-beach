@@ -71,7 +71,8 @@ class TappingTest {
             compose.waitFor("page-note", "Kept, whole, at 11.")
             compose.waitFor("page-line:11", "line 10")
             // And a summary of the first nine falls due at 10, which has no line of its own: Sundial's health check shows it, with Write it.
-            compose.waitFor("page-owed:10", "A summary is owed here")
+            compose.waitFor("page-owed:10")
+            compose.waitFor("health-note", "A summary is owed here")
             compose.tap("owed-write:10")
             compose.waitFor("owed-field")
             compose.onNodeWithTag("owed-field").performTextInput("The first nine lines began the garden's year.")

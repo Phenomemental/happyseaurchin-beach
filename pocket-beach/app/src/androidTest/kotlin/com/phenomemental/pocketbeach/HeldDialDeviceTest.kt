@@ -222,7 +222,8 @@ class HeldDialDeviceTest {
             tapPlace(1, 1)
             compose.tap("held-page")
             compose.waitFor("page-name", "book")
-            compose.waitFor("page-mark:1")
+            // The mark stands inside its line, which is one tappable thing: looked for within it.
+            compose.waitUntil(10_000) { compose.anyTagged("page-mark:1") }
             compose.waitFor("page-where", "Beneath 1")
         }
     }
