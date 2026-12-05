@@ -140,7 +140,8 @@ fun PointSheet(model: Model, onDone: () -> Unit) {
                 Text("Your days", style = Type.body, color = ink.ink, modifier = Modifier.testTag("point-where"))
                 Text("She is handed what you wrote there, in your words, with the time of each. No addresses.", style = Type.small, color = ink.soft)
                 val ds = days.orEmpty()
-                Action("Point at today", { ds.firstOrNull()?.let { point(Pointing.Pointer(b, it.address, "today")) } }, Modifier.fillMaxWidth(), strong = true, tag = "point-here")
+                // Today is pointed at as the block itself, with no address: left on past midnight, it is the new day that is handed her.
+                Action("Point at today", { point(Pointing.Pointer(b, "", "today")) }, Modifier.fillMaxWidth(), strong = true, tag = "point-here")
                 Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (ds.size > 1) Label("Or one of these")
                     for (d in ds.drop(1)) Column(Modifier.fillMaxWidth().clickable { point(Pointing.Pointer(b, d.address, d.said)) }.padding(vertical = 5.dp).testTag("point-day:${d.said}")) {
