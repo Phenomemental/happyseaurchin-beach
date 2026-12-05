@@ -4,6 +4,49 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.19 is released (5 December): the dial shows his blocks, one box writes where it looks, one page per block, block health:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.19
+- **Install:** `sundial-v0.13.19.apk` over 0.13.18. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.19 (51), from main at `139ebbe` (PR #323), release run
+  451. APK SHA-256 `605bea43…`.
+- **Tests:** 396 core (6 new), the app's own, and all 128 device tests, on
+  the branch's CI run and again in the release run.
+- **What it changes** (agreed with Matthew on 4 December: "I wanted to open
+  a block to write. Like a word editor"; "It's too much and too
+  confusing"):
+  - **The dial:** a tap shows his blocks (said under the sundial). Beneath
+    it, only the place as a path, the block's name as a picker (Today, his
+    blocks, a new block, copying from the beach), Page and Done. "Your
+    days" and "Your portfolio" are in the menu, off the dial.
+  - **One box,** writing where the dial is looking. Its chip says where
+    ("Today", "story · beneath 1") and switches beneath and beside. One
+    send is one line, kept whole, through his kernel's WRITE. The + is in
+    Talk only.
+  - **The block page,** in place of the editor: the block's text by depth,
+    the same box, Change its words, Move and Remove on his yes; under ⋯ the
+    bsp walker, Talk about this, Save it as a file, Share it.
+  - **Block health, Sundial's half** (the teaching: well-formed and
+    sunstone 8): the beach gate's shape checks, summaries owed, lines with
+    lines beneath but no words of their own, full places. Gold marks on the
+    dial's circles; the card and the page say why. Gemma's half, the
+    reading, isn't built.
+- **Known in this release, to fix in the next build:**
+  - the chip stays on "beside" when he taps a different line or circle (it
+    should go back to "beneath");
+  - the Health panel still says Gemma's reading "comes in the next
+    version", which isn't decided.
+- **Nothing more is built until he has agreed the plan** (Matthew,
+  4 December: "we need to think this through before developing further").
+  The plan is the page "Pocket Beach Plan", rewritten on 5 December on his
+  word "we must follow David": David's laws for now and the hand, his own
+  shell, the beach's code as pinned here, and this project's own records
+  (the trials of 22 November, the spine's rulings of 1 November) read
+  against the app's code.
+
 **Sundial 0.13.18 is released (4 December): the cook reads a line added with the app's Add:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.18
 - **Install:** `sundial-v0.13.18.apk` over 0.13.17. His blocks stay where
@@ -26,17 +69,6 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
   Matthew's word: "We must have a full capability of knowing what happened
   when." A new test adds the line exactly as he did, through the app's Add,
   and fails without the fix with his phone's message.
-- **Being planned next** (with Matthew, 4 December: "I'm hating the app …
-  I wanted to open a block to write. Like a word editor"): the dial as the
-  way to look at blocks (a tap, said under the sundial; "Your days" and
-  "Your portfolio" off the dial, kept in the menu); one block page to write
-  on, one send one line, Beneath or Beside, never split by the app (the
-  teaching: sunstone 8.5, well-formed 2.2); block health read by the
-  teaching blocks well-formed and sunstone 8, Sundial deciding the
-  mechanical half by the beach's own rules (shape, summaries owed, lines
-  with no words of their own, full places) and Gemma the reading half by a
-  recipe in his cook; then copying blocks from the beach in one screen.
-  Four decisions wait on his yes before 0.13.19 is built.
 
 **Sundial 0.13.17 is released (3 December): the menu in three groups, To do, Your portfolio, Engine blocks:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.17
