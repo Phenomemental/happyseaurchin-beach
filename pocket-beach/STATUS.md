@@ -4,6 +4,79 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.20 is released (5 December): the log holds what she was handed, her reply whole, his roster, his days in words:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.20
+- **Install:** `sundial-v0.13.20.apk` over 0.13.19. His blocks stay where
+  they are. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.20 (52), from main at `6fd34e0` (PR #325), release run
+  459. APK SHA-256 `add30ed1…`.
+- **Tests:** 405 core (9 new), the app's own, and all 130 device tests (2
+  new), on the branch's CI run and again in the release run. On the
+  branch's run one folder test failed once, finding a shell left standing
+  by the test before it, and passed when the job was run again: the app
+  lists his cook and kernel in his shell as it opens, and that write can
+  land after the next test has cleared the pocket. Not new with 0.13.20,
+  and not mended in it.
+- **What it changes** (agreed with Matthew on 5 December: "You'll need to
+  be able to see what she was handed otherwise you'll never be able to
+  trouble shoot"; "bring the greeting line removal forward, otherwise I
+  can't play with the Kernel to test things"; of the reply guard, "Why
+  does it stay for now?"; "Go."):
+  - **The log holds what Gemma was handed, word for word:** her window
+    when her conversation is opened, her turn as it went to her, the
+    walker as offered, and what each walk of hers was handed back. Its
+    header lists only her talk.
+  - **Her turn is the time and his words.** The line the app's code added
+    after the dial's greeting, "(Sundial asked him, as the dial opened:
+    …)", is gone.
+  - **Her reply in Talk is shown exactly as she wrote it.** Both checks
+    that left lines of hers out are gone from Talk: the one from 0.6.1 as
+    her words came, and the one from 0.10.1 as they were drawn.
+  - **His roster:** his blocks in his own groups, each a sentence, at
+    place 6 of his shell, where David keeps his. Drafted once for his yes
+    (Your portfolio, "Draft my roster"), then read and never drafted
+    again. A block no group names is listed as not yet placed, and placed
+    on his tap. Your portfolio, the dial's picker and the point sheet are
+    drawn from it, each with search. Until he has one, each list is as it
+    was.
+  - **A pointer at his days hands her his day in words:** the scales above
+    that he has written, by their names, then his own lines with the time
+    of each. No address, and nothing for a scale with nothing written.
+    The point sheet shows his days in words too. The walker stays offered,
+    and her own walks of his days are answered in words.
+  - **Add a file takes a block's JSON,** handed her as readable lines. A
+    file that isn't text is refused, and said so.
+  - **The two small things from 0.13.19:** the chip goes back to beneath
+    on another line or circle; the Health panel no longer says Gemma's
+    reading is coming.
+- **Tested again with Gemma before release** (Matthew: "Anything we build
+  with her is tested, again"), on the laptop, ten runs an arm, every reply
+  read by hand (`PLAN-ladder.md`, `trial/morning-0.13.20/`):
+  - with the greeting line she names Sundial in nine of ten and writes a
+    scene with a talking sundial in about seven; without it, ten plain
+    greetings;
+  - his day in words, the walker offered: no address given back and no
+    stage direction, ten of ten, twice. As first built, with the walker
+    not offered for his days, she opened nine replies in ten with a stage
+    direction; that is why it stays offered;
+  - she still slips in five runs of ten of the released form (taking "the
+    Sundial app" for his name, pasting her walk back whole). She stays as
+    she is;
+  - the laptop did not reproduce his phone's reply of that morning, the
+    ten addresses copied back garbled.
+- **Not in it:** pictures of the new screens. The device test took them,
+  and the screen tour, running after it, cleared the folder.
+- **Next, by the plan** (the page "Pocket Beach Plan"): Matthew tries
+  0.13.20 on his phone; then A (Gemma back in, for the writing) or B
+  (Gemma working through the app), and step 2, Today and To do by David's
+  laws, which begins with moving the pinned copy of the beach's code on
+  his word. His aim is Convo; his connector to the beach, and a local one
+  for Pocket Beach that works offline, are a step of their own after
+  step 2.
+
 **Sundial 0.13.19 is released (5 December): the dial shows his blocks, one box writes where it looks, one page per block, block health:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.19
 - **Install:** `sundial-v0.13.19.apk` over 0.13.18. His blocks stay where
@@ -34,18 +107,6 @@ https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13
     lines beneath but no words of their own, full places. Gold marks on the
     dial's circles; the card and the page say why. Gemma's half, the
     reading, isn't built.
-- **Known in this release, to fix in the next build:**
-  - the chip stays on "beside" when he taps a different line or circle (it
-    should go back to "beneath");
-  - the Health panel still says Gemma's reading "comes in the next
-    version", which isn't decided.
-- **Nothing more is built until he has agreed the plan** (Matthew,
-  4 December: "we need to think this through before developing further").
-  The plan is the page "Pocket Beach Plan", rewritten on 5 December on his
-  word "we must follow David": David's laws for now and the hand, his own
-  shell, the beach's code as pinned here, and this project's own records
-  (the trials of 22 November, the spine's rulings of 1 November) read
-  against the app's code.
 
 **Sundial 0.13.18 is released (4 December): the cook reads a line added with the app's Add:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.18
