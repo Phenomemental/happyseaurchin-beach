@@ -73,13 +73,16 @@ fun DrawScope.drawNewTalk(color: Color) {
     drawLine(color, Offset(w * 0.36f, h * 0.45f), Offset(w * 0.64f, h * 0.45f), strokeWidth = 1.7.dp.toPx(), cap = StrokeCap.Round)
 }
 
-/** The chip's words: where his words go now. */
-fun whereSaid(asking: Asking): Pair<String, String> = when (asking.mode) {
-    Asking.Mode.TALK -> "Talk" to "Gemma"
-    Asking.Mode.WRITE -> "Write" to when (val i = asking.into) {
+/**
+ * The chip's words: where his words go now, and nothing else (Matthew, 4 December: "Write today in the chip. Write in the box.
+ * Write in it … It's too much"). "Today"; "story · beneath 1" while the dial shows a block; "Talk with Gemma" in Talk.
+ */
+fun whereSaid(asking: Asking): String = when (asking.mode) {
+    Asking.Mode.TALK -> "Talk with Gemma"
+    Asking.Mode.WRITE -> asking.dialLabel ?: when (val i = asking.into) {
         Writing.Into.Today -> "Today"
-        is Writing.Into.Block -> i.said
-        is Writing.Into.New -> "new: ${i.name}"
+        is Writing.Into.Block -> i.name + " \u00b7 beneath " + i.address.ifEmpty { "its opening" }
+        is Writing.Into.New -> "a new block, ${i.name}"
     }
 }
 
@@ -146,88 +149,38 @@ fun WritePage(model: Model, nav: Nav) {
         // Sundial 0.13.17 (Matthew, 3 December: be clear about what's being read): the recipe his writing just ran, a tap from here.
         val h = Hatch.hatched(app.storage)
         asking.wroteVia?.let { (place, name) ->
-            if (h != null) TextLink("via your recipe $name ›", { nav.go(Screen.Block(Region.POCKET, com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), place)) }, style = Type.small, tag = "write-via")
+            if (h != null) TextLink("via your recipe $name ›", { nav.go(Screen.Page(com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), place)) }, style = Type.small, tag = "write-via")
         }
     }
 }
 
 /**
- * Where his words go, from the chip: talk with Gemma; or write into today's page, a block he carries on (those he wrote in last
- * first, or a place in one), or a new block he names. The app never guesses where writing belongs: it asks, and offers the latest.
+ * Where his words go, from the chip. Sundial 0.13.19: Today; a block, which the dial shows, its box then writing where the
+ * dial is looking; or Talk with Gemma. Picking or starting a block is in the dial's picker, not here.
  */
 @Composable
 fun WhereSheet(model: Model, onDone: () -> Unit) {
     val ink = LocalInk.current
-    val app = model.app
-    val asking = app.asking
-    var all by remember { mutableStateOf(false) }
-    var placeIn by remember { mutableStateOf<String?>(null) }
-    var at by remember { mutableStateOf("") }
-    var newName by remember { mutableStateOf("") }
-    val recent by produceState(emptyList<String>(), model.version) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val h = Hatch.hatched(app.storage)
-                val history = h?.let { app.storage.read(Hatch.historyOf(it)) }?.let { parseJson(it) }
-                Writing.recent(history) { app.pages.exists(it) }.take(5)
-            }.getOrDefault(emptyList())
+    val asking = model.app.asking
+    @Composable
+    fun Choice(name: String, line: String, tag: String, go: () -> Unit) {
+        Column(Modifier.fillMaxWidth().clickable { go(); onDone() }.padding(vertical = 6.dp).testTag(tag)) {
+            Text(name, style = Type.body, color = ink.ink)
+            Text(line, style = Type.small, color = ink.soft)
         }
     }
-    val blocks by produceState(emptyList<com.phenomemental.pocketbeach.bsp.BlockSummary>(), model.version) {
-        value = withContext(Dispatchers.IO) { runCatching { app.pages.shore().mine }.getOrDefault(emptyList()) }
-    }
-    val places by produceState<List<com.phenomemental.pocketbeach.bsp.Line>?>(null, placeIn, at, model.version) {
-        value = placeIn?.let { b -> withContext(Dispatchers.IO) { runCatching { Pointing.places(app.pages, b, at) }.getOrNull() } }
-    }
-    fun pick(i: Writing.Into) { asking.chooseInto(i); onDone() }
     Dialog(onDismissRequest = onDone) {
         Column(
             Modifier.fillMaxWidth().background(ink.paper, RoundedCornerShape(16.dp)).padding(18.dp).testTag("where-sheet"),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            val b = placeIn
-            if (b != null) {
-                // A place in a block he carries on, as the point sheet opens one.
-                Text("Where in $b", style = Type.heading, color = ink.ink)
-                Action(if (at.isEmpty()) "Beneath its opening line" else "Beneath $at", { pick(Writing.Into.Block(b, at)) }, Modifier.fillMaxWidth(), strong = true, tag = "where-here")
-                Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    for (l in places.orEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable { pick(Writing.Into.Block(b, l.address)) }.testTag("where-place:${l.address}")) {
-                            Text(l.address, style = Type.small, color = ink.soft)
-                            Text(l.text?.let { Words.quoted(it, 90) } ?: "(nothing written here)", style = Type.body, color = ink.ink)
-                        }
-                        if (l.beneath > 0) TextLink("${l.beneath} beneath ›", { at = l.address }, tag = "where-deeper:${l.address}")
-                    }
-                }
-                TextLink(if (at.isEmpty()) "Back" else "Back up", { if (at.isEmpty()) placeIn = null else at = at.dropLast(1).trimEnd('.') }, tag = "where-back")
-                return@Column
-            }
             Text("Where your words go", style = Type.heading, color = ink.ink)
-            Label("Talk")
-            Column(Modifier.fillMaxWidth().clickable { asking.chooseMode(Asking.Mode.TALK); onDone() }.padding(vertical = 4.dp).testTag("where-talk")) {
-                Text("Talk with Gemma", style = Type.body, color = ink.ink)
-                Text("to her, kept in your conversation", style = Type.small, color = ink.soft)
+            Choice("Today", "your page for today, each line at its minute", "where-today") { asking.chooseInto(Writing.Into.Today) }
+            Choice("A block", "pick it, and the dial shows it: the box writes where the dial is looking", "where-block") {
+                asking.chooseMode(Asking.Mode.WRITE)
+                asking.openPicker++
             }
-            Rule()
-            Label("Write · kept whole, at its minute")
-            Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.fillMaxWidth().clickable { pick(Writing.Into.Today) }.padding(vertical = 4.dp).testTag("where-today")) {
-                    Text("Today's page", style = Type.body, color = ink.ink)
-                    Text(Keep.dayOf(System.currentTimeMillis()).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)), style = Type.small, color = ink.soft)
-                }
-                val listed = if (all) blocks.map { it.name } else recent
-                if (listed.isNotEmpty()) Label(if (all) "Carry on · all your blocks" else "Carry on · last written first")
-                for (n in listed) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(n, style = Type.body, color = ink.ink, modifier = Modifier.weight(1f).clickable { pick(Writing.Into.Block(n)) }.padding(vertical = 6.dp).testTag("where-carry:$n"))
-                    TextLink("a place in it ›", { placeIn = n; at = "" }, tag = "where-place-in:$n")
-                }
-                if (!all) TextLink("All your blocks", { all = true }, tag = "where-all")
-                Rule()
-                Label("Start a new block")
-                PaperField(newName, { newName = it }, "Name it", singleLine = true, tag = "where-new-name")
-                Text("What you write becomes its opening line.", style = Type.small, color = ink.soft)
-                Action("Start it", { pick(Writing.Into.New(newName.trim())) }, Modifier.fillMaxWidth(), enabled = newName.isNotBlank() && blocks.none { it.name == newName.trim() }, tag = "where-new")
-            }
+            Choice("Talk with Gemma", "a conversation with her, kept as conversation", "where-talk") { asking.chooseMode(Asking.Mode.TALK) }
             TextLink("Not now", onDone, tag = "where-not-now")
         }
     }

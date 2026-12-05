@@ -4,6 +4,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.phenomemental.pocketbeach.bsp.Days
@@ -89,36 +92,65 @@ class WriteDeviceTest {
         }
     }
 
+    /** A tap on the dial at its place [position], the first of the nine at the top. */
+    private fun tapPlace(position: Int) {
+        androidx.test.espresso.Espresso.closeSoftKeyboard()
+        compose.onNodeWithTag("dial").performScrollTo()
+        compose.waitForIdle()
+        val size = compose.onNodeWithTag("dial").fetchSemanticsNode().size
+        val at = com.phenomemental.pocketbeach.bsp.DialMath.screenPoint(com.phenomemental.pocketbeach.bsp.DialMath.nineAt(1)[position - 1], size.width.toDouble(), size.height.toDouble(), 1.0)
+        compose.onNodeWithTag("dial").performTouchInput { click(androidx.compose.ui.geometry.Offset(at.x.toFloat(), at.y.toFloat())) }
+    }
+
+    /**
+     * Sundial 0.13.19 (agreed with Matthew on 4 December): the box writes where the dial is looking, its chip saying where.
+     * A block from the chip's sheet opens the dial's picker; a circle tapped, his words go beneath its line, kept whole, and the
+     * dial follows them down; the chip switches to beside; a new block from the picker; Done, and the box writes to Today.
+     */
     @Test
-    fun heCarriesOnABlockAtAPlaceOrStartsANewOne() {
+    fun heWritesInABlockWhereTheDialIsLooking() {
         Fresh.hatched()
-        check(app.pages.carryOut(app.pages.planKeep("story", JsObj.of("_" to str("A story."), "1" to str("The first chapter.")))).ok)
+        check(app.pages.carryOut(app.pages.planKeep("story", JsObj.of("_" to str("A story of the sea, told walk by walk."), "1" to str("The first chapter: the walk to the harbour.")))).ok)
         app.asking.chooseInto(Writing.Into.Today)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("write-page")
-            // Carry on: all his blocks, then a place in one.
+            compose.waitFor("where-said", "Today")
             compose.tap("where")
-            compose.waitFor("where-sheet")
-            compose.tap("where-all")
-            compose.tap("where-place-in:story")
-            compose.tap("where-place:1")
-            compose.waitFor("where", "story at 1")
+            compose.tap("where-block")
+            compose.waitFor("your-blocks")
+            compose.tap("your-block:story")
+            compose.waitFor("held-said", "story")
+            compose.waitFor("where-said", "story \u00b7 beneath its opening")
+            tapPlace(1)
+            compose.waitFor("where-said", "story \u00b7 beneath 1")
             write("She walked to the sea.")
-            compose.waitFor("write-entry", "She walked to the sea.")
-            assertEquals("The first chapter.", app.pages.position(Region.POCKET, "story", "1")?.text)
-            assertEquals("She walked to the sea.", app.pages.position(Region.POCKET, "story", "1.1")?.text)
-            // The block he wrote in comes first now.
+            compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "story", "1.1")?.text == "She walked to the sea." }
+            assertEquals("The first chapter: the walk to the harbour.", app.pages.position(Region.POCKET, "story", "1")?.text)
+            // The dial follows his words down: the first chapter's nine, what he wrote picked, the box beneath it.
+            compose.waitFor("held-said", "story \u203a 1")
+            compose.waitFor("held-line", "She walked to the sea.")
+            compose.waitFor("where-said", "story \u00b7 beneath 1.1")
+            // Beside it: a peer, at the next free place at its level.
             compose.tap("where")
-            compose.waitFor("where-carry:story")
-            // A new block, named, opened by his words, then carried on.
-            compose.onNodeWithTag("where-new-name").performTextInput("poems")
-            compose.tap("where-new")
-            compose.waitFor("where", "new: poems")
-            write("Poems, as they come.")
-            compose.waitFor("where", "poems")
-            compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "poems")?.text == "Poems, as they come." }
-            // Sundial 0.13.15: the block lands as his WRITE recipe keeps it; the chip turns to it as the walk comes back.
-            compose.waitUntil(10_000) { app.asking.into == Writing.Into.Block("poems") }
+            compose.waitFor("where-said", "story \u00b7 beside 1.1")
+            write("The tide was out.")
+            compose.waitUntil(10_000) { app.pages.position(Region.POCKET, "story", "1.2")?.text == "The tide was out." }
+            compose.waitFor("where-said", "story \u00b7 beside 1.2")
+            // A new block, from the picker: made with its opening line, then on the dial.
+            compose.tap("held-blocks")
+            compose.tap("your-blocks-new")
+            compose.waitFor("block-name")
+            compose.onNodeWithTag("block-name").performTextInput("poems")
+            compose.onNodeWithTag("block-root").performTextInput("Poems are kept here as they come, the newest last.")
+            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("make-block") and androidx.compose.ui.test.isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+            compose.tap("make-block")
+            compose.waitFor("held-said", "poems")
+            compose.waitFor("where-said", "poems \u00b7 beneath its opening")
+            // Done: back to the sundial, and the box writes to Today.
+            compose.tap("held-done")
+            compose.waitFor("dial-caption")
+            compose.waitFor("where-said", "Today")
+            assertEquals(Writing.Into.Today, app.asking.into)
         }
     }
 

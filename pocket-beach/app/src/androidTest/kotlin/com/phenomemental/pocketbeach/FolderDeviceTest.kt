@@ -149,6 +149,11 @@ class FolderDeviceTest {
         assertEquals("Bring the seeds and the twine.", File(folder, "notes.txt").readText())
     }
 
+    /**
+     * Sundial 0.13.19, on the block page: his change begun, then the laptop's edit arrives by the sync. Keep carries the block as
+     * it stood when he began, so the laptop's words are never written over; the page shows the block as it now stands, and his
+     * change, made again on that, is kept.
+     */
     @Test
     fun aChangeMadeOutsideIsNoticedAndHisWriteHeldThenPlannedAgain() {
         hatchedWithGarden()
@@ -156,21 +161,24 @@ class FolderDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.menu("menu-blocks")
             compose.tap("block:garden")
-            compose.tap("walk-block")
-            compose.tap("line:1")
-            compose.tap("change")
-            compose.waitFor("line-text")
-            compose.onNodeWithTag("line-text").performTextReplacement("plant the tulips")
+            compose.tap("page-line:1")
+            compose.tap("change-words")
+            compose.waitFor("edit-field")
+            compose.onNodeWithTag("edit-field").performTextReplacement("plant the tulips")
             // The laptop's edit arrives by the sync: the same line, other words.
             val block = parseJson(File(folder, "garden.json").readText()) as JsObj
             block["1"] = str("plant the bulbs, done on the laptop")
             File(folder, "garden.json").writeText(stringify(block)!!)
-            compose.waitFor("held", timeoutMs = 15_000)
-            compose.tap("held-again")
-            compose.waitUntil(10_000) { none("held") }
-            compose.waitFor("line-text")
-            compose.tap("save")
-            compose.waitFor("standing", "plant the tulips", timeoutMs = 10_000)
+            compose.waitFor("page-line:1", "done on the laptop", timeoutMs = 15_000)
+            compose.tap("keep-words")
+            compose.waitFor("page-note", "The block changed while it was open here", timeoutMs = 10_000)
+            assertTrue("nothing was written over it", File(folder, "garden.json").readText().contains("done on the laptop"))
+            // Made again, on the block as it now stands: kept.
+            compose.tap("change-words")
+            compose.waitFor("edit-field")
+            compose.onNodeWithTag("edit-field").performTextReplacement("plant the tulips")
+            compose.tap("keep-words")
+            compose.waitFor("page-line:1", "plant the tulips", timeoutMs = 10_000)
             assertTrue(File(folder, "garden.json").readText().contains("plant the tulips"))
         }
     }
@@ -182,18 +190,16 @@ class FolderDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.menu("menu-blocks")
             compose.tap("block:garden")
-            compose.tap("walk-block")
-            compose.tap("line:1")
-            compose.tap("change")
-            compose.waitFor("line-text")
-            compose.onNodeWithTag("line-text").performTextReplacement("plant the tulips")
+            compose.tap("page-line:1")
+            compose.tap("change-words")
+            compose.waitFor("edit-field")
+            compose.onNodeWithTag("edit-field").performTextReplacement("plant the tulips")
             val outside = """{"_":"garden at pocket.","1":"plant the bulbs, done on the laptop"}"""
             File(folder, "garden.json").writeText(outside)
-            compose.tap("save")
-            compose.waitFor("held", timeoutMs = 15_000)
+            compose.tap("keep-words")
+            compose.waitFor("page-note", "The block changed while it was open here", timeoutMs = 15_000)
             assertEquals("nothing was written over it", outside, File(folder, "garden.json").readText())
-            compose.tap("held-let-go")
-            compose.waitFor("standing", "plant the bulbs, done on the laptop", timeoutMs = 10_000)
+            compose.waitFor("page-line:1", "plant the bulbs, done on the laptop", timeoutMs = 10_000)
         }
     }
 

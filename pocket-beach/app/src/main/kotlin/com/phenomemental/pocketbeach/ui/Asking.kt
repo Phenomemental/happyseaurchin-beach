@@ -1277,8 +1277,53 @@ class Asking(private val app: PocketApp) {
     }
 
     /** Where his writing goes: today's page unless he has chosen another; it stays where he last left it. */
-    var into by mutableStateOf<Writing.Into>(runCatching { intoOf(sundialPrefs.getString("into", null)) }.getOrDefault(Writing.Into.Today))
+    // Sundial 0.13.19 (Matthew, 4 December: the box wrote to Today while a block was on the dial): Sundial opens with the
+    // sundial, and its box writes to Today; the dial sets where it writes while a block is on it, and Done puts it back.
+    var into by mutableStateOf<Writing.Into>(Writing.Into.Today)
         private set
+
+    /** Sundial 0.13.19: the chip's words while a block is on the dial ("story · beneath 1"); null otherwise, when it says [into]. */
+    var dialLabel by mutableStateOf<String?>(null)
+
+    /** Sundial 0.13.19: whether a written circle is picked on the dial, so a tap on the chip switches beneath and beside. */
+    var dialPicked by mutableStateOf(false)
+
+    /** Sundial 0.13.19: beside the picked circle's line (a peer, at the next free place at its level), not beneath it. */
+    var beside by mutableStateOf(false)
+
+    /** Sundial 0.13.19: where his last write landed in a block (its name, its address, when), for the dial to move onto it. */
+    var landed by mutableStateOf<Triple<String, String, Long>?>(null)
+
+    /** Sundial 0.13.19: asked for from the chip's sheet ("A block"): the dial opens its picker. */
+    var openPicker by mutableStateOf(0)
+
+    /** Sundial 0.13.19: asked for from a block's page ("On the dial"): the dial shows that block at that place; taken once. */
+    var toDial by mutableStateOf<Pair<String, String>?>(null)
+
+    /**
+     * Sundial 0.13.19, the block page's own box: [words] kept at [where] through the kernel (HE WRITES, cook 6.5, WRITE), behind
+     * the same guard as the box beneath the dial, its draft and its place left as they are. [then] hears what was kept (or why
+     * not) and what his recipe said, or the cook's note.
+     */
+    fun writeAt(where: Writing.Into, words: String, then: (Writing.Wrote, String?) -> Unit) {
+        val w = words.trim()
+        if (w.isEmpty() || writing || benchRunning) return
+        // Before he has hatched there is no kernel or cook of his: the line is kept as it is, whole.
+        val h = hatched()
+        writing = true
+        scope.launch {
+            val run = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (h == null) WriteRun(Writing.write(app.pages, app.storage, null, where, w, System.currentTimeMillis()), emptyList(), null)
+                    else writeThroughKernel(h, where, w, System.currentTimeMillis())
+                }
+                    .getOrElse { WriteRun(Writing.Wrote(where, null, it.message ?: "it couldn't be written"), emptyList(), null) }
+            }
+            writing = false
+            if (run.wrote.ok) changed()
+            then(run.wrote, run.said.takeIf { it.isNotEmpty() }?.joinToString("\n") ?: run.note?.let { "Kept. But $it" })
+        }
+    }
 
     fun chooseInto(i: Writing.Into) {
         into = i
@@ -1339,6 +1384,8 @@ class Asking(private val app: PocketApp) {
             writing = false
             if (w.ok) {
                 question = ""
+                // Sundial 0.13.19: the dial moves onto what he just wrote, so the next line carries the thought on from it.
+                (where as? Writing.Into.Block)?.let { b -> w.address?.let { landed = Triple(b.name, it, System.nanoTime()) } }
                 if (where is Writing.Into.New) chooseInto(Writing.Into.Block(where.name))
                 changed()
                 // What his recipe says after keeping them (a SAY he added), beneath the page; nothing when it says nothing.

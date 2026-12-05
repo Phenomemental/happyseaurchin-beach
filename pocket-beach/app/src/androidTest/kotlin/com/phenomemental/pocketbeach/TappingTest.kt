@@ -1,5 +1,6 @@
 package com.phenomemental.pocketbeach
 
+import androidx.compose.ui.test.performTextInput
 import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
@@ -45,25 +46,32 @@ class TappingTest {
     fun aBlockIsBuiltWalkedAndWrappedByTapping() {
         Fresh.open().use {
             compose.makeBlock("garden")
-            compose.save("change", "My garden")
-            compose.waitFor("standing", "My garden")
-
-            compose.save("add", "autumn", landing = "A new line in your garden block.")
-            compose.waitFor("line:1", "autumn")
-            compose.tap("line:1")
-            compose.waitFor("standing", "autumn")
-            compose.save("add", "plant the bulbs", landing = "A new line in your garden block, beneath “autumn”")
-            compose.waitFor("line:1.1", "plant the bulbs")
-            compose.tap("trail:")
-            compose.waitFor("standing", "My garden")
-
-            for (i in 2..9) compose.save("add", "line $i", landing = "A new line in your garden block.")
-            compose.waitFor("full", "Nine lines at the opening")
-            compose.write("add", "line 10", landing = "wraps it first").performClick()
-            compose.waitFor("wrapped", "This block has wrapped")
-            compose.waitFor("owed", "A summary is owed at 10")
-            compose.waitFor("line:11", "line 10")
-            compose.waitFor("line:01", "autumn")
+            // Sundial 0.13.19, the block page: its opening line in his words, kept on Keep.
+            compose.tap("page-line:")
+            compose.tap("change-words")
+            compose.waitFor("edit-field")
+            compose.onNodeWithTag("edit-field").performTextReplacement("My garden is kept through the year.")
+            compose.tap("keep-words")
+            compose.waitFor("page-line:", "My garden is kept through the year.")
+            // One send, one line, kept whole beneath the line he stands on; the bar then moves onto it.
+            compose.sendLine("autumn", at = "1")
+            compose.sendLine("plant the bulbs", at = "1.1")
+            // Back at the opening; then beside, each at the next free place at the opening's level.
+            compose.tap("page-line:")
+            compose.sendLine("line 2", at = "2")
+            compose.tap("page-where")
+            compose.waitFor("page-where", "Beside 2")
+            for (i in 3..9) compose.sendLine("line $i", at = "$i")
+            // Nine at the opening: the next folds the block, asked first.
+            compose.waitFor("page-room", "The opening is full")
+            compose.onNodeWithTag("page-words").performTextInput("line 10")
+            compose.tap("page-send")
+            compose.waitFor("page-fold")
+            compose.tap("page-fold-yes")
+            compose.waitFor("page-note", "Kept, whole, at 11.")
+            compose.waitFor("page-line:11", "line 10")
+            // And a summary of the first nine falls due: Sundial's health check marks it.
+            compose.waitUntil(10_000) { compose.anyTagged("page-mark:") }
 
             val stored = parseJson(File(Fresh.app.filesDir, "regions/pocket/garden.json").readText()) as JsObj
             assertEquals(2, floorDepth(stored))
@@ -88,8 +96,8 @@ class TappingTest {
                 .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(file))))
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.tap("block:long")
-                compose.tap("walk-block")
-                compose.waitFor("standing", "long at pocket.")
+                compose.waitFor("page-line:", "long at pocket.")
+                compose.tap("page-more")
                 compose.tap("save-file")
                 compose.waitFor("slip", "Saved long as a file, whole.")
             }
@@ -129,9 +137,7 @@ class TappingTest {
             compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("tidy:notes")).fetchSemanticsNodes().isEmpty() }
             compose.tap("tidy")
             compose.tap("block:allotment")
-            compose.waitFor("outline-line:", "garden at pocket.")
-            compose.tap("walk-block")
-            compose.waitFor("standing", "garden at pocket.")
+            compose.waitFor("page-line:", "garden at pocket.")
         }
     }
 
@@ -139,12 +145,15 @@ class TappingTest {
     fun aFullLineTakesNoMore() {
         Fresh.open().use {
             compose.makeBlock("box")
-            compose.save("add", "shelf")
-            compose.tap("line:1")
-            compose.waitFor("standing", "shelf")
-            for (i in 1..8) compose.save("add", "item $i")
-            compose.waitFor("full", "Every place beneath this line is taken")
-            compose.onNodeWithTag("add").assertIsNotEnabled()
+            compose.sendLine("shelf", at = "1")
+            compose.sendLine("item 1", at = "1.1")
+            compose.tap("page-where")
+            compose.waitFor("page-where", "Beside 1.1")
+            // The shelf's own arrival time holds 3: eight items fill its nine places.
+            for (i in 2..8) compose.sendLine("item $i")
+            compose.waitFor("page-room", "That place is full")
+            compose.onNodeWithTag("page-words").performTextInput("item 9")
+            compose.onNodeWithTag("page-send").assertIsNotEnabled()
         }
     }
 
@@ -152,7 +161,6 @@ class TappingTest {
     fun speakingEndsInAPlainSentenceAndNeverAServer() {
         Fresh.open().use {
             compose.makeBlock("spoken")
-            compose.tap("add")
             compose.waitFor("speak")
             compose.tap("speak")
             // On a phone with on-device recognition this listens, and either writes what it heard
@@ -160,7 +168,7 @@ class TappingTest {
             // Either way it ends in words, never in silence and never at a server.
             compose.waitUntil(30_000) {
                 compose.onAllNodes(hasTestTag("speech-note")).fetchSemanticsNodes().isNotEmpty() ||
-                    compose.onNodeWithTag("line-text").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text?.isNotEmpty() == true
+                    compose.onNodeWithTag("page-words").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text?.isNotEmpty() == true
             }
         }
     }

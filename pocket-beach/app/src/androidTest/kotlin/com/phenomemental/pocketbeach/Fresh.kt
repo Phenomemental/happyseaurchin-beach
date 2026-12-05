@@ -1,5 +1,6 @@
 package com.phenomemental.pocketbeach
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -188,23 +189,23 @@ fun ComposeTestRule.makeBlock(name: String) {
     onNodeWithTag("block-name").performTextInput(name)
     waitUntil(10_000) { onAllNodes(hasTestTag("make-block") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     onNodeWithTag("make-block").performClick()
-    // Sundial 0.12: a new block opens in the editor; its walk is a tap away.
-    waitFor("outline-line:", "$name at pocket.")
-    tap("walk-block")
-    waitFor("standing", "$name at pocket.")
+    // Sundial 0.13.19: a new block opens on its page, as its opening line.
+    waitFor("page-line:", "$name at pocket.")
 }
 
-/** From where Matthew stands: "Add beneath" (or "Change this line"), type the line, wait for its landing, save. */
-fun ComposeTestRule.write(action: String, line: String, landing: String? = null): SemanticsNodeInteraction {
-    tap(action)
-    waitFor("line-text")
-    onNodeWithTag("line-text").performTextReplacement(line)
-    waitUntil(10_000) { onAllNodes(hasTestTag("save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
-    if (landing != null) waitFor("landing", landing)
-    return onNodeWithTag("save")
+/** Sundial 0.13.19: on a block's page, send [words] from its box, one line kept whole; waits until it is kept, at [at] when given. */
+fun ComposeTestRule.sendLine(words: String, at: String? = null) {
+    waitFor("page-words")
+    onNodeWithTag("page-words").performTextInput(words)
+    waitUntil(10_000) { onAllNodes(hasTestTag("page-send") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+    tap("page-send")
+    waitFor("page-note", if (at != null) "Kept, whole, at $at." else "Kept")
+    waitUntil(10_000) { onNodeWithTag("page-words").fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text.isNullOrEmpty() }
 }
 
-fun ComposeTestRule.save(action: String, line: String, landing: String? = null) {
-    write(action, line, landing).performClick()
-    waitFor("standing")
-}
+/** Sundial 0.13.19: whether anything on screen carries a test tag beginning [prefix]. */
+fun ComposeTestRule.anyTagged(prefix: String): Boolean = onAllNodes(
+    androidx.compose.ui.test.SemanticsMatcher("tag starts $prefix") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith(prefix) == true },
+    useUnmergedTree = true,
+).fetchSemanticsNodes().isNotEmpty()
+

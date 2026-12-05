@@ -60,9 +60,11 @@ class HeldDialDeviceTest {
         compose.onNodeWithTag("dial").performTouchInput { click(Offset(at.x.toFloat(), at.y.toFloat())) }
     }
 
+    /** Sundial 0.13.19: a tap on the sundial shows his blocks (a line beneath it says so). */
     private fun hold() {
         compose.waitFor("dial")
-        compose.onNodeWithTag("dial").performTouchInput { longClick(durationMillis = 1200) }
+        compose.waitFor("dial-caption", "Tap the dial to see your blocks")
+        compose.onNodeWithTag("dial").performTouchInput { click(center) }
     }
 
     @Test
@@ -80,7 +82,9 @@ class HeldDialDeviceTest {
             val beat = BlockDial.beatOf(atMs)
             hold()
             compose.waitFor("held-said", "today")
-            compose.waitFor("held-days")
+            // Sundial 0.13.19: no Your days or Your blocks beneath the dial; its name ▾ picks another block, Done goes back.
+            compose.waitFor("held-blocks")
+            compose.waitFor("held-done")
             // Today's fifth part at the top, so noon is up; the part he wrote in, tapped, shows his words.
             tapPlace(part, 5)
             compose.waitFor("held-card-head", "$part · ")
@@ -90,9 +94,13 @@ class HeldDialDeviceTest {
             tapPlace(beat, 1)
             compose.waitFor("held-card-head", "$part.$beat · ")
             compose.waitFor("held-entry", words)
-            compose.tap("held-back")
+            // Up, by the path: "today".
+            compose.tap("held-up:0")
             compose.waitFor("held-said", "today")
             compose.waitFor("held-blocks")
+            // Done: the sundial again, and its line.
+            compose.tap("held-done")
+            compose.waitFor("dial-caption")
         }
     }
 
@@ -123,10 +131,13 @@ class HeldDialDeviceTest {
             compose.waitFor("held-said", "story › 1")
             tapPlace(1, 1)
             compose.waitFor("held-line", "She walked to the sea.")
-            compose.tap("held-back")
-            compose.waitFor("held-blocks")
-            compose.tap("held-today")
-            compose.waitFor("held-days")
+            // Up, by the path: the block's name.
+            compose.tap("held-up:0")
+            compose.waitFor("held-said", "story")
+            // Today, from the picker: today's page is back.
+            compose.tap("held-blocks")
+            compose.tap("your-block-today")
+            compose.waitFor("held-said", "today")
             compose.waitFor("write-page")
         }
     }
@@ -162,7 +173,7 @@ class HeldDialDeviceTest {
             compose.tap("held-open")
             tapPlace(1, 1)
             compose.waitFor("held-line", "Poem 10")
-            compose.tap("held-back")
+            compose.tap("held-up:0")
             compose.tap("held-folded")
             compose.waitFor("held-said", "poems › its centre")
             tapPlace(3, 1)
@@ -182,6 +193,37 @@ class HeldDialDeviceTest {
             compose.waitFor("held-said", "today")
             tapPlace(BlockDial.partOf(now), 5)
             compose.waitFor("held-empty")
+        }
+    }
+
+    /**
+     * Sundial 0.13.19, block health on the dial: a line with lines beneath it but no words of its own is marked on its circle,
+     * and the card says why (well-formed 2.1); Page opens the block at that place, the same mark beside the line.
+     */
+    @Test
+    fun aHealthMarkIsOnItsCircleWithWhyAndPageOpensThere() {
+        Fresh.hatched()
+        check(app.pages.carryOut(app.pages.planKeep("book", JsObj.of(
+            "_" to str("A book of nights, each a walk through the town."),
+            "1" to JsObj.of("1" to str("The streetlights go out behind each step.")),
+            "2" to JsObj.of("_" to str("On the second night, a door is found open."), "1" to str("She has left it open on purpose.")),
+        ))).ok)
+        app.asking.chooseInto(Writing.Into.Today)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            hold()
+            compose.tap("held-blocks")
+            compose.tap("your-block:book")
+            compose.waitFor("held-said", "book")
+            tapPlace(1, 1)
+            compose.waitFor("health-note", "no words of its own")
+            tapPlace(2, 1)
+            compose.waitFor("held-line", "On the second night")
+            compose.waitUntil(3_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("health-note")).fetchSemanticsNodes().isEmpty() }
+            tapPlace(1, 1)
+            compose.tap("held-page")
+            compose.waitFor("page-name", "book")
+            compose.waitFor("page-mark:1")
+            compose.waitFor("page-where", "Beneath 1")
         }
     }
 }

@@ -427,7 +427,7 @@ fun HandScreen(model: Model, nav: Nav) {
             }
         }
         note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("hand-note")) }
-        if (h != null) TextLink("Open it as a block", { nav.go(Screen.Block(Region.POCKET, Days.aheadOf(h), "")) }, tag = "hand-open")
+        if (h != null) TextLink("Open it as a block", { nav.go(Screen.Page(Days.aheadOf(h))) }, tag = "hand-open")
     }
 }
 
@@ -463,7 +463,7 @@ fun RecipesScreen(model: Model, nav: Nav) {
                     !m.runs -> Text("Kernel ${m.at}, not used: ${m.why}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-unused:${m.at}"))
                     m.place != null && m.recipe != null -> {
                         val at = m.place.orEmpty().removePrefix("cook ")
-                        TextLink("Kernel ${m.at} runs ${m.place}, ${m.recipe} ›", { nav.go(Screen.Block(Region.POCKET, Cook.cookOf(h!!), at)) }, tag = "moment-recipe:${m.at}")
+                        TextLink("Kernel ${m.at} runs ${m.place}, ${m.recipe} ›", { nav.go(Screen.Page(Cook.cookOf(h!!), at)) }, tag = "moment-recipe:${m.at}")
                         for (st in m.steps) Text("${st.at}  ${st.sentence}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-step"))
                     }
                     m.place != null -> Text("Kernel ${m.at} runs ${m.place}.", style = Type.small, color = ink.soft)
@@ -485,7 +485,7 @@ fun RecipesScreen(model: Model, nav: Nav) {
             Sheet {
                 (named.filter { (n, _) -> app.pages.exists(n) } + others.map { it to "engine:$it" }).forEachIndexed { i, (n, tag) ->
                     if (i > 0) Rule()
-                    Column(Modifier.fillMaxWidth().clickable { nav.go(Screen.Block(Region.POCKET, n, "")) }.padding(vertical = 10.dp).testTag(tag)) {
+                    Column(Modifier.fillMaxWidth().clickable { nav.go(Screen.Page(n)) }.padding(vertical = 10.dp).testTag(tag)) {
                         Text(n, style = Type.name, color = ink.ink)
                         Engine.purpose(n, h)?.let { Text(it, style = Type.aside, color = ink.soft) }
                     }
@@ -542,7 +542,7 @@ private fun TestRecipesPart(model: Model, nav: Nav) {
             style = Type.small, color = ink.soft,
         )
         if (standing.size == names.size) {
-            for (n in names) TextLink(n, { nav.go(Screen.Editor(n)) }, style = Type.body, tag = "open-test:$n")
+            for (n in names) TextLink(n, { nav.go(Screen.Page(n)) }, style = Type.body, tag = "open-test:$n")
             if (behind.isNotEmpty() && !updating) Action("Bring the test recipes up to date", { updating = true; note = null }, Modifier.fillMaxWidth(), tag = "update-test-recipes")
             else if (behind.isNotEmpty()) {
                 Text(
