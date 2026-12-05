@@ -153,9 +153,9 @@ private fun RosterDraft(model: Model, handle: String, onDone: (String?) -> Unit)
             )
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 o.groups.forEachIndexed { i, g ->
-                    Column(Modifier.fillMaxWidth().testTag("roster-drafted:${i + 1}")) {
-                        Text(g.sentence, style = Type.small, color = ink.crimson)
-                        Text(g.blocks.joinToString("\n"), style = Type.body, color = ink.ink)
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(g.sentence, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("roster-drafted:${i + 1}"))
+                        Text(g.blocks.joinToString("\n"), style = Type.body, color = ink.ink, modifier = Modifier.testTag("roster-drafted-blocks:${i + 1}"))
                     }
                 }
             }

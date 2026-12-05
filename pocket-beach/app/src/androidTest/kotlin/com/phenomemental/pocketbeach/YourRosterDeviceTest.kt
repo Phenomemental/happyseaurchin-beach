@@ -163,6 +163,8 @@ class YourRosterDeviceTest {
         Keep.moment(clock, Keep.Moment(note, System.currentTimeMillis() - 1_000))
         check(app.pages.carryOut(app.pages.planWhole(Days.NOW, clock)).ok)
         mind.talkScript += "A good start to the watch."
+        // She walks his days herself, with the walker offered as for any block he points at.
+        mind.walkArgs = mapOf("block" to Days.NOW)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("question")
             compose.plus("point")
@@ -182,14 +184,19 @@ class YourRosterDeviceTest {
             assertTrue(turn, Regex("""\n  \d\d:\d\d  Good morning\. Welcome to another watch\.""").containsMatchIn(turn))
             assertFalse("no address is handed her: $turn", Regex("""\d{6,}""").containsMatchIn(turn))
             assertFalse(turn, turn.contains("nothing written here"))
-            assertTrue("the walker is not offered for his days", mind.toolTurns.isEmpty())
+            // The walker is offered for his days as for any block; what she walks there is handed her in words too.
+            assertEquals(1, mind.toolTurns.size)
+            val walked = mind.walkResults.single()
+            assertTrue(walked, walked.startsWith("(His days, read by the app at Today, ") && walked.contains("  Good morning. Welcome to another watch."))
+            assertFalse("no address is handed her by her own walk: $walked", Regex("""\d{6,}""").containsMatchIn(walked) || walked.contains("nothing written here"))
             compose.waitFor("say", "A good start to the watch.")
             shot("0.13.20-07-pointed-at-today")
             // The log holds her turn as it went to her, word for word.
             val t = app.asking.transcript()
             assertTrue(t, t.contains("  Her turn as it went to her, word for word:\n" + turn.prependIndent("    | ")))
             assertTrue(t, t.contains("He pointed at today: walked by the app, handed beside his words."))
-            assertFalse(t, t.contains("The walker offered"))
+            assertTrue(t, t.contains("The walker offered for ${Days.NOW}; she walked his days at Today, "))
+            assertTrue(t, t.contains("word for word:\n" + walked.prependIndent("    | ")))
         }
     }
 }

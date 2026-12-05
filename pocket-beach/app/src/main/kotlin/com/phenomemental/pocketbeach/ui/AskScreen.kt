@@ -455,7 +455,10 @@ private fun Turn(model: Model, e: Asking.Exchange, latest: Boolean, details: Boo
             return@Column
         }
         when {
-            e.said.isNotEmpty() -> Text(replyShaped(e.said), style = Type.body, color = ink.ink, modifier = Modifier.testTag("say"))
+            // Sundial 0.13.20 (Matthew, 5 December: "Why does it stay for now?"): her reply as she wrote it, every line. Until now it was
+            // checked once more as it was drawn (no line of the app's, no "Kept.", no quote marks round it) and its closing question set
+            // in italic; CI's first run of 0.13.20 found that second check still leaving her lines out.
+            e.said.isNotEmpty() -> Text(e.said, style = Type.body, color = ink.ink, modifier = Modifier.testTag("say"))
             // Her words as she writes them.
             thinking && asking.live.isNotBlank() -> Text(asking.live, style = Type.body, color = ink.ink, modifier = Modifier.testTag("live"))
         }

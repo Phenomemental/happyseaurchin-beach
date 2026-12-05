@@ -636,8 +636,8 @@ class Asking(private val app: PocketApp) {
                         e.handed = e.pointed.mapNotNull { p -> runCatching { Pointing.walk(app.pages, p) }.getOrNull() }
                         val files = e.files
                         conversation.read += e.handed.map { "his ${it.chip}, pointed at, walked by the app" }
-                        // Sundial 0.13.20: the walker is not offered for his days: walked, they come as addresses, and he is handed them in words.
-                        e.offered = Pointing.offered(e.pointed).filter { name -> e.handed.none { it.name == name && it.clock != null } }
+                        // Sundial 0.13.20: his days too; walked by her, they are handed her in words, as the pointer's walk is (Walking.walk).
+                        e.offered = Pointing.offered(e.pointed)
                         // Sundial 0.12, Gemma released: her turn is the time and his words, and nothing added to shape how she answers.
                         // Sundial 0.13.20 (Matthew, 5 December): the greeting's question no longer rides beside his first words. From
                         // 0.13.7 it went as "(Sundial asked him, as the dial opened: …)", a line of the app's code; on his phone that

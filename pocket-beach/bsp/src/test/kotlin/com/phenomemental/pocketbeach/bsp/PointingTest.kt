@@ -141,13 +141,13 @@ class PointingTest {
         // As on his phone that morning: he pointed at the beat his note stands in. She was handed ten addresses, each
         // "(nothing written here)", above it; she copied them back garbled and took 99 seconds.
         val walked = Pointing.walk(pages, Pointing.Pointer(Days.NOW, "2026431524"), at(5, 36), zone)!!
-        assertEquals("Today, Saturday 5 December, dawn, from 03:33:\n  03:47  $note", walked.text)
+        assertEquals("Today, Saturday 5 December, dawn:\n  03:47  $note", walked.text)
         assertEquals("Today, Saturday 5 December, dawn, from 03:33", walked.chip)
         val turn = Chats.withFiles("Here you are. This is a place in a block with a note from me.", listOf(walked))
         assertEquals(
             "Here you are. This is a place in a block with a note from me.\n\n" +
                 "(He is pointing at what he wrote in his days. His own words, each with the time he wrote it:)\n" +
-                "Today, Saturday 5 December, dawn, from 03:33:\n  03:47  $note",
+                "Today, Saturday 5 December, dawn:\n  03:47  $note",
             turn,
         )
         assertFalse(turn.contains("nothing written here"))
@@ -157,8 +157,16 @@ class PointingTest {
         val today = Pointing.walk(pages, Pointing.Pointer(Days.NOW), at(5, 36), zone)!!
         assertEquals("Today, Saturday 5 December:\n  03:47  $note", today.text)
         assertEquals("Today, Saturday 5 December", today.chip)
-        // The walker stays offered for the block he points at, as for any block.
+        // The walker stays offered for the block he points at, as for any block; and what she walks in his days is handed her
+        // in words too, never the path down: today when she names no place, the place she names when it is one on the clock.
         assertEquals(listOf(Days.NOW), Pointing.offered(listOf(Pointing.Pointer(Days.NOW, "2026431524", "today, 03:47"))))
+        for (args in listOf(mapOf("block" to Days.NOW), mapOf("block" to Days.NOW, "spindle" to "03:47"), mapOf("block" to Days.NOW, "spindle" to "2026431524"))) {
+            val w = Walking.walk(pages, args, listOf(Days.NOW), h, at(5, 36), zone)
+            assertTrue(w.found && w.text.contains("  03:47  $note"), w.text)
+            assertFalse(Regex("""\d{5,}""").containsMatchIn(w.text) || w.text.contains("nothing written here") || w.text.contains("bsp"), w.text)
+            assertFalse(Regex("""\d{5,}""").containsMatchIn(w.said), w.said)
+        }
+        assertEquals("walked his days at Today, Saturday 5 December", Walking.walk(pages, mapOf("block" to Days.NOW), listOf(Days.NOW), h, at(5, 36), zone).said)
         assertEquals("today, 03:47", Pointing.Pointer(Days.NOW, "2026431524.7", "today, 03:47").chip)
     }
 
@@ -175,7 +183,7 @@ class PointingTest {
             "2026: The year the book finds its shape.\n" +
                 "1 to 7 December: Moving Sundial forward, and The Approach.\n" +
                 "Today, Saturday 5 December: A haircut, lunch, and a disco.\n" +
-                "Today, Saturday 5 December, dawn, from 03:33:\n  03:47  $note",
+                "Today, Saturday 5 December, dawn:\n  03:47  $note",
             walked.text,
         )
         // Pointed at the week: its line, the year above it, and the days in it he has written, each by its name.

@@ -107,10 +107,13 @@ object Pointing {
             else (Keep.find(clock, clockKeys(address)) as? JsObj)?.let { o ->
                 ringBeneath(o).mapNotNull { k -> ((address.take(lv) + k).padEnd(TEMPORAL_FLOOR, '0')).let { at -> line(at)?.let { "  ${said(at)}: ${it.trim()}" } } }
             }.orEmpty()
+        // A beat is headed by its day and its part of the day; each line beneath carries its own time. Its start ("from 03:33")
+        // is not said: on the laptop she took it for a time he had written at (trial/morning-0.13.20, the final arm's first run).
+        val head = if (lv == 10) said(address.take(9) + "0") else said(address)
         when {
-            own != null -> appendLine("${said(address)}: ${own.trim()}")
-            beneath.isNotEmpty() -> appendLine("${said(address)}:")
-            else -> appendLine("${said(address)}: he has written nothing here yet.")
+            own != null -> appendLine("$head: ${own.trim()}")
+            beneath.isNotEmpty() -> appendLine("$head:")
+            else -> appendLine("$head: he has written nothing here yet.")
         }
         beneath.forEach { appendLine(it) }
     }.trimEnd()

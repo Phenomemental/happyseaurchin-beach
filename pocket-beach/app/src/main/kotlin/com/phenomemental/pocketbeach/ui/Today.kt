@@ -248,24 +248,6 @@ fun Greeting(model: Model) {
     }
 }
 
-/**
- * Her reply in Sundial's shape: the reflection upright, the question in
- * italic beneath (sundial.html:2294-2301). Sundial 0.10.2: her words as she
- * wrote them, once checked: a closing sentence ending in "?" is the question,
- * in italic, and what comes before it part one; with no closing question,
- * plain words (HerReply.split).
- */
-fun replyShaped(said: String): androidx.compose.ui.text.AnnotatedString = buildAnnotatedString {
-    // Sundial 0.10.1 (item 10): checked once more as it is shown: no app line, no keep status, no quote marks wrapping it.
-    // Sundial 0.10.2: of what is shown, a closing sentence ending in "?" is her question, in italic, and what comes before it part one; no closing question, plain words.
-    val (reflection, question) = com.phenomemental.pocketbeach.bsp.HerReply.split(com.phenomemental.pocketbeach.bsp.Talking.hers(said))
-    if (reflection.isNotBlank()) append(reflection.trim())
-    if (question.isNotBlank()) {
-        if (reflection.isNotBlank()) append("\n")
-        withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(question.trim()) }
-    }
-}
-
 /** Where he stands, for the sun: asked once with his permission; declined or unknown, a town chosen in Settings. */
 @Composable
 private fun WhereAsk(model: Model, nav: Nav) {
