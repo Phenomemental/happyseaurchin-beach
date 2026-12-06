@@ -4,6 +4,30 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.22 is released (6 December): a recipe opens at its place, and its numbers are the page's:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.22
+- **Install:** `sundial-v0.13.22.apk` over 0.13.21. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`, checked by
+  the release run's apksigner), package `com.phenomemental.pocketbeach`.
+- **Version** 0.13.22 (54), from main at `0216cd8` (PR #329), release run
+  47684070647. APK SHA-256 `de3afa68…`, 52,366,237 bytes, checked on the
+  downloaded APK.
+- **Tests:** the branch's CI run and the release run both passed (core,
+  Windows core, and the device tests on the emulator). The device-test
+  count was not read this time.
+- **Why** (Matthew, 6 December, trying to change the greeting's line in his
+  cook: "So complicated. I can't even find what you're pointing to.").
+- **What it changes:**
+  - **A block's page opened at a place opens with that place at the top.**
+    "Kernel 5 runs cook 6.3, GREET ›" now shows 6.3, not the cook's top.
+  - **The margin is as wide as the longest address,** so 6.3221 stands on
+    one line.
+  - **Engine blocks numbers a recipe's steps as the cook's page does**
+    (6.31, not 6.3.1).
+- **Next, as Matthew decided:** the engine redesign (Sundial Engine
+  Redesign page) as 0.13.23, then Sundial's on-screen words as his own
+  block. Then Settings in three sections (Pocket Beach, You, Gemma).
+
 **Sundial 0.13.21 is released (6 December): the sundial on the first screen, a name and you are writing, and a Pocket Beach that survives the app being removed:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.21
 - **Install:** `sundial-v0.13.21.apk` over 0.13.20. No procedure changes.
