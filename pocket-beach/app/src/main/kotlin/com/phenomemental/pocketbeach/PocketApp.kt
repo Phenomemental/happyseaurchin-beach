@@ -12,6 +12,8 @@ import com.phenomemental.pocketbeach.bsp.FileStorage
 import com.phenomemental.pocketbeach.bsp.FolderStorage
 import com.phenomemental.pocketbeach.bsp.Move
 import com.phenomemental.pocketbeach.bsp.Private
+import com.phenomemental.pocketbeach.bsp.Returning
+import com.phenomemental.pocketbeach.bsp.Hatch
 import com.phenomemental.pocketbeach.bsp.SwitchingStorage
 import com.phenomemental.pocketbeach.bsp.RoutedStorage
 import com.phenomemental.pocketbeach.bsp.Pages
@@ -39,8 +41,9 @@ import java.io.FileNotFoundException
 /**
  * The one pocket on this phone. The core (the bsp module) knows nothing of
  * Android: the app hands it a storage for the blocks — files under its private
- * filesDir, as regions/pocket/<name>.json, or, once he has moved them (Sundial
- * 0.11), his folder, Documents/Sundial — and the teaching shelf read from its
+ * filesDir, as regions/pocket/<name>.json, or, once they are kept there (Sundial
+ * 0.11; from the first day, since 0.13.21), his folder, Documents/Pocket Beach
+ * (Documents/Sundial, where they were moved before 0.13.21) — and the teaching shelf read from its
  * own assets. The pages the screens show are read and written through it.
  * The companion's model, and the one way out, are held here too.
  */
@@ -59,15 +62,30 @@ class PocketApp : Application() {
     /** His blocks in the app's own files, as every version before 0.11 kept them; after the move, the copy kept inside the app. */
     val privatePocket by lazy { FileStorage(filesDir) }
 
-    /** The private region (regions/app): the app's own blocks, and from 0.11 his shell and his history. Never in his folder. */
+    /** The private region (regions/app): the app's own blocks. From 0.11 to 0.13.20 his shell and his history too, which 0.13.21 settles into his pocket. Never in his folder. */
     val privateRegion by lazy { FileStorage(filesDir, "app") }
 
-    /** The device tests' own folder in place of his (Documents/Sundial-test): no test touches Documents/Sundial. */
+    /** The device tests' own folder in place of his (Documents/Sundial-test): no test touches his. */
     @Volatile var folderForTests: File? = null
+        set(v) {
+            field = v
+            folderNameNow = folderDir.name
+        }
 
-    /** His folder: Documents/Sundial on this phone. */
+    /**
+     * Sundial 0.13.21: before a shell is made the app opens on the sundial and its welcome. The device tests that begin on Your
+     * portfolio with no shell, as every version before did, say so here; a fresh phone never does.
+     */
+    @Volatile var opensOnPortfolioForTests = false
+
+    private val documents: File get() = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+
+    /**
+     * His folder on this phone: Documents/Pocket Beach (Matthew, 6 December: yes to the name). Where his blocks were moved
+     * before 0.13.21, or an earlier folder was found and opened, it is that one still, Documents/Sundial.
+     */
     val folderDir: File
-        get() = folderForTests ?: File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), FOLDER)
+        get() = folderForTests ?: File(documents, prefs.getString(FOLDER_NAME, null) ?: if (inFolder) OLD_FOLDER else NEW_FOLDER)
 
     /** Whether his blocks are kept in his folder (after the move), not in the app's own files. */
     val inFolder: Boolean get() = prefs.getBoolean(IN_FOLDER, false)
@@ -95,7 +113,7 @@ class PocketApp : Application() {
      * Blocking: call it off the main thread.
      */
     fun move(): Move.Moved = synchronized(pocket) {
-        if (inFolder) return Move.Moved(emptyList(), emptyList(), null, "Your blocks are in Documents/Sundial already.")
+        if (inFolder) return Move.Moved(emptyList(), emptyList(), null, "Your blocks are in Documents/$FOLDER already.")
         if (!storage.isOpen) return Move.Moved(emptyList(), emptyList(), null, "Your blocks move once you have a shell on this phone, so the app's own blocks stay inside the app.")
         if (!allFilesAccess()) return Move.Moved(emptyList(), emptyList(), null, "Sundial needs all-files access first.")
         val folder = FolderStorage(folderDir)
@@ -103,10 +121,74 @@ class PocketApp : Application() {
         val copy = File(File(filesDir, MOVE_COPIES), "before-the-folder-${com.phenomemental.pocketbeach.bsp.isoString(now).replace(':', '-')}.json")
         val moved = Move.carryOut(privatePocket, privateRegion, folder, Private::routes, storage, copy, now)
         if (moved.ok) {
-            prefs.edit().putBoolean(IN_FOLDER, true).commit()
+            prefs.edit().putBoolean(IN_FOLDER, true).putString(FOLDER_NAME, folder.dir.name).commit()
             switching.target = folder
+            folderNameNow = folderDir.name
         }
         moved
+    }
+
+    // ── Sundial 0.13.21: a Pocket Beach found again (Matthew, 6 December: Sundial removed and put back opened empty) ──
+
+    /** The folders a Pocket Beach may stand in: its own name, then the name it had before 0.13.21. */
+    private fun foldersToLook(): List<File> = folderForTests?.let { listOf(it) } ?: listOf(File(documents, NEW_FOLDER), File(documents, OLD_FOLDER))
+
+    /**
+     * Before Android has let Sundial into shared storage: whether such a folder is on this phone at all. Android may not
+     * show it to an app without the access, so the welcome also lets him say so himself.
+     */
+    fun folderSeen(): Boolean = !inFolder && foldersToLook().any { runCatching { it.isDirectory }.getOrDefault(false) }
+
+    /** A Pocket Beach found on this phone: the folder it is in, and what it holds. */
+    class Back(val dir: File, val found: Returning.Found)
+
+    /** With the access: the first of those folders that holds blocks, read and not changed; null when none does. Blocking. */
+    fun lookBack(): Back? = if (inFolder || !allFilesAccess()) null else foldersToLook().firstNotNullOfOrNull { d ->
+        runCatching { Returning.look(FolderStorage(d)) }.getOrNull()?.let { Back(d, it) }
+    }
+
+    /** What opening a Pocket Beach found did: the blocks made again, those carried in from inside the app, those left inside it; or why not. */
+    class Opened(val handle: String?, val made: List<String>, val carried: List<String>, val left: List<String>, val problem: String?)
+
+    /**
+     * Open the Pocket Beach found, as it stands: his folder becomes the pocket; blocks made inside the app since it was put
+     * back go with him; his shell, history and stash are made again only where the folder lacks them. Nothing in the folder
+     * is changed. Blocking: call it off the main thread.
+     */
+    fun openBack(back: Back): Opened = synchronized(pocket) {
+        fun no(why: String) = Opened(back.found.handle, emptyList(), emptyList(), emptyList(), why)
+        val handle = back.found.handle ?: return no("That folder holds no passport, so Sundial can't tell whose it is.")
+        if (inFolder) return no("Your blocks are in Documents/$FOLDER already.")
+        if (!allFilesAccess()) return no("Sundial needs all-files access first.")
+        runCatching { Hatch.hatched(storage) }.getOrNull()?.let { return no("This phone already holds a shell, ${Hatch.shellOf(it)}.") }
+        val folder = FolderStorage(back.dir)
+        val (carried, left) = runCatching { Returning.bringIn(privatePocket, folder, privateRegion, Private::routes) }.getOrElse { return no("The blocks inside Sundial couldn't be carried into the folder: ${it.message}.") }
+        prefs.edit().putBoolean(IN_FOLDER, true).putString(FOLDER_NAME, back.dir.name).commit()
+        switching.target = folder
+        folderNameNow = folderDir.name
+        val (made, problem) = runCatching { Returning.settle(handle, pages, storage, System.currentTimeMillis()) }.getOrElse { emptyList<String>() to (it.message ?: "it couldn't be opened") }
+        if (problem != null) {
+            prefs.edit().putBoolean(IN_FOLDER, false).remove(FOLDER_NAME).commit()
+            switching.target = privatePocket
+            folderNameNow = folderDir.name
+            return no(problem)
+        }
+        Opened(handle, made, carried, left, null)
+    }
+
+    /**
+     * Sundial 0.13.21: his shell and history, kept inside the app from 0.11 to 0.13.20, settled into his pocket with his
+     * other blocks; a whole copy saved first. Nothing happens while his folder can't be reached. The names settled. Blocking.
+     */
+    fun settleOnce(): List<String> = synchronized(pocket) {
+        if (barred() != null) return emptyList()
+        val waiting = runCatching { storage.unsettled() }.getOrDefault(emptyList())
+        if (waiting.isEmpty()) return emptyList()
+        runCatching {
+            val dir = File(filesDir, MOVE_COPIES).apply { mkdirs() }
+            File(dir, "before-0.13.21-${com.phenomemental.pocketbeach.bsp.isoString(System.currentTimeMillis()).replace(':', '-')}.json").writeText(pages.saveCopy(this.waiting.text()), Charsets.UTF_8)
+        }.onFailure { return emptyList() }
+        runCatching { storage.settle() }.getOrDefault(emptyList())
     }
 
     /** Whether the copy kept inside the app from before the move still stands. */
@@ -122,8 +204,9 @@ class PocketApp : Application() {
 
     /** The device tests begin with his blocks in the app's own files, as a fresh phone keeps them. */
     fun ownFilesForTests() = synchronized(pocket) {
-        prefs.edit().putBoolean(IN_FOLDER, false).putBoolean(FOLDER_OFFERED, true).commit()
+        prefs.edit().putBoolean(IN_FOLDER, false).putBoolean(FOLDER_OFFERED, true).remove(FOLDER_NAME).commit()
         switching.target = privatePocket
+        folderNameNow = folderDir.name
     }
 
     /** Whether Your pocket has offered the folder already: it asks once. */
@@ -216,6 +299,7 @@ class PocketApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        folderNameNow = folderDir.name
         runCatching { Connection.watch(this) { connected = it } }
     }
 
@@ -363,12 +447,20 @@ class PocketApp : Application() {
         }
 }
 
-/** Sundial 0.11: his folder's name in Documents, the preferences that say where his blocks are, and what the plain page says. */
-const val FOLDER = "Sundial"
+/** Sundial 0.13.21: his folder's name in Documents, Pocket Beach; and the name it had from 0.11 to 0.13.20, still used where his blocks were moved there. */
+const val NEW_FOLDER = "Pocket Beach"
+const val OLD_FOLDER = "Sundial"
+
+@Volatile private var folderNameNow = NEW_FOLDER
+
+/** His folder's name in Documents as every page says it: the one his blocks are in, or would go to. */
+val FOLDER: String get() = folderNameNow
+
 private const val IN_FOLDER = "blocksInFolder"
+private const val FOLDER_NAME = "folderName"
 private const val FOLDER_OFFERED = "folderOffered"
 private const val MOVE_COPIES = "copies-before-folder"
-const val BARRED = "Sundial can't reach Documents/Sundial, where your blocks are kept, so nothing is written until Android lets it again."
+val BARRED: String get() = "Sundial can't reach Documents/$FOLDER, where your blocks are kept, so nothing is written until Android lets it again."
 
 /** The teaching shelf as the app bundles it, at the root of its assets. */
 class AssetShelfSource(private val assets: AssetManager, private val folder: String = "") : ShelfSource {

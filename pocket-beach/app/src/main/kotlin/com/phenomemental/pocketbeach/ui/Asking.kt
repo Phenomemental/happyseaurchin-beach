@@ -574,11 +574,6 @@ class Asking(private val app: PocketApp) {
     fun ask() {
         val q = question.trim()
         if (q.isEmpty() || benchRunning || stage is Stage.Thinking) return
-        // 0.8: the welcome asks in the chat's own box; his answer is the hatch's, not hers.
-        if (app.hatching.takesTheBox) {
-            if (app.hatching.answer(q)) question = ""
-            return
-        }
         question = ""
         // Sundial 0.10.1: the bring-up line goes once he sends a message.
         app.hatching.dismissNotice()
@@ -1400,6 +1395,8 @@ class Asking(private val app: PocketApp) {
             writing = false
             if (w.ok) {
                 question = ""
+                // Sundial 0.13.21: Today's first greeting, and what came of the folder's offer, are said until he has written.
+                app.hatching.saidOnce()
                 // Sundial 0.13.19: the dial moves onto what he just wrote, so the next line carries the thought on from it.
                 (where as? Writing.Into.Block)?.let { b -> w.address?.let { landed = Triple(b.name, it, System.nanoTime()) } }
                 if (where is Writing.Into.New) chooseInto(Writing.Into.Block(where.name))

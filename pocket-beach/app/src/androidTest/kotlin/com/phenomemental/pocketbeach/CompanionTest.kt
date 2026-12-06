@@ -845,8 +845,9 @@ class CompanionTest {
     @Test
     fun theModelIsOfferedOnlyWhereItCanRun() {
         app.mind = app.gemma
-        Fresh.open().use {
-            compose.tap("portfolio-back")
+        // Sundial 0.13.21: her model is asked for where he goes to talk with her (the tests open in Talk), once he has a shell.
+        Fresh.hatched()
+        ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitUntil(15_000) {
                 listOf("too-little-memory", "too-little-room", "get-model").any { compose.onAllNodes(hasTestTag(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             }
@@ -860,10 +861,9 @@ class CompanionTest {
     @Test
     fun aDownloadKeptPartWayIsShownAndCanBeDiscarded() {
         app.mind = app.gemma
-        Fresh.clear()
+        Fresh.hatched()
         val part = File(app.getExternalFilesDir(null), "models/${ModelStore.FILE}.part").apply { parentFile!!.mkdirs(); writeBytes(ByteArray(4096)) }
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("portfolio-back")
             compose.waitFor("paused", "Paused at 0.0 GB of 2.6 GB")
             // "Carry on" would start the real download, so no test taps it.
             compose.tap("discard")
@@ -874,10 +874,9 @@ class CompanionTest {
     @Test
     fun aFailureIsShownWithItsRealReason() {
         app.mind = app.gemma
-        Fresh.clear()
+        Fresh.hatched()
         app.getSharedPreferences("model", 0).edit().putString("failed", "us.aws.cdn.hf.co answered HTTP 403: Forbidden").commit()
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.tap("portfolio-back")
             compose.waitFor("model-failed", "us.aws.cdn.hf.co answered HTTP 403: Forbidden")
         }
         Fresh.clear()

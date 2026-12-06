@@ -30,6 +30,27 @@ object Returning {
     }
 
     /**
+     * Before his folder becomes the pocket again: the blocks inside the app
+     * ([inside]) go with him. Each of his that [folder] doesn't hold is copied
+     * into it and read back; each of the app's own ([routes]) goes to the
+     * app's own region ([hidden]). A block the folder already holds is left
+     * inside the app, unread, and named. Nothing inside the app is removed.
+     * The names carried, and the names left.
+     */
+    fun bringIn(inside: BlockStorage, folder: BlockStorage, hidden: BlockStorage, routes: (String) -> Boolean): Pair<List<String>, List<String>> {
+        val carried = mutableListOf<String>()
+        val left = mutableListOf<String>()
+        for (name in inside.names().sorted()) {
+            val text = inside.read(name) ?: continue
+            val to = if (routes(name)) hidden else folder
+            if (to.read(name) != null) { if (to.read(name) != text && !routes(name)) left += name; continue }
+            runCatching { to.write(name, text) }
+            if (to.read(name) == text) carried += name else left += name
+        }
+        return carried to left
+    }
+
+    /**
      * His pocket made whole for [handle] once his folder is the pocket again:
      * of his shell, his history and his stash, whichever is missing is made
      * as the hatch makes it, his shell listing the blocks that stand; then the

@@ -119,7 +119,7 @@ class CohesionDeviceTest {
             } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
                 throw AssertionError(
                     "No dial on Today after Your portfolio's back arrow: mode ${app.asking.mode}, hatched ${app.hatching.hatched}, " +
-                        "welcome ${app.hatching.takesTheBox}, write-page ${count("write-page")}, greeting ${count("greeting")}, " +
+                        "welcome ${app.hatching.step::class.simpleName}, write-page ${count("write-page")}, greeting ${count("greeting")}, " +
                         "portfolio-back ${count("portfolio-back")}, standing ${count("standing")}, places ${count("places")}", e,
                 )
             }

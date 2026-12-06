@@ -153,8 +153,10 @@ class Model(val app: PocketApp) {
 @Composable
 fun PocketScreens(app: PocketApp) {
     // 0.8.1: once he has hatched, the app opens on the chat; the Shore stays beneath it, a tap away in the menu.
+    // Sundial 0.13.21 (Matthew, 6 December: "No sundial"): before a shell is made it opens there too, on the sundial and its
+    // welcome; until now a fresh phone opened on an empty Your portfolio.
     val nav = rememberSaveable(saver = Nav.saver) {
-        Nav(if (runCatching { com.phenomemental.pocketbeach.bsp.Hatch.hatched(app.storage) }.getOrNull() != null) listOf(Screen.Shore, Screen.Ask) else listOf(Screen.Shore))
+        Nav(if (!app.opensOnPortfolioForTests || runCatching { com.phenomemental.pocketbeach.bsp.Hatch.hatched(app.storage) }.getOrNull() != null) listOf(Screen.Shore, Screen.Ask) else listOf(Screen.Shore))
     }
     val model = remember { Model(app) }
     // Sundial 0.11 (spine:pocket-beach 1.111178719943): the permission checked at every start and return. Without it,

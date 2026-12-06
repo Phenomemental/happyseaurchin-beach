@@ -202,6 +202,9 @@ class RoutedStorage(private val pocket: BlockStorage, private val hidden: BlockS
      * region. One the pocket already holds is left where it is in both places, the pocket's read first. A pocket that can't be
      * written now (his folder, with Sundial's access to it lost) is left for the next opening. The names settled.
      */
+    /** The blocks still in the hidden region that it no longer routes: what [settle] would carry over. */
+    fun unsettled(): List<String> = if (!isOpen) emptyList() else hidden.names().filter { !routes(it) }.sorted()
+
     fun settle(): List<String> = synchronized(this) {
         if (!isOpen) return emptyList()
         val settled = mutableListOf<String>()

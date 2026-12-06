@@ -85,6 +85,27 @@ class ReturningTest {
     }
 
     @Test
+    fun blocksMadeInsideTheAppBeforeHeOpenedHisFolderGoWithHim() {
+        // As on 6 December: Sundial put back, a new block made inside it, and then his folder opened.
+        val (folderDir, _) = inFolder()
+        val inside = FileStorage(temp())
+        inside.write("idea", """{"_":"A new block, made today."}""")
+        inside.write("garden", """{"_":"Another garden, made inside the app."}""")
+        inside.write(Asks.LOG, """{"_":"The ask log."}""")
+        val folder = FolderStorage(folderDir)
+        val gardenBefore = folder.read("garden")
+        val hidden = FileStorage(temp(), "app")
+        val (carried, left) = Returning.bringIn(inside, folder, hidden, Private::routes)
+        assertEquals(listOf(Asks.LOG, "idea"), carried)
+        assertEquals(listOf("garden"), left, "a block the folder already holds is left inside the app, and named")
+        assertEquals("""{"_":"A new block, made today."}""", folder.read("idea"))
+        assertEquals(gardenBefore, folder.read("garden"), "the folder's own is not written over")
+        assertNull(folder.read(Asks.LOG), "the app's own block never goes to his folder")
+        assertNotNull(hidden.read(Asks.LOG))
+        assertNotNull(inside.read("idea"), "nothing inside the app is removed")
+    }
+
+    @Test
     fun anEmptyFolderIsNothingFoundAndBlocksWithNoPassportNameNobody() {
         assertNull(Returning.look(FolderStorage(File(temp(), "Pocket Beach"))))
         val dir = File(temp(), "Pocket Beach").apply { mkdirs() }
