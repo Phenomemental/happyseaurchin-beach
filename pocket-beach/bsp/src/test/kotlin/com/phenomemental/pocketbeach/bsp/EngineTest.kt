@@ -37,35 +37,42 @@ class EngineTest {
         val (status, moments) = Engine.read(h, storage, procedures)
         assertTrue(status.own, status.said)
         assertEquals("Your kernel and cook are running as yours.", status.said)
+        // Sundial 0.13.23: one number, one moment: kernel n runs cook n.
         val byAt = moments.associateBy { it.at }
-        val write = byAt.getValue("6")
+        assertEquals(listOf("1", "2", "3", "4"), moments.map { it.at })
+        val write = byAt.getValue("2")
         assertEquals("When you write", write.words)
-        assertEquals("cook 6.5", write.place)
+        assertEquals("cook 2", write.place)
         assertEquals("WRITE", write.recipe)
-        assertEquals(listOf("6.5.1" to "Keep THE WORDS whole at THE PLACE.", "6.5.2" to "ACCOUNT. His words, kept whole where he chose."), write.steps.map { it.at to it.sentence })
+        assertEquals(listOf("2.1" to "Keep THE WORDS whole at THE PLACE.", "2.2" to "ACCOUNT. His words, kept whole where he chose.", "2.3" to "SAY. Kept, as you wrote it."),
+            write.steps.map { it.at to it.sentence })
         assertTrue(write.runs)
-        assertEquals("GREET", byAt.getValue("5").recipe)
-        assertEquals("CLOSE", byAt.getValue("3").recipe)
-        // Lines 1 and 7 name recipes Sundial no longer runs, and say why, in plain words.
-        assertFalse(byAt.getValue("1").runs)
-        assertEquals("Sundial doesn't ask the kernel about your messages yet: Talk goes straight to Gemma.", byAt.getValue("1").why)
-        assertFalse(byAt.getValue("7").runs)
+        val greet = byAt.getValue("3")
+        assertEquals("cook 3", greet.place)
+        assertEquals("GREET", greet.recipe)
+        // Every step of the recipe, the two lines handed her beneath 3.2 too, so each opens his cook at that very line.
+        assertEquals(listOf("3.1", "3.2", "3.2.1", "3.2.2", "3.3"), greet.steps.map { it.at })
+        assertTrue(greet.steps[3].sentence.startsWith("No: Hand her this line: “The app: He has opened his sundial"))
+        assertEquals("cook 4", byAt.getValue("4").place)
+        assertEquals("CLOSE", byAt.getValue("4").recipe)
         // The app's own checks, which run no recipe.
-        assertEquals("When Sundial opens", byAt.getValue("4").words)
-        assertNull(byAt.getValue("4").place)
+        assertEquals("When Sundial opens", byAt.getValue("1").words)
+        assertNull(byAt.getValue("1").place)
+        assertTrue(moments.all { it.runs })
     }
 
     @Test
     fun aCookThatCantBeReadIsSaidWithWhere() {
         val (storage, pages) = hatched()
         val mine = parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj
-        (jsGet(jsGet(mine, "6"), "5") as JsObj)["3"] = str("Say kept, as you wrote it.")
+        // At 2.4, where the shipped cook has no step to stand in for it (one at 2.3 would run the shipped SAY there alone).
+        (jsGet(mine, "2") as JsObj)["4"] = str("Say kept, as you wrote it.")
         check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
         val (status, moments) = Engine.read(h, storage, procedures)
         assertFalse(status.own)
-        assertTrue(status.said.startsWith("Your cook couldn't be read at 6.5.3"), status.said)
+        assertTrue(status.said.startsWith("Your cook couldn't be read at 2.4"), status.said)
         // What runs instead is the shipped copy, and Engine blocks shows its steps.
-        assertEquals(2, moments.single { it.at == "6" }.steps.size)
+        assertEquals(3, moments.single { it.at == "2" }.steps.size)
     }
 
     @Test

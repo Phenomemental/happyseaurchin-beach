@@ -22,5 +22,13 @@
  {
   "name": "words:sundial",
   "file": "words-sundial.json"
+ },
+ {
+  "name": "before-engine-cook",
+  "file": "before-engine-cook.json"
+ },
+ {
+  "name": "before-engine-kernel",
+  "file": "before-engine-kernel.json"
  }
 ]

@@ -192,6 +192,17 @@ class Hatching(private val app: PocketApp) {
                     (if (su.changed.isEmpty()) "" else ", with the lines you had changed there: " + su.changed.joinToString(", ")) +
                     (if (su.talkMoved) "; your day question moved from 1.1.8.2 to ${su.movedTo ?: "where TALK asks it"}, yours as you wrote it" else "")
             }
+            // Sundial 0.13.23 (the Sundial Engine Redesign page): kernel and cook share their numbers; each as it stood kept whole, once, his own lines carried.
+            for (u in ups.map { it.first }) u.engine?.let { en ->
+                val kernel = u.block.startsWith("kernel:")
+                val keep = if (kernel) Cook.RETIRED_KERNEL else Cook.RETIRED_COOK
+                if (!app.storage.names().contains(keep)) go(app.pages.planWhole(keep, en.retired))
+                val what = if (kernel) "kernel" else "cook"
+                said += (if (kernel) "your kernel as it stood is kept whole as $keep"
+                    else "your kernel and cook now share their numbers (kernel 3 runs cook 3); your cook as it stood is kept whole as $keep") +
+                    (if (en.carried.isEmpty()) "" else ", the lines you had changed carried: " + en.carried.joinToString(", ") { (from, to) -> "$what ${Cook.spindleOf(from)} to ${Cook.spindleOf(to)}" }) +
+                    (if (en.kept.isEmpty()) "" else "; yours with no place now, kept in that copy: " + en.kept.joinToString(", ") { if (it.startsWith("the")) it else "$what ${Cook.spindleOf(it)}" })
+            }
             for (name in listOf(Cook.SHIPPED_COOK, Cook.SHIPPED_KERNEL)) runCatching { app.procedures.load(name)?.let { shipped(name).writeText(stringify(it)!!) } }
             Hatch.listInManifest(h, listOf(Cook.cookOf(h), Cook.kernelOf(h)), app.pages, ::go)
             val whole = ups.filter { it.first.whole }

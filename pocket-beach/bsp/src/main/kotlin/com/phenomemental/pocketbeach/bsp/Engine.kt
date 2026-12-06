@@ -61,9 +61,12 @@ object Engine {
             val place = m?.groupValues?.get(2)
             val proc = if (m != null && m.groupValues[1] == "cook") place?.let { cook?.procedures?.get(it) } else null
             Moment("$k", words, t, place?.let { (if (m.groupValues[1] == "cook") "cook " else m.groupValues[1] + " ") + it }, proc?.name,
-                proc?.steps?.map { Step(it.at, it.sentence) }.orEmpty(), why == null, why)
+                proc?.steps?.let(::every).orEmpty(), why == null, why)
         }
     }
+
+    /** Sundial 0.13.23: every step of a recipe, the lines beneath a step too (3.21 and 3.22 beneath 3.2), in the order they stand. */
+    private fun every(steps: List<Cook.Step>): List<Step> = steps.flatMap { listOf(Step(it.at, it.sentence)) + every(it.kids) }
 
     /** A sentence a recipe can use: what it does, and an example as it would stand in a cook. */
     class Sentence(val does: String, val example: String)
@@ -77,7 +80,7 @@ object Engine {
         Sentence("Set out a new line for your yes, then write it on your yes", "SET OUT. Set out “A line.” beneath 3 of test:block, for his yes.  On his yes, write it."),
         Sentence("Give Gemma one small job", "ASK HER. Hand her THE LINE and ask her: “Say in one sentence what this line says.” Carry her words as THE SENTENCE."),
         Sentence("Keep what you wrote (WRITE only, on your send)", "Keep THE WORDS whole at THE PLACE."),
-        Sentence("Run another recipe", "Run cook 7."),
+        Sentence("Run another recipe", "Run cook 4."),
         Sentence("Note what was done, in your history", "ACCOUNT. What was done, in a line."),
         Sentence("End the whole walk", "Stop."),
     )

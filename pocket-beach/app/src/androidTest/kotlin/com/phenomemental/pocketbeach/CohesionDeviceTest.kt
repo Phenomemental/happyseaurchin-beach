@@ -102,22 +102,32 @@ class CohesionDeviceTest {
             assertEquals(0, count("block:passport:$h"))
             compose.tap("portfolio-engine")
             compose.waitFor("engine-status", "Your kernel and cook are running as yours.")
-            compose.waitFor("moment-words:6", "When you write")
-            compose.waitFor("moment-recipe:6", "Kernel 6 runs cook 6.5, WRITE")
-            compose.waitFor("moment-unused:1")
+            // Sundial 0.13.23: one number, one moment: kernel 2 runs cook 2.
+            compose.waitFor("moment-words:2", "When you write")
+            compose.waitFor("moment-recipe:2", "Kernel 2 runs cook 2, WRITE")
+            compose.waitFor("moment-recipe:3", "Kernel 3 runs cook 3, GREET")
+            compose.waitFor("moment-words:1", "When Sundial opens")
+            assertEquals("every moment runs", 0, count("moment-unused:1"))
             compose.waitFor("recipes-cook")
             compose.waitFor("engine-passport")
-            compose.tap("moment-recipe:6")
-            compose.waitFor("page-line:6.5", "WRITE")
+            compose.tap("moment-recipe:2")
+            compose.waitFor("page-line:2", "WRITE")
             // Sundial 0.13.22: the cook opens with the recipe at the top of the screen, not at the cook's top.
-            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("page-line:6.5", useUnmergedTree = true).assertIsDisplayed() }.isSuccess }
-            // And every address in the margin stands on one line: the greeting's 6.3221 too.
-            for (a in listOf("6.5", "6.3221")) {
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("page-line:2", useUnmergedTree = true).assertIsDisplayed() }.isSuccess }
+            // And every address in the margin stands on one line: the greeting's line handed her, 3.22, too.
+            for (a in listOf("2", "3.22")) {
                 val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 compose.onNodeWithTag("page-address:$a", useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
                 assertEquals("the address $a on one line", 1, layout.single().lineCount)
             }
-            // Back on a block walks up its addresses first (6.5, 6, its top); the menu goes straight to Your portfolio.
+            // Sundial 0.13.23: each step of a recipe on Engine blocks opens his cook at that very line: the greeting's 3.22.
+            compose.menu("menu-blocks")
+            compose.tap("portfolio-engine")
+            compose.waitFor("moment-step:3.22", "3.22  No: Hand her this line")
+            compose.tap("moment-step:3.22")
+            compose.waitFor("page-line:3.22")
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("page-line:3.22", useUnmergedTree = true).assertIsDisplayed() }.isSuccess }
+            // Back on a block walks up its addresses first; the menu goes straight to Your portfolio.
             compose.menu("menu-blocks")
             // Your portfolio's way back goes to Today.
             compose.waitFor("portfolio-back")
@@ -149,7 +159,7 @@ class CohesionDeviceTest {
             compose.waitFor("write-entry", "Carried the book forward this morning.")
             compose.waitFor("write-via", "via your recipe WRITE")
             compose.tap("write-via")
-            compose.waitFor("page-line:6.5", "WRITE")
+            compose.waitFor("page-line:2", "WRITE")
             assertTrue(count("write-via") == 0)
         }
     }

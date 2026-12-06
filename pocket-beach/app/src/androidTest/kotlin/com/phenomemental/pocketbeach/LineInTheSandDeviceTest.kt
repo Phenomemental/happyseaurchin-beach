@@ -112,33 +112,32 @@ class LineInTheSandDeviceTest {
         }
     }
 
-    /** His three lines in his own wording, his SHEET step without its last sentence, as his phone held them after 0.10.3. */
+    /** Two lines in his own wording, as a cook 0.13.22 brought in could hold them: his TALK line (ANSWER, gone in 0.13.23) and the greeting's no-tomorrow line. */
     private val hisTalk = "Hand her this line: “The app: talk with me as yourself, warmly, in a few sentences. Speak to him as you, never by his name.”"
-    private val hisNoDay = "Hand her this line: “The app: this message is not news of my day. If I seem to be struggling, ask gently whether I'd like to sit with it a moment.”"
-    private val hisSheet = "The app: I am keeping today. From my words today, draw my day's sheet in the first person, the whole day and not one thread."
+    private val hisGreet = "Hand her this line: “The app: He has opened his sundial. Ask him what is on for him today. One question only.”"
 
     @Test
     fun test9_hisCookIsBroughtUpAndHisLinesStayHisAndRun() {
         Fresh.hatched()
-        val shipped = app.procedures.load(com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_COOK) as JsObj
+        // Sundial 0.13.23: his cook and kernel as 0.13.22 shipped them (the shelf keeps that copy), two lines his own.
+        val shipped = app.procedures.load("${com.phenomemental.pocketbeach.bsp.Cook.BEFORE_ENGINE}${com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_COOK}") as JsObj
         val his = parseJson(com.phenomemental.pocketbeach.bsp.stringify(shipped)!!) as JsObj
         fun at(vararg k: String) = k.fold<String, Js?>(his) { n, x -> com.phenomemental.pocketbeach.bsp.jsGet(n, x) } as JsObj
         at("1", "1", "8")["1"] = str(hisTalk)
-        at("1", "1", "8", "3", "2")["1"] = str(hisNoDay)
-        val sheet = com.phenomemental.pocketbeach.bsp.Cook.places(shipped).getValue("6.1.5")
-        val inside = Regex("“(.+?)” On E2B").find(sheet)!!.groupValues[1]
-        at("6", "1")["5"] = str(sheet.replace(inside, hisSheet).replace(" Carry it as THE SHEET.", ""))
+        at("6", "3", "2", "2")["1"] = str(hisGreet)
         check(app.pages.carryOut(app.pages.planWhole(com.phenomemental.pocketbeach.bsp.Cook.cookOf(h), his)).ok)
-        val kernel = app.procedures.load(com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_KERNEL) as JsObj
+        val kernel = app.procedures.load("${com.phenomemental.pocketbeach.bsp.Cook.BEFORE_ENGINE}${com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_KERNEL}") as JsObj
         check(app.pages.carryOut(app.pages.planWhole(com.phenomemental.pocketbeach.bsp.Cook.kernelOf(h), parseJson(com.phenomemental.pocketbeach.bsp.stringify(kernel)!!) as JsObj)).ok)
         java.io.File(app.filesDir, "shipped-${com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_COOK}.json").writeText(com.phenomemental.pocketbeach.bsp.stringify(shipped)!!)
         java.io.File(app.filesDir, "shipped-${com.phenomemental.pocketbeach.bsp.Cook.SHIPPED_KERNEL}.json").writeText(com.phenomemental.pocketbeach.bsp.stringify(kernel)!!)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("corrected", "cook 6.1.5: your own words kept, with the app's form words added around them", timeoutMs = 20_000)
+            compose.waitFor("corrected", "your kernel and cook now share their numbers (kernel 3 runs cook 3)", timeoutMs = 20_000)
+            compose.waitFor("corrected", "the lines you had changed carried: cook 6.3221 to 3.22; yours with no place now, kept in that copy: cook 1.181")
             val now = com.phenomemental.pocketbeach.bsp.Cook.places(parseJson(app.storage.read(com.phenomemental.pocketbeach.bsp.Cook.cookOf(h))!!))
-            assertEquals(hisTalk, now["1.1.8.1"])
-            assertEquals(hisNoDay, now["1.1.8.3.2.1"])
-            assertTrue(now["6.1.5"]!!, now["6.1.5"]!!.contains("“$hisSheet”") && now["6.1.5"]!!.endsWith("Carry it as THE SHEET."))
+            assertEquals("No: $hisGreet", now["3.2.2"])
+            val kept = com.phenomemental.pocketbeach.bsp.Cook.places(parseJson(app.storage.read(com.phenomemental.pocketbeach.bsp.Cook.RETIRED_COOK)!!))
+            assertEquals(hisTalk, kept["1.1.8.1"])
+            assertEquals(hisGreet, kept["6.3.2.2.1"])
             compose.waitFor("question")
             say("stiff but free")
             compose.waitUntil(20_000) { app.asking.settled && mind.talkMessages.isNotEmpty() }

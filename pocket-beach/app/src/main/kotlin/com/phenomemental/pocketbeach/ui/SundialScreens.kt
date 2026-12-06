@@ -465,7 +465,9 @@ fun RecipesScreen(model: Model, nav: Nav) {
                         val at = m.place.orEmpty().removePrefix("cook ")
                         TextLink("Kernel ${m.at} runs ${m.place}, ${m.recipe} ›", { nav.go(Screen.Page(Cook.cookOf(h!!), at)) }, tag = "moment-recipe:${m.at}")
                         // Sundial 0.13.22: each step numbered as his cook's page numbers it (6.31, not 6.3.1), so the number here is the one he finds there.
-                        for (st in m.steps) Text("${pageAddress(st.at)}  ${st.sentence}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-step"))
+                        // Sundial 0.13.23 (the Engine Redesign page): each step opens his cook at that very line.
+                        for (st in m.steps) Text("${pageAddress(st.at)}  ${st.sentence}", style = Type.small, color = ink.soft,
+                            modifier = Modifier.fillMaxWidth().clickable { nav.go(Screen.Page(Cook.cookOf(h!!), pageAddress(st.at))) }.padding(vertical = 2.dp).testTag("moment-step:${pageAddress(st.at)}"))
                     }
                     m.place != null -> Text("Kernel ${m.at} runs ${m.place}.", style = Type.small, color = ink.soft)
                     else -> Text("Kernel ${m.at}: " + m.line.substringAfter(". ", m.line), style = Type.small, color = ink.soft)

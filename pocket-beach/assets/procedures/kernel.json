@@ -1,10 +1,7 @@
 {
- "_": "His kernel: the app's events, each naming what it runs from his cook. Change a line and the event runs what the line says.",
- "1": "HIS MESSAGE. Run cook 1.",
- "2": "A TAP ON A CARD. Carry on the walk that set it out, from the step after the one that waits for him, to that walk's end: its procedure's ACCOUNT, then the step after the one that ran it (cook 1.2, ACCOUNT the answer taken).",
- "3": "THE CLOSE OF A CONVERSATION. Run cook 7.",
- "4": "OPENING THE APP. The app's own checks, which stay code: the hatch; a whole copy saved before any change; his shell put right; his cook and kernel brought in or up to date; his days moved out of telling, once.",
- "5": "THE DIAL OPENED, AND NOTHING SAID TODAY. Run cook 6.3.",
- "6": "HE WRITES. Run cook 6.5.",
- "7": "A SHELL LIFTED TO HIS EAR. Run cook 6.4."
+ "_": "His kernel: one line for each moment of Sundial, at the same number as its recipe in his cook (kernel 3 runs cook 3). Take a line out and that moment runs Sundial's own way; 5 to 9 are free for his own actions, each a button under + in Talk.",
+ "1": "OPENING THE APP. The app's own checks, which stay code: the hatch, a whole copy saved before any change, his shell put right, his cook and kernel brought up to date.",
+ "2": "HE WRITES. Run cook 2.",
+ "3": "THE DIAL OPENED, AND NOTHING SAID TODAY. Run cook 3.",
+ "4": "THE CLOSE OF A CONVERSATION. Run cook 4."
 }

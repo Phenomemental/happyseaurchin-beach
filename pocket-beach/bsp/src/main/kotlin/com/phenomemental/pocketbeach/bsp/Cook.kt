@@ -434,7 +434,8 @@ object Cook {
             val steps = digits(node).mapNotNull { s -> step(node[s]!!, "$k.$s", refused, unreadable = unreadable) }
             procedures[k] = Procedure(k, name, opening, steps)
         }
-        if (cues.answers.isEmpty()) refused += "cook 9: the words the app listens for are missing"
+        // Sundial 0.13.23 (the engine redesign, Matthew's "Yes to the decision that is mine"): cook 9, the words the app listened for
+        // when Talk passed his messages through her proposals, is gone with ANSWER; a cook without it runs as his.
         return Parsed(procedures, cues, refused, unreadable)
     }
 
@@ -505,13 +506,16 @@ object Cook {
      */
     class Action(val words: String, val cook: String, val place: String)
 
-    private val ACTION = Regex("""^ACTION: (.+?)\. Run (cook:[\w\-]+) (\d(?:\.\d)?)\.$""")
+    private val ACTION = Regex("""^ACTION: (.+?)\. Run (cook(?::[\w\-]+)?) (\d(?:\.\d)?)\.$""")
 
-    /** The actions [block], a kernel, offers: each of its lines that reads "ACTION: … Run cook:… n.", in order. */
-    fun actions(block: Js?): List<Action> {
+    /**
+     * The actions [block], a kernel, offers: each of its lines that reads "ACTION: … Run cook:… n.", in order.
+     * Sundial 0.13.23: "Run cook n." runs a recipe in [own], his own cook; with no [own] such a line offers nothing.
+     */
+    fun actions(block: Js?, own: String? = null): List<Action> {
         val o = block as? JsObj ?: return emptyList()
         return digits(o).mapNotNull { k -> ((o[k] as? JsStr)?.value ?: collectUnderscore(o[k]!!))?.trim() }
-            .mapNotNull { ACTION.matchEntire(it)?.let { m -> Action(m.groupValues[1].trim(), m.groupValues[2], m.groupValues[3]) } }
+            .mapNotNull { ACTION.matchEntire(it)?.let { m -> (if (m.groupValues[2] == "cook") own else m.groupValues[2])?.let { c -> Action(m.groupValues[1].trim(), c, m.groupValues[3]) } } }
     }
 
     /** Sundial 0.13.9: what tapping an action comes to: its walk, under way or done, or why it can't run. */
@@ -1649,17 +1653,20 @@ object Cook {
             }
         }
         val steps = said.takeIf { it.isNotEmpty() }?.joinToString(" ")
-        val kernel = storage.read(kernelOf(handle))?.let { runCatching { parseJson(it) }.getOrNull() }?.let(::kernel)?.takeIf { it.message != null } ?: shippedKernel
+        // Sundial 0.13.23: his kernel no longer has HIS MESSAGE (Talk goes straight to her), so a kernel is his when it names any moment.
+        val kernel = storage.read(kernelOf(handle))?.let { runCatching { parseJson(it) }.getOrNull() }?.let(::kernel)?.takeIf { k -> k.events.values.any { it != null } } ?: shippedKernel
         val missing = (listOf(kernel.message, kernel.close).filterNotNull() - parsed.procedures.keys)
         return when {
             !parsed.ok -> Loaded(shipped, shippedKernel, false, refusal(parsed, procedures?.load(SHIPPED_COOK)))
             missing.isNotEmpty() -> Loaded(shipped, shippedKernel, false, "Your kernel names cook ${missing.first()}, which doesn't stand, so the shipped copy ran.")
             else -> {
-                // Sundial's events: one his kernel names none of (or one naming a procedure his cook lacks) runs the shipped one, and says so.
+                // Sundial's events: one naming a recipe his cook lacks runs the shipped one, and says so. Sundial 0.13.23 (the Engine
+                // Redesign page: "Turn a moment off: take its kernel line out"): a moment his kernel has no line for runs Sundial's own way.
                 val fell = LinkedHashMap<String, String>()
                 fun event(label: String, his: String?, shipped: String?): String? =
-                    if (his != null && his in parsed.procedures) his
-                    else shipped?.also { fell[label] = "Your kernel names nothing that stands for ${EVENT_WORDS[label]}, so the shipped one ran." }
+                    if (his == null) null
+                    else if (his in parsed.procedures) his
+                    else shipped?.also { fell[label] = "Your kernel names cook $his for ${EVENT_WORDS[label]}, which doesn't stand, so the shipped one ran." }
                 val greet = event(GREET, kernel.greet, shippedKernel.greet)
                 val keep = event(KEEP, kernel.keep, shippedKernel.keep)
                 val listen = event(LISTEN, kernel.listen, shippedKernel.listen)
@@ -1681,10 +1688,12 @@ object Cook {
     class Up(val shipped: String, val block: String, val whole: Boolean, val merged: JsObj?, val took: List<String>, val added: List<String>, val removed: List<String>, val yours: List<Yours>) {
         /** Sundial 0.10: his old cook 6, retired whole, and what of it he had changed; null when cook 6 was already Sundial's. */
         var sundial: ToSundial? = null
+        /** Sundial 0.13.23: his block brought to the shape where kernel and cook share their numbers; null when it already was. */
+        var engine: ToEngine? = null
         /** Sundial 0.10.4: the places of his where the app's form words were added around his own quoted wording. */
         var reformed: List<String> = emptyList()
         /** Brought in whole, or brought up: anything to write. */
-        val changed: Boolean get() = whole || merged != null || reformed.isNotEmpty()
+        val changed: Boolean get() = whole || merged != null || reformed.isNotEmpty() || engine != null
         /** The trace of it, a line a place. */
         fun trace(): List<String> = took.map { "$block $it: the new sentence" } + added.map { "$block $it: added" } + removed.map { "$block $it: gone from this version" } +
             yours.map { y -> "$block ${y.at}: yours, kept" + if (y.shipped != null) " (the new one offered beside it)" else "" } +
@@ -1825,6 +1834,132 @@ object Cook {
         return ToSundial(copy, retired, changed, moved != null, moved)
     }
 
+    /** Sundial 0.13.23: the blocks his cook and kernel are kept in, whole, as they stood before kernel and cook shared their numbers. */
+    const val RETIRED_COOK = "retired-cook-0.13"
+    const val RETIRED_KERNEL = "retired-kernel-0.13"
+
+    /**
+     * Sundial 0.13.23's one-time move, the engine redesign (the Sundial Engine Redesign page; Matthew, 6 December: "Yes to the
+     * decision that is mine"): [mine] as the new shape, his own lines carried to their new numbers ([carried], each old place
+     * to its new one); [retired], his block as it stood, kept whole; [kept], the places of his own that have no new number,
+     * kept only in that copy.
+     */
+    class ToEngine(val mine: JsObj, val retired: JsObj, val carried: List<Pair<String, String>>, val kept: List<String>)
+
+    /** Where each old place of his cook now stands, longest first: WRITE 6.5 is 2, GREET 6.3 is 3, its two lines handed her 3.21 and 3.22, CLOSE 7 is 4. */
+    private val COOK_MOVES = listOf("6.3.2.1.1" to "3.2.1", "6.3.2.2.1" to "3.2.2", "6.5" to "2", "6.3" to "3", "7" to "4")
+
+    /** The old places that have no line of their own now: GREET's bare answers, merged into the lines beneath them. */
+    private val MERGED = setOf("6.3.2.1", "6.3.2.2")
+
+    /** [at], an old place of his cook ("6.3.2.2.1"), at its new number ("3.2.2"); null when it has none. */
+    internal fun movedCook(at: String): String? = COOK_MOVES.firstNotNullOfOrNull { (from, to) ->
+        when {
+            at == from -> to
+            at.startsWith("$from.") -> to + at.removePrefix(from)
+            else -> null
+        }
+    }
+
+    /**
+     * The places a sentence of his names, renumbered: "cook 6.3", "6.3.1" and the page's "6.3221" become "cook 3", "3.1" and "3.22";
+     * "cook 7" becomes "cook 4". Any other number is left as it stands.
+     */
+    internal fun renumbered(text: String): String =
+        Regex("""(?<![\d.])(\d(?:\.\d+)+)(?!\d|\.\d)|(?<=cook )(\d)(?!\d|\.\d)""").replace(text) { m ->
+            val n = m.value
+            val page = '.' in n && n.split('.').let { it.size == 2 && it[1].length > 1 }
+            val steps = if (page) n[0] + "." + n.substringAfter('.').toList().joinToString(".") else n
+            if (steps.split('.').any { it.length != 1 }) return@replace n
+            val to = movedCook(steps) ?: return@replace n
+            if (page || (!n.contains('.'))) spindleOf(to) else to
+        }
+
+    /** Whether [mine] is his cook before kernel and cook shared their numbers: Sundial's ways stood at 6 (YOUR DAY). */
+    fun beforeEngine(mine: JsObj): Boolean = (mine["6"] as? JsObj)?.let { (it["_"] as? JsStr)?.value ?: collectUnderscore(it) }?.startsWith("YOUR DAY") == true
+
+    /** Whether [mine] is his kernel before the redesign: it runs cook 6's ways, or names HIS MESSAGE or a card's tap. */
+    fun kernelBeforeEngine(mine: JsObj): Boolean = digits(mine).any { k ->
+        val t = ((mine[k] as? JsStr)?.value ?: collectUnderscore(mine[k]!!))?.trim().orEmpty()
+        t.startsWith(MESSAGE) || t.startsWith("A TAP ON A CARD") || t.startsWith(LISTEN) || Regex("""Run cook 6\.\d""").containsMatchIn(t)
+    }
+
+    private fun copyOf(o: JsObj): JsObj = parseJson(stringify(o)!!) as JsObj
+
+    private fun retire(o: JsObj, what: String): JsObj = copyOf(o).also { r ->
+        r["_"] = str("$what as it stood before kernel and cook shared their numbers (Sundial 0.13.23), kept whole: " + ((o["_"] as? JsStr)?.value ?: ""))
+    }
+
+    /**
+     * His cook brought to the new shape: the shipped cook, with each line of his own (one that differs from [last], what was
+     * shipped before) carried to its new number, its numbers renumbered; a line he took out of a place that moved is out of the new
+     * place too. A line of his with no new number stays only in the copy. Null when his cook is already the new shape.
+     */
+    fun toEngine(mine: JsObj, shipped: JsObj, last: Js?, before: Js? = null): ToEngine? {
+        if (!beforeEngine(mine) || beforeEngine(shipped)) return null
+        val his = places(mine)
+        val old = places(last)
+        val was = places(before)
+        val out = LinkedHashMap(places(shipped))
+        val carried = mutableListOf<Pair<String, String>>()
+        val kept = mutableListOf<String>()
+        for ((at, text) in his) {
+            if ((old.isEmpty() && was.isEmpty()) || old[at] == text || was[at] == text) continue
+            if (at.isEmpty()) { kept += "the opening"; continue }
+            if (at in MERGED) continue
+            val to = movedCook(at)
+            if (to == null) { kept += at; continue }
+            var line = renumbered(text)
+            // The two lines handed her stand on their answers now: "Yes: Hand her …", "No: Hand her …".
+            if (at == "6.3.2.1.1" && LABEL.find(line.trim()) == null) line = "Yes: " + line.trim()
+            if (at == "6.3.2.2.1" && LABEL.find(line.trim()) == null) line = "No: " + line.trim()
+            out[to] = line
+            carried += at to to
+        }
+        // A line he took out, of those 0.13.22 shipped (else of what was shipped before), is out of its new place too.
+        for (at in was.keys.ifEmpty { old.keys }) if (at !in his && at !in MERGED) movedCook(at)?.let { to -> if (out.keys.none { it.startsWith("$to.") }) { out.remove(to); carried += at to to } }
+        return ToEngine(fromPlaces(out), retire(mine, "His cook"), carried, kept)
+    }
+
+    /**
+     * His kernel brought to the new shape: the shipped kernel, each of Sundial's moments as he had it (its line his own where he
+     * changed it, its numbers renumbered; out where he took it out), and his own actions at 5 to 9. Any other line of his that
+     * differs from [last] stays only in the copy. Null when his kernel is already the new shape.
+     */
+    fun kernelToEngine(mine: JsObj, shipped: JsObj, last: Js?, before: Js? = null): ToEngine? {
+        if (!kernelBeforeEngine(mine) || kernelBeforeEngine(shipped)) return null
+        fun lines(o: JsObj?): List<Pair<String, String>> = o?.let { b -> digits(b).mapNotNull { k -> ((b[k] as? JsStr)?.value ?: collectUnderscore(b[k]!!))?.let { k to it.trim() } } }.orEmpty()
+        val his = lines(mine)
+        // What was shipped before, and what 0.13.22 shipped: a line standing as either has it is the app's, not his.
+        val was = lines(last as? JsObj) + lines(before as? JsObj)
+        val out = copyOf(shipped)
+        val carried = mutableListOf<Pair<String, String>>()
+        val kept = mutableListOf<String>()
+        val moments = listOf(WRITES, GREET, CLOSE)
+        for (label in moments) {
+            val at = digits(shipped).firstOrNull { k -> (shipped[k] as? JsStr)?.value?.startsWith(label) == true } ?: continue
+            val mineLine = his.firstOrNull { it.second.startsWith(label) }
+            val wasLines = was.filter { it.second.startsWith(label) }
+            // Out only when the kernel he had held the line and he took it out; a kernel older than the moment takes the shipped line.
+            val hadIt = lines(last as? JsObj).any { it.second.startsWith(label) }
+            when {
+                mineLine == null && hadIt -> { out.remove(at); carried += wasLines.first().first to at }
+                mineLine == null || wasLines.any { it.second == mineLine.second } -> {}
+                else -> { out[at] = str(renumbered(mineLine.second)); carried += mineLine.first to at }
+            }
+        }
+        val free = (5..9).map { "$it" }.filter { out[it] == null }.toMutableList()
+        for ((k, line) in his) {
+            if (line.startsWith("ACTION:")) {
+                val to = free.removeFirstOrNull()
+                if (to == null) kept += k else { out[to] = str(renumbered(line)); carried += k to to }
+            } else if (moments.none { line.startsWith(it) } && was.none { it.second == line }) kept += k
+        }
+        val opening = (mine["_"] as? JsStr)?.value
+        if (was.isNotEmpty() && opening != ((last as? JsObj)?.get("_") as? JsStr)?.value && opening != ((before as? JsObj)?.get("_") as? JsStr)?.value) kept += "the opening"
+        return ToEngine(out, retire(mine, "His kernel"), carried, kept)
+    }
+
     /**
      * A place's address as a bsp spindle in his cook (floor 1): its first
      * digit, then the rest past the one decimal point, so "1.1.8.1" is
@@ -1847,13 +1982,21 @@ object Cook {
             var now = storage.read(mine)?.let { runCatching { parseJson(it) }.getOrNull() }
             val last = (lastShipped(name) ?: (procedures.load("$PAST$name") as? JsObj)?.let { stringify(it) })?.let { runCatching { parseJson(it) }.getOrNull() }
             // Sundial 0.10 (1.111178719912): cook 6 replaced whole, once, his old one retired beside it; his changed 1.1.8.2 moved to 1.1.8.7.
-            val sundial = if (name == SHIPPED_COOK) (now as? JsObj)?.let { toSundial(it, shipped, last) } else null
+            // Sundial 0.13.23: what 0.13.22 shipped, the shape before kernel and cook shared their numbers: the bridge a cook older than
+            // Sundial crosses first (its cook 6 becomes Sundial's ways as 0.13.22 had them), and a line standing as it did there is the app's.
+            val before = procedures.load("$BEFORE_ENGINE$name") as? JsObj
+            val sundial = if (name == SHIPPED_COOK) (now as? JsObj)?.let { toSundial(it, if (shipped["6"] != null) shipped else before ?: shipped, last) } else null
             sundial?.let { now = it.mine }
-            val u = up(name, mine, now, shipped, last, offered).also { it.sundial = sundial }
+            // Sundial 0.13.23: kernel and cook brought, once, to sharing their numbers, his own lines carried to their new places. What
+            // stands then is the new shape with his lines in it, so it is merged against the new shipped copy, every line of his kept.
+            val engine = (now as? JsObj)?.let { n -> if (name == SHIPPED_COOK) toEngine(n, shipped, last, before) else kernelToEngine(n, shipped, last, before) }
+            engine?.let { now = it.mine }
+            val u = up(name, mine, now, shipped, if (engine != null) shipped else last, offered).also { it.sundial = sundial; it.engine = engine }
             // Sundial 0.10.4: a step of his the app's form no longer reads keeps his quoted wording, the form words added around it.
             val target = when {
                 u.whole -> null
                 u.merged != null -> u.merged
+                engine != null -> engine.mine
                 sundial != null -> sundial.mine
                 else -> now as? JsObj
             }
@@ -1863,11 +2006,15 @@ object Cook {
                 u.whole -> pages.planWhole(mine, parseJson(stringify(shipped)!!) as JsObj)
                 formed != null && formed.second.isNotEmpty() -> pages.planWhole(mine, formed.first)
                 u.merged != null -> pages.planWhole(mine, u.merged)
+                engine != null -> pages.planWhole(mine, engine.mine)
                 sundial != null -> pages.planWhole(mine, sundial.mine)
                 else -> null
             }
             u to plan
         }
+
+    /** Sundial 0.13.23: the shelf's copy of what 0.13.22 shipped, the shape before kernel and cook shared their numbers. */
+    const val BEFORE_ENGINE = "before-engine-"
 
     /** The shelf's copy of what the version before shipped, against which an app with no copy of its own compares his blocks. */
     const val PAST = "past-"

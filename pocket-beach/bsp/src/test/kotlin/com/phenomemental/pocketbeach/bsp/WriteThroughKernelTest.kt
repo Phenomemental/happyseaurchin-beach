@@ -13,8 +13,8 @@ import kotlin.test.assertTrue
 /**
  * Sundial 0.13.15, Write through the kernel (agreed with Matthew on
  * 2 December: "today talk and write should go through the kernel"): his send
- * is a moment, HE WRITES; his kernel names the recipe it runs, cook 6.5,
- * WRITE; its step keeps his words whole where the chip says. The keeping
+ * is a moment, HE WRITES; his kernel names the recipe it runs, cook 2
+ * (6.5 until Sundial 0.13.23 gave kernel and cook one number a moment), WRITE; its step keeps his words whole where the chip says. The keeping
  * stays behind the guard, in code: only his send, only his words as he sent
  * them, once.
  */
@@ -53,21 +53,23 @@ class WriteThroughKernelTest {
     private fun todays(storage: BlockStorage) = Keep.days(storage.read(Days.NOW)?.let(::parseJson), null, day).single { it.date == day }.moments.map { it.words }
 
     @Test
-    fun theShippedKernelSendsWhatHeWritesToCook65WhichKeepsItWhole() {
+    fun theShippedKernelSendsWhatHeWritesToCook2WhichKeepsItWhole() {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         val k = Cook.kernel(procedures.load(Cook.SHIPPED_KERNEL))
-        assertEquals("6.5", k.writes)
+        assertEquals("2", k.writes)
         assertNull(k.keep, "Keep today is gone from the kernel")
         val loaded = Cook.load(h, storage, procedures)
         val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
-        assertEquals("6.5", place)
-        assertEquals("WRITE", parsed.procedures.getValue("6.5").name)
+        assertEquals("2", place)
+        assertEquals("WRITE", parsed.procedures.getValue("2").name)
         val w = World(storage, pages, words)
         val walk = walk(w, parsed, place)
         assertTrue(walk.done)
         assertTrue(w.kept!!.ok)
         assertEquals(listOf(words), todays(storage), "kept whole in his now, at today")
-        assertEquals(listOf("6: His words, kept whole where he chose."), walk.accounts)
+        assertEquals(listOf("2: His words, kept whole where he chose."), walk.accounts)
+        // Sundial 0.13.23: the shipped WRITE says his line after the keeping, as he added it on his phone on 3 December.
+        assertEquals(listOf("Kept, as you wrote it."), walk.said.map { it.words })
     }
 
     @Test
@@ -75,7 +77,7 @@ class WriteThroughKernelTest {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         val loaded = Cook.load(h, storage, procedures)
         val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
-        // Any other moment that ran cook 6.5 carries no words of his, and the guard refuses.
+        // Any other moment that ran cook 2 carries no words of his, and the guard refuses.
         val walk = walk(World(storage, pages, null), parsed, place)
         assertTrue(walk.done)
         assertTrue(walk.said.single().words.startsWith("There was nothing to keep"))
@@ -87,7 +89,7 @@ class WriteThroughKernelTest {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         // His cook, as shipped, with a step of his added after the keeping: the app says it.
         val mine = parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj
-        val five = jsGet(jsGet(mine, "6"), "5") as JsObj
+        val five = jsGet(mine, "2") as JsObj
         five["2"] = str("SAY. Kept, as you wrote it.")
         five["3"] = str("ACCOUNT. His words, kept whole where he chose.")
         check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
@@ -111,22 +113,22 @@ class WriteThroughKernelTest {
     fun aLineHeAddsWithTheAppsAddIsReadThoughTheBeachStampsIt() {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         check(pages.carryOut(pages.planWhole(Cook.cookOf(h), parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj)).ok)
-        // As on his phone on 3 December: in the editor, on 6.5, Add, "SAY. Kept, as you wrote it."
-        val add = pages.planAdd(Cook.cookOf(h), "6.5", "SAY. Kept, as you wrote it.")
+        // As on his phone on 3 December: in the editor, on WRITE (now 2, its SAY at 2.3 shipped), Add, a line of his own.
+        val add = pages.planAdd(Cook.cookOf(h), "2", "SAY. Kept whole.")
         assertNull(add.refusal, add.refusal)
-        assertEquals("6.53", add.landsAt)
+        assertEquals("2.4", add.landsAt)
         check(pages.carryOut(add).ok)
         // The beach stamps its arrival at 3 beneath it, as every line appended; the editor never shows it.
-        val three = jsGet(jsGet(jsGet(pages.whole(Cook.cookOf(h)), "6"), "5"), "3") as JsObj
+        val three = jsGet(jsGet(pages.whole(Cook.cookOf(h)), "2"), "4") as JsObj
         assertTrue(Regex("""^\d{4}-\d{2}-\d{2}T""").containsMatchIn((three["3"] as JsStr).value), stringify(three))
         // Read as his own, the stamp passed over; writing says his line.
         val loaded = Cook.load(h, storage, procedures)
         assertTrue(loaded.own, loaded.note ?: "")
         val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
-        assertEquals(listOf("6.5.1", "6.5.2", "6.5.3"), parsed.procedures.getValue("6.5").steps.map { it.at })
-        assertTrue(parsed.procedures.getValue("6.5").steps.last().kids.isEmpty(), "the stamp is not a step")
+        assertEquals(listOf("2.1", "2.2", "2.3", "2.4"), parsed.procedures.getValue("2").steps.map { it.at })
+        assertTrue(parsed.procedures.getValue("2").steps.last().kids.isEmpty(), "the stamp is not a step")
         val w = World(storage, pages, words)
-        assertEquals(listOf("Kept, as you wrote it."), walk(w, parsed, place).said.map { it.words })
+        assertEquals(listOf("Kept, as you wrote it.", "Kept whole."), walk(w, parsed, place).said.map { it.words })
         assertTrue(w.kept!!.ok)
         assertEquals(listOf(words), todays(storage))
     }
@@ -135,7 +137,7 @@ class WriteThroughKernelTest {
     fun aStepWordTypedAsAPhoneTypesItIsReadAndALineThatCantBeReadIsSaid() {
         val (storage, pages) = Bench.fixture(shelf, nowMs)
         val mine = parseJson(stringify(procedures.load(Cook.SHIPPED_COOK))!!) as JsObj
-        val five = jsGet(jsGet(mine, "6"), "5") as JsObj
+        val five = jsGet(mine, "2") as JsObj
         // Sundial 0.13.16: a phone's keyboard capitalises only the first letter: "Say." is read as SAY.
         five["3"] = str("Say. Kept, as you wrote it.")
         check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
@@ -144,10 +146,11 @@ class WriteThroughKernelTest {
         val (parsed, place) = loaded.walkFor(Cook.WRITES)!!
         assertEquals(listOf("Kept, as you wrote it."), walk(World(storage, pages, words), parsed, place).said.map { it.words })
         // A line no form fits makes his cook unreadable: the shipped copy runs, and the note says where (Write shows it).
-        five["3"] = str("Say kept, as you wrote it.")
+        // At 2.4, where the shipped cook has no step to stand in for it (one at 2.3 would run the shipped SAY there alone).
+        five["4"] = str("Say kept, as you wrote it.")
         check(pages.carryOut(pages.planWhole(Cook.cookOf(h), mine)).ok)
         val fell = Cook.load(h, storage, procedures)
         assertTrue(!fell.own)
-        assertTrue(fell.note!!.startsWith("Your cook couldn't be read at 6.5.3"), fell.note)
+        assertTrue(fell.note!!.startsWith("Your cook couldn't be read at 2.4"), fell.note)
     }
 }

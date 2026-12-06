@@ -367,13 +367,16 @@ class Asking(private val app: PocketApp) {
         if (c.said.isEmpty()) return
         val talk = Close.Talk(c.said.toList(), c.read.toList(), c.written.toList())
         // Rockpool: the close is his cook's CLOSE, as his kernel names it.
+        // Sundial 0.13.23: with no CLOSE line in his kernel, the close is Sundial's own, below.
         hatched()?.let { h ->
-            runCatching {
+            val ran = runCatching {
                 val loaded = Cook.load(h, app.storage, app.procedures)
+                val place = loaded.kernel.close ?: return@runCatching false
                 val world = AppWorld(h, emptyList()).also { it.closing = talk }
-                Cook.Walk(loaded.parsed, world, "").start(loaded.kernel.close ?: "7")
+                Cook.Walk(loaded.parsed, world, "").start(place)
+                true
             }.onFailure { android.util.Log.w("Asking", "The close's history entry couldn't be written.", it) }
-            return
+            if (ran.getOrDefault(true)) return
         }
         runCatching {
             Close.plan(talk, app.pages, app.storage)?.let { plan ->
@@ -779,8 +782,15 @@ class Asking(private val app: PocketApp) {
         internal var walk: Cook.Walk? = null
     }
 
-    /** The actions the test kernel offers, by its own words (TestRecipes); none until it stands in his pocket. */
-    fun actions(): List<Cook.Action> = runCatching { Cook.actions(app.storage.read(TestRecipes.KERNEL)?.let(::parseJson)) }.getOrDefault(emptyList())
+    /**
+     * The actions his kernel offers (Sundial 0.13.23: "ACTION: … Run cook 5." runs a recipe in his own cook), then the test
+     * kernel's (TestRecipes), each by its own words; none until a kernel offering them stands in his pocket.
+     */
+    fun actions(): List<Cook.Action> {
+        val h = hatched()
+        val his = h?.let { runCatching { Cook.actions(app.storage.read(Cook.kernelOf(it))?.let(::parseJson), Cook.cookOf(it)) }.getOrNull() }.orEmpty()
+        return his + runCatching { Cook.actions(app.storage.read(TestRecipes.KERNEL)?.let(::parseJson)) }.getOrDefault(emptyList())
+    }
 
     /** Run [a]: his tap shown as his, the app's card beneath it. Nothing of it is handed her. */
     fun runAction(a: Cook.Action) {

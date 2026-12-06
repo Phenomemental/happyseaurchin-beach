@@ -83,7 +83,8 @@ class HatchGoldenTest {
      * then a day told and landed, and a keeping the walker set out.
      */
     private fun rockpool(): JsObj {
-        val procedures = Shelf(DirShelfSource(File(System.getProperty("pocket.procedures") ?: "../assets/procedures")))
+        // Sundial 0.13.23: the golden cases stand on the procedures 0.13.22 shipped, so conformance/hatch-case.json keeps its calls.
+        val procedures = Shelf(DirShelfSource(File(javaClass.getResource("/procedures-0.13.22")!!.toURI())))
         val (storage, pages) = Bench.fixture(shelf, nowMs, Talks.SHELL_RECIPE)
         check(pages.carryOut(pages.planAdd(HelloWorld.SHELL, "", "Matthew calls me Gemma.")).ok)
         check(Hatch.carryOut(Hatch.plan(h, passport, pages, storage, nowMs, "Adopted on this phone."), pages, storage).problem == null)
@@ -119,7 +120,8 @@ class HatchGoldenTest {
 
     /** 0.9.1 (spine:pocket-beach 1.1111787162): his cook as 0.9 left it, two places changed by him, brought up place by place; then the new sentence taken for one. */
     private fun broughtUp(): JsObj {
-        val procedures = Shelf(DirShelfSource(File(System.getProperty("pocket.procedures") ?: "../assets/procedures")))
+        // Sundial 0.13.23: the golden cases stand on the procedures 0.13.22 shipped, so conformance/hatch-case.json keeps its calls.
+        val procedures = Shelf(DirShelfSource(File(javaClass.getResource("/procedures-0.13.22")!!.toURI())))
         val (storage, pages) = Bench.fixture(shelf, nowMs, Talks.SHELL_RECIPE)
         check(pages.carryOut(pages.planAdd(HelloWorld.SHELL, "", "Matthew calls me Gemma.")).ok)
         check(Hatch.carryOut(Hatch.plan(h, passport, pages, storage, nowMs, "Adopted on this phone."), pages, storage).problem == null)
