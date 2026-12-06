@@ -4,6 +4,59 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.21 is released (6 December): the sundial on the first screen, a name and you are writing, and a Pocket Beach that survives the app being removed:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.21
+- **Install:** `sundial-v0.13.21.apk` over 0.13.20. No procedure changes.
+- **Signed** with the same key (certificate SHA-256 `217887a6…`), package
+  `com.phenomemental.pocketbeach`, checked on the downloaded APK. The
+  seven procedures it carries are byte for byte main's.
+- **Version** 0.13.21 (53), from main at `63871f3` (PR #327), release run
+  467. APK SHA-256 `fb09b9d9…`, 52,366,237 bytes.
+- **Tests:** 410 core (5 new), 21 of the app's own, and all 133 device
+  tests (3 new, 2 rewritten), on the branch's CI run and again in the
+  release run. The branch's first run had one failure, a wrong
+  expectation in a new test (it looked in his shell's list for a block
+  made after the shell); the app was not changed for it.
+- **Why** (Matthew, 6 December, after removing Sundial and putting it
+  back: "No sundial. No ability to use the app"; "I can't even create a
+  new handle. It just says back"). What he met, read from 0.13.20's code:
+  a fresh phone opened on an empty Your portfolio; the welcome was a
+  question, a paragraph and a model download; "I'm new" was four steps,
+  the second saying "tap Answer" where no button has that name; there was
+  no box to write in at all until Gemma's model was fetched; and every
+  block kept inside the app went with the app. Built as he agreed it on
+  the mock-up Sundial First Run ("1) yes 2) yes 3) whatever is needed").
+- **What it changes:**
+  - **The first screen is the sundial and one question,** "What shall I
+    call you?". A name, Begin, and he is on Today, writing. No menu, no
+    box and no download on that screen. His passport opens with the name
+    alone; who he is is his to say later.
+  - **A handle on the beach is read from the beach.** He types it;
+    Sundial reads `passport:<handle>` once, on his tap, and shows it:
+    "Is this you?". With no signal: try again, begin without it, or a
+    passport file.
+  - **His folder is offered as he begins,** once: Documents/Pocket Beach.
+    Where his blocks were moved to Documents/Sundial before, that stays
+    the folder. A Pocket Beach already in the folder's place is never
+    written over, moved or renamed.
+  - **His shell and history are kept with his other blocks.** From 0.11
+    to 0.13.20 they stayed inside the app. They are settled into his
+    pocket as the app opens, after a whole copy, and move to his folder
+    with the rest.
+  - **A Pocket Beach left on the phone is found and opened as it stands**
+    when Sundial is put back. Android takes its all-files access away
+    with the app, so the access is asked for first: on its own where
+    Android shows the folder to the app, else from "I've used Sundial on
+    this phone before". Blocks made inside the app since go with him.
+  - **Gemma's download is asked for in Talk, and nowhere else.** Today
+    has its box without her model.
+  - **Today says when his blocks are inside Sundial only.**
+- **Not tested on a real phone.** Whether Android shows the folder to an
+  app without the access, so "Welcome back" comes on its own, is not
+  known; the link on the welcome is there for when it doesn't.
+- **Next, as agreed on the mock-up:** Settings in three sections (Pocket
+  Beach, You, Gemma), the bench and the GPU check gone.
+
 **Sundial 0.13.20 is released (5 December): the log holds what she was handed, her reply whole, his roster, his days in words:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.20
 - **Install:** `sundial-v0.13.20.apk` over 0.13.19. His blocks stay where
