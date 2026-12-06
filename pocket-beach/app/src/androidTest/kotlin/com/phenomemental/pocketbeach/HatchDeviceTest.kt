@@ -230,7 +230,10 @@ class HatchDeviceTest {
             assertEquals(h, Hatch.hatched(app.storage))
             // As it stood: every block of his, word for word (his shell lists the engine's blocks brought in as the app opens).
             for (n in his - Hatch.shellOf(h)) assertEquals(n, texts[n], app.storage.read(n))
-            assertTrue("his garden still listed in his shell", app.storage.read(Hatch.shellOf(h))!!.contains("garden"))
+            // His shell is the one that stood, not one made again: its own line, and how it was hatched, as they were.
+            val before = parseJson(texts.getValue(Hatch.shellOf(h))!!) as JsObj
+            assertEquals(collectUnderscore(before), collectUnderscore(block(Hatch.shellOf(h))))
+            assertFalse("his shell wasn't made again", app.storage.read(Hatch.shellOf(h))!!.contains("Made again on this phone"))
             assertTrue("no offer of a folder he is already in", none("folder-ask") && none("inside-only"))
             // And he is writing in it.
             answer("Back again.")
