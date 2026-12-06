@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -102,6 +103,15 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
     var mark by rememberSaveable(name) { mutableStateOf(screen.address) }
     var beside by rememberSaveable(name) { mutableStateOf(false) }
     var selected by rememberSaveable(name) { mutableStateOf(screen.address.takeIf { it.isNotEmpty() }) }
+    // Sundial 0.13.22 (Matthew, 6 December: Engine blocks' "Kernel 5 runs cook 6.3, GREET" opened his cook at its top, and he
+    // had to scroll the whole cook to find 6.3): a page opened at a place opens with that place at the top of the screen, once.
+    val openedAt = remember(name, screen.address) { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var broughtToView by rememberSaveable(name, screen.address) { mutableStateOf(screen.address.isEmpty()) }
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // The margin as wide as the longest address on the page, so an address is never broken across two lines (6.3221 was shown as
+    // "6.322" above "1").
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     var doing by remember { mutableStateOf(PageDoing.NOTHING) }
     var words by remember { mutableStateOf("") }
     var setOut by remember { mutableStateOf<PageSetOut?>(null) }
@@ -233,6 +243,17 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
     ) {
         if (clock != false) return@Page
         val (lines, seen, _) = loaded ?: return@Page
+        val longest = remember(lines) { lines.maxByOrNull { it.address.length }?.address?.ifEmpty { "0" } ?: "0" }
+        val margin = with(density) { measurer.measure(longest, Type.address).size.width.toDp() } + 12.dp
+        LaunchedEffect(lines.isNotEmpty()) {
+            if (broughtToView || lines.none { it.address == screen.address }) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching {
+                // The line and a screen's height beneath it asked into view: the line comes to the top.
+                openedAt.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, 1f, with(density) { (screenHeight * 0.8f).dp.toPx() }))
+            }
+            broughtToView = true
+        }
         // On the dial, Health, and the rest under ⋯.
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             TextLink("On the dial", {
@@ -334,12 +355,15 @@ fun BlockPage(model: Model, nav: Nav, screen: Screen.Page) {
                             mark = l.address
                             selected = if (open) null else l.address
                         }
-                    }.padding(vertical = 8.dp).testTag("page-line:${l.address}"),
+                    }.padding(vertical = 8.dp).then(if (l.address == screen.address && l.address.isNotEmpty()) Modifier.bringIntoViewRequester(openedAt) else Modifier).testTag("page-line:${l.address}"),
                     verticalAlignment = Alignment.Top,
                 ) {
                     // The bar on the line he writes from; its place, faint in the margin; the line indented by its depth; when it arrived.
                     Box(Modifier.width(3.dp).height(if (l.depth == 0) 30.dp else 22.dp).background(if (here) ink.crimson else androidx.compose.ui.graphics.Color.Transparent))
-                    Text(l.address.ifEmpty { "0" }, style = Type.address, color = ink.soft.copy(alpha = 0.55f), modifier = Modifier.width(48.dp).padding(start = 6.dp))
+                    Text(
+                        l.address.ifEmpty { "0" }, style = Type.address, color = ink.soft.copy(alpha = 0.55f), maxLines = 1, softWrap = false,
+                        modifier = Modifier.width(maxOf(48.dp, margin)).padding(start = 6.dp).testTag("page-address:${l.address}"),
+                    )
                     Row(Modifier.weight(1f).padding(start = (maxOf(0, l.depth - 1) * 16).dp), verticalAlignment = Alignment.Top) {
                         Text(
                             l.text ?: "(no words of its own yet)",

@@ -464,7 +464,8 @@ fun RecipesScreen(model: Model, nav: Nav) {
                     m.place != null && m.recipe != null -> {
                         val at = m.place.orEmpty().removePrefix("cook ")
                         TextLink("Kernel ${m.at} runs ${m.place}, ${m.recipe} ›", { nav.go(Screen.Page(Cook.cookOf(h!!), at)) }, tag = "moment-recipe:${m.at}")
-                        for (st in m.steps) Text("${st.at}  ${st.sentence}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-step"))
+                        // Sundial 0.13.22: each step numbered as his cook's page numbers it (6.31, not 6.3.1), so the number here is the one he finds there.
+                        for (st in m.steps) Text("${pageAddress(st.at)}  ${st.sentence}", style = Type.small, color = ink.soft, modifier = Modifier.testTag("moment-step"))
                     }
                     m.place != null -> Text("Kernel ${m.at} runs ${m.place}.", style = Type.small, color = ink.soft)
                     else -> Text("Kernel ${m.at}: " + m.line.substringAfter(". ", m.line), style = Type.small, color = ink.soft)
@@ -716,4 +717,11 @@ fun SundialMark(modifier: Modifier = Modifier) {
         }
         SmallHeart(Modifier.fillMaxSize(0.38f), ink = Color(0xFF1D1A17), crimson = Color(0xFFC21D4E))
     }
+}
+
+/** A place written step by step ("6.3.1") as a block's page writes it, one point after the first step ("6.31"); unchanged when a step isn't one digit. */
+fun pageAddress(at: String): String {
+    val parts = at.split('.')
+    if (parts.size < 3 || parts.any { it.length != 1 || !it[0].isDigit() }) return at
+    return parts[0] + "." + parts.drop(1).joinToString("")
 }

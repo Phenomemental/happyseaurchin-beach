@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.phenomemental.pocketbeach.bsp.Cook
 import com.phenomemental.pocketbeach.bsp.Days
@@ -107,6 +109,14 @@ class CohesionDeviceTest {
             compose.waitFor("engine-passport")
             compose.tap("moment-recipe:6")
             compose.waitFor("page-line:6.5", "WRITE")
+            // Sundial 0.13.22: the cook opens with the recipe at the top of the screen, not at the cook's top.
+            compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("page-line:6.5", useUnmergedTree = true).assertIsDisplayed() }.isSuccess }
+            // And every address in the margin stands on one line: the greeting's 6.3221 too.
+            for (a in listOf("6.5", "6.3221")) {
+                val layout = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                compose.onNodeWithTag("page-address:$a", useUnmergedTree = true).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layout) }
+                assertEquals("the address $a on one line", 1, layout.single().lineCount)
+            }
             // Back on a block walks up its addresses first (6.5, 6, its top); the menu goes straight to Your portfolio.
             compose.menu("menu-blocks")
             // Your portfolio's way back goes to Today.
