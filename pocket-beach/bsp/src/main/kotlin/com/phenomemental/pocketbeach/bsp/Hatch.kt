@@ -82,7 +82,8 @@ object Hatch {
 
     /** A passport born at the welcome: the template's, its opening line his handle and who he is, in his own words. */
     fun bornPassport(handle: String, who: String, nowMs: Long): JsObj =
-        filled(Templates.PASSPORT, handle, nowMs).also { it["_"] = str("$handle — ${who.trim()}") }
+        // Sundial 0.13.21: a newcomer gives a name and is writing; who he is, the line the beach shows of him, is his to say later.
+        filled(Templates.PASSPORT, handle, nowMs).also { it["_"] = str(if (who.isBlank()) handle else "$handle — ${who.trim()}") }
 
     /** His name as his who-line gives it: its first word, before a dash or a comma ("Matthew — philosopher…" is Matthew). */
     fun hisName(who: String): String? = who.trim().split(Regex("""\s+[—–-]\s+|,|\s""")).firstOrNull()?.trim()?.takeIf { it.isNotEmpty() && it[0].isLetter() }
@@ -336,14 +337,23 @@ object Hidden {
 }
 
 /**
- * Sundial 0.11 (spine:pocket-beach 1.111178719942): what stays in the app's
- * private files, never in his folder: the app's own blocks ([Hidden]), and
- * his shell and his history, so a sync's slip can never take away her
- * safety, his heart and her ways, or alter his record. His shell and history
- * are still his to see on Your pocket: only where they are kept differs.
+ * What stays in the app's private files, never in his folder: the app's own
+ * blocks ([Hidden]), and nothing of his.
+ *
+ * Sundial 0.11 (spine:pocket-beach 1.111178719942) kept his shell and his
+ * history here too, "so a sync's slip can never take away her safety, his
+ * heart and her ways, or alter his record". Sundial 0.12 took her safety,
+ * his heart and her ways out; and on 6 December 2026 the app was removed
+ * from his phone and his shell and history went with it, with everything
+ * else kept inside it. Sundial 0.13.21 (the plan agreed on 5 December,
+ * "Pocket Beach is a folder you can open … your shell and history
+ * included"): every block of his is kept with his other blocks, so a
+ * Pocket Beach in his folder is whole, and is found again when Sundial is
+ * put back. A shell or history left here by an earlier version is settled
+ * into the pocket as the app opens (RoutedStorage.settle).
  */
 object Private {
-    fun routes(name: String): Boolean = Hidden.routes(name) || name.startsWith("shell:") || name.startsWith("history:")
+    fun routes(name: String): Boolean = Hidden.routes(name)
 
     /**
      * Whether the private region is open: decided from the private region

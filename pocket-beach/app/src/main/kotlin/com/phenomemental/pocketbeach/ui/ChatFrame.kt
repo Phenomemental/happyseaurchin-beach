@@ -61,6 +61,8 @@ fun ChatFrame(
     nav: Nav,
     details: Boolean,
     talk: Boolean = true,
+    /** Sundial 0.13.21: false on the welcome, where there is nowhere else to go yet. */
+    menu: Boolean = true,
     onTalks: () -> Unit = {},
     onShare: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
@@ -75,7 +77,8 @@ fun ChatFrame(
     val openPlaces = LocalPlaces.current
     Column(Modifier.fillMaxSize().background(ink.paper).windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp).testTag("top-bar"), verticalAlignment = Alignment.CenterVertically) {
-            RoundMark("Your places", { openPlaces?.invoke() }, tag = "menu") { c -> drawMenu(c) }
+            if (menu) RoundMark("Your places", { openPlaces?.invoke() }, tag = "menu") { c -> drawMenu(c) }
+            else Box(Modifier.size(80.dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("SUNDIAL", style = Type.label.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.5f, androidx.compose.ui.unit.TextUnitType.Em)), color = ink.soft, maxLines = 1, modifier = Modifier.testTag("wordmark"))
                 Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)), style = Type.small.copy(fontFeatureSettings = "smcp, lnum"), color = ink.soft, maxLines = 1, modifier = Modifier.testTag("today-date"))

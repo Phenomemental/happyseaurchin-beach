@@ -51,6 +51,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.phenomemental.pocketbeach.bsp.Hatch
+import com.phenomemental.pocketbeach.FOLDER
+import com.phenomemental.pocketbeach.NEW_FOLDER
+import com.phenomemental.pocketbeach.OLD_FOLDER
 import com.phenomemental.pocketbeach.bsp.HelloWorld
 import com.phenomemental.pocketbeach.bsp.Planned
 import com.phenomemental.pocketbeach.bsp.PoolMessage
@@ -80,9 +83,11 @@ fun AskScreen(model: Model, nav: Nav) {
     val ink = LocalInk.current
     val asking = model.app.asking
     val scope = rememberCoroutineScope()
-    val shell by produceState<String?>(null, model.version) {
-        value = withContext(Dispatchers.IO) { model.pages.position(Region.POCKET, HelloWorld.SHELL)?.text }
+    // Whether her own shell from before 0.8 stands, and whether that has been looked for yet.
+    val shellRead by produceState<Pair<Boolean, String?>>(false to null, model.version) {
+        value = true to withContext(Dispatchers.IO) { model.pages.position(Region.POCKET, HelloWorld.SHELL)?.text }
     }
+    val shell = shellRead.second
     val recipe by produceState<String?>(null, model.version) {
         value = withContext(Dispatchers.IO) { model.pages.position(Region.POCKET, HelloWorld.SHELL, "1")?.text }
     }
@@ -133,13 +138,18 @@ fun AskScreen(model: Model, nav: Nav) {
     // Sundial 0.13.11: his older conversations, this one shared out as text, and this one saved as a file with its workings, behind
     // the ⋮ at the top, not as lines across the conversation.
     // Sundial 0.13.12: the screen follows the chip: in Write, the page he writes into; in Talk, the conversation. Before the hatch, talk.
-    val writing = hatching.hatched != null && asking.mode == Asking.Mode.WRITE && !hatching.takesTheBox
+    val writing = hatching.hatched != null && asking.mode == Asking.Mode.WRITE
+    // Sundial 0.13.21 (Matthew, 6 December, on a fresh phone: "No sundial. No ability to use the app"): with no shell here, and
+    // nothing of a pocket from before 0.8, the welcome is the whole screen: the sundial, one question, one button. No menu, no
+    // box, no download.
+    val firstRun = hatching.known && hatching.hatched == null && shellRead.first && shell == null
     ChatFrame(
-        model, nav, details = details, talk = !writing,
+        model, nav, details = details, talk = !writing && !firstRun, menu = !firstRun,
         onTalks = { nav.go(Screen.Talks) },
         onShare = asking.talkInHand()?.let { t -> { shareText(context, com.phenomemental.pocketbeach.bsp.Chats.asText(t), "A conversation from Sundial") } },
         onSave = if (asking.history.isNotEmpty()) ({ saveTo.launch(asking.fileName()) }) else null,
-        input = if (!ready && !hatching.takesTheBox) null else ({ InputBar(model, asking, hatching.takesTheBox, keep = if (hatching.hatched != null) model else null) }),
+        // Sundial 0.13.21: writing never waits for her model; until now there was no box at all before it was fetched.
+        input = if (firstRun || (!ready && !writing)) null else ({ InputBar(model, asking, false, keep = if (hatching.hatched != null) model else null) }),
         scroll = scroll,
     ) {
         // Sundial 0.10.1: the bring-up says one plain line, gone on a tap or a message; the full account is under Show the workings.
@@ -150,7 +160,7 @@ fun AskScreen(model: Model, nav: Nav) {
         // 0.9.1: a place of his cook he changed, its new sentence shown beside his once.
         hatching.offers.forEach { y -> Offer(model, y) }
         // 0.8: before the hatch, the opening; the hatch is how a new person comes in, so her own shell is no longer offered.
-        if (hatching.known && (hatching.hatched == null || hatching.step is Hatching.Step.Done)) HatchCard(model)
+        if (hatching.known && hatching.hatched == null && shellRead.first) FirstRun(model, whole = firstRun)
         if (false && shell == null && shellChecked) {
             Notice(
                 "Its shell, ${HelloWorld.SHELL}, isn't in the pocket yet. Making it writes one new block, which opens " +
@@ -186,11 +196,21 @@ fun AskScreen(model: Model, nav: Nav) {
         // Sundial 0.13.12: in Write, the dial (his days of writing) and the page he writes into; in Talk, her greeting and the conversation.
         if (writing) {
             TodayDial(model, nav)
+            // Sundial 0.13.21: just begun, Today greets him by the name he gave; and what came of the folder's offer, said once.
+            hatching.first?.let { Text("This is today, $it. What you write here is kept.", style = Type.small, color = ink.soft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("first-today")) }
+            hatching.folderSaid?.let { Text(it, style = Type.small, color = ink.soft, modifier = Modifier.fillMaxWidth().clickable { hatching.saidOnce() }.testTag("folder-said")) }
             // Sundial 0.13.14: while the held dial shows a block of his, only that block; today's page is back with today.
             if (!model.app.asking.dialShowsBlock) WritePage(model, nav)
-        } else if (hatching.hatched != null) Greeting(model)
+            // His blocks inside the app only: said where he writes, with the way to his folder (Matthew, 6 December: Sundial removed, and they went with it).
+            if (!model.app.inFolder && !hatching.folderAsk) Text(
+                "Your blocks are inside Sundial only. Settings can move them to a folder.", style = Type.small, color = ink.gold,
+                modifier = Modifier.fillMaxWidth().clickable { nav.go(Screen.Settings) }.testTag("inside-only"),
+            )
+        } else if (hatching.hatched != null && modelState is ModelState.Ready) Greeting(model)
+        if (hatching.hatched != null && hatching.folderAsk) FolderAsk(model)
 
-        ModelPart(model, modelState)
+        // Sundial 0.13.21: her model is asked for where he goes to talk with her, and nowhere else.
+        if (!writing && !firstRun) ModelPart(model, modelState)
         // Sundial 0.10.1: under Show the workings, when she talks on the smaller model, said plainly, with the way to the larger.
         if (details && ready) SmallerModel(model)
 
@@ -344,18 +364,35 @@ private fun InputBar(model: Model, asking: Asking, welcome: Boolean = false, kee
     }
 }
 
+/** The sundial on the welcome: the real dial, lit by the sun where he stands if he has said, with nothing of his on it yet. */
+@Composable
+private fun WelcomeDial(model: Model, height: androidx.compose.ui.unit.Dp) {
+    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); tick = System.currentTimeMillis() } }
+    val place = model.app.where.place
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Dial(
+            DialState(emptyList(), emptyList(), place?.lat, place?.lon, java.time.ZoneId.systemDefault(), tick),
+            answering = false, onTap = {}, onHold = {}, modifier = Modifier.size(height).testTag("welcome-dial"),
+        )
+    }
+}
+
 /**
- * 0.8, the hatch: the app's own words ask how he comes in; the welcome's
- * questions; his passport set out whole for his yes, then Make my shell; or
- * his passport from a file, his places in lines with when it was read, then
- * Adopt this as my shell on this phone. A whole copy is saved first.
+ * Sundial 0.13.21, the first run (the mock-up Sundial First Run, agreed with
+ * Matthew on 6 December): the sundial and one question; a name and Begin, and
+ * he is writing. Beneath, the two other ways in: his handle on the beach,
+ * read from the beach on his tap and shown for his yes; and his Pocket Beach
+ * from before, found in his folder and opened as it stands. [whole]: the
+ * welcome is the whole screen; false above the chat of a pocket from before 0.8.
  */
 @Composable
-private fun HatchCard(model: Model) {
+private fun FirstRun(model: Model, whole: Boolean) {
     val ink = LocalInk.current
     val hatching = model.app.hatching
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val life = rememberLife()
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -368,60 +405,172 @@ private fun HatchCard(model: Model) {
             }
         }
     }
-    fun make() = scope.launch {
-        val done = withContext(Dispatchers.IO) { hatching.make() }
-        model.changed()
-        if (done is Hatching.Step.Done) model.say(Screen.Ask, "Your shell is made: ${Hatch.shellOf(done.handle)}.")
+    var busy by remember { mutableStateOf(false) }
+    fun off(block: () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching(block) }
+            busy = false
+            model.changed()
+        }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().testTag("hatch")) {
-        when (val s = hatching.step) {
+    // The phone's own Back steps back within the welcome; at its opening it leaves Sundial, never onto an empty portfolio.
+    val step = hatching.step
+    androidx.activity.compose.BackHandler(enabled = whole && step !is Hatching.Step.Working) {
+        when (step) {
+            Hatching.Step.Opening -> (context as? android.app.Activity)?.moveTaskToBack(true)
+            is Hatching.Step.Unreached, is Hatching.Step.Adopting -> hatching.haveHandle()
+            is Hatching.Step.Failed -> hatching.again()
+            else -> hatching.back()
+        }
+    }
+    @Composable fun said(words: String, tag: String) = Text(words, style = Type.heading, color = ink.ink, modifier = Modifier.testTag(tag))
+    @Composable fun note() = hatching.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("hatch-note")) }
+    @Composable fun passportFile() = TextLink("Use a passport file instead", { pick.launch(arrayOf("application/json", "text/plain", "*/*")) }, tag = "hatch-passport")
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().testTag("hatch")) {
+        when (step) {
             Hatching.Step.Opening -> {
-                Text(Hatching.OPENING, style = Type.body, color = ink.ink, modifier = Modifier.testTag("hatch-opening"))
-                Action("I'm new", { hatching.new() }, Modifier.fillMaxWidth(), tag = "hatch-new")
-                Action("I have a passport", { pick.launch(arrayOf("application/json", "text/plain", "*/*")) }, Modifier.fillMaxWidth(), tag = "hatch-passport")
-                Text(
-                    "Either way your shell is four blocks on this phone: your passport, your shell, your history and your stash. Every block you have now is kept, " +
-                        "and a whole copy of the pocket is saved before anything changes. A passport by your handle on the beach waits for Reach the beach.",
-                    style = Type.small, color = ink.soft,
-                )
+                if (whole) WelcomeDial(model, 214.dp)
+                said(Hatching.OPENING, "hatch-opening")
+                PaperField(hatching.name, { hatching.name = it }, "A name, one word", modifier = Modifier.fillMaxWidth(), singleLine = true, tag = "hatch-name")
+                note()
+                Action(if (busy) "One moment…" else "Begin", { off { hatching.begin() } }, Modifier.fillMaxWidth(), enabled = !busy, strong = true, tag = "hatch-begin")
+                TextLink("I already have a handle on the beach", { hatching.haveHandle() }, tag = "hatch-have-handle")
+                TextLink("I've used Sundial on this phone before", { off { hatching.usedBefore() } }, tag = "hatch-used-before")
             }
-            is Hatching.Step.Welcome -> {
-                Text(Hatching.QUESTIONS[s.asked], style = Type.body, color = ink.ink, modifier = Modifier.testTag("hatch-question"))
-                hatching.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("hatch-note")) }
-                s.answers.forEachIndexed { i, a -> Text("${listOf("Handle", "Who you are")[i]}: ${Words.quoted(a, 200)}", style = Type.small, color = ink.soft) }
-                Text("Write it in the box below and tap Answer.", style = Type.small, color = ink.soft)
+            Hatching.Step.Handle -> {
+                if (whole) WelcomeDial(model, 150.dp)
+                said("Your handle on the beach", "hatch-handle-title")
+                PaperField(hatching.handleTyped, { hatching.handleTyped = it }, "Your handle", modifier = Modifier.fillMaxWidth(), singleLine = true, tag = "hatch-handle")
+                note()
+                Action(if (busy) "Looking…" else "Find me", { off { hatching.find() } }, Modifier.fillMaxWidth(), enabled = !busy, strong = true, tag = "hatch-find")
+                Text("Sundial reads your passport from the beach, once. Nothing is written there.", style = Type.small, color = ink.soft)
                 TextLink("Back", { hatching.back() }, tag = "hatch-back")
             }
-            is Hatching.Step.Born -> {
-                Label("Your passport, set out whole")
-                Places(listOf("" to (com.phenomemental.pocketbeach.bsp.collectUnderscore(s.passport) ?: "")) + com.phenomemental.pocketbeach.bsp.HerWindow.linesOf(s.passport))
-                if (!s.yes) Action("Yes, this is my passport", { hatching.yesToPassport() }, Modifier.fillMaxWidth(), strong = true, tag = "hatch-yes-passport")
-                else {
-                    Text("Make my shell writes four new blocks: ${Hatch.fourOf(s.handle).joinToString(", ")}.", style = Type.small, color = ink.soft)
-                    Action("Make my shell", { make() }, Modifier.fillMaxWidth(), strong = true, tag = "hatch-make")
-                }
-                TextLink("Back", { hatching.back() }, tag = "hatch-back")
+            is Hatching.Step.Finding -> Text("Reading ${step.handle}’s passport from the beach…", style = Type.body, color = ink.soft, modifier = Modifier.testTag("hatch-finding"))
+            is Hatching.Step.Unreached -> {
+                said("I couldn’t reach the beach just now.", "hatch-unreached")
+                Text("Nothing was changed.", style = Type.small, color = ink.soft)
+                Action(if (busy) "Looking…" else "Try again", { off { hatching.find() } }, Modifier.fillMaxWidth(), enabled = !busy, strong = true, tag = "hatch-try-again")
+                Action("Begin as ${step.handle} without it", { off { hatching.begin(step.handle) } }, Modifier.fillMaxWidth(), enabled = !busy, tag = "hatch-begin-without")
+                passportFile()
+                TextLink("Back", { hatching.haveHandle() }, tag = "hatch-back")
             }
             is Hatching.Step.Adopting -> {
-                Label("Your passport, as read")
-                Text("From ${s.from}, read ${Words.at(s.at)}.", style = Type.small, color = ink.soft, modifier = Modifier.testTag("hatch-read-at"))
-                Places(s.read.places)
-                PaperField(s.handle, { hatching.handle(it) }, "Your handle", modifier = Modifier.fillMaxWidth(), tag = "hatch-handle")
-                hatching.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("hatch-note")) }
-                Text("Adopting writes four new blocks: ${Hatch.fourOf(s.handle.ifBlank { "…" }).joinToString(", ")}.", style = Type.small, color = ink.soft)
-                Action("Adopt this as my shell on this phone", { make() }, Modifier.fillMaxWidth(), enabled = Hatch.handleRefusal(s.handle) == null, strong = true, tag = "hatch-adopt")
-                TextLink("Back", { hatching.back() }, tag = "hatch-back")
+                said("Is this you?", "hatch-is-this-you")
+                if (!step.beach) Text("From ${step.from}, read ${Words.at(step.at)}.", style = Type.small, color = ink.soft, modifier = Modifier.testTag("hatch-read-at"))
+                Sheet(Modifier.testTag("hatch-found")) {
+                    if (step.handle.isNotBlank()) Text(step.handle, style = Type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = ink.ink)
+                    Text(Words.quoted(step.read.places.firstOrNull()?.second.orEmpty(), 220), style = Type.small, color = ink.ink, modifier = Modifier.testTag("hatch-places"))
+                }
+                // A file doesn't always say whose it is: then he writes his handle.
+                if (!step.beach) PaperField(step.handle, { hatching.handle(it) }, "Your handle", modifier = Modifier.fillMaxWidth(), singleLine = true, tag = "hatch-handle")
+                note()
+                Action(if (busy) "One moment…" else "Yes, that’s me", { off { hatching.make() } }, Modifier.fillMaxWidth(), enabled = !busy && Hatch.handleRefusal(step.handle) == null, strong = true, tag = "hatch-adopt")
+                Action("No, go back", { hatching.haveHandle() }, Modifier.fillMaxWidth(), enabled = !busy, tag = "hatch-not-me")
+                Text("Your shell is made on this phone. Your blocks on the beach stay there until you bring them.", style = Type.small, color = ink.soft)
             }
-            Hatching.Step.Working -> Text("Making your shell…", style = Type.body, color = ink.soft, modifier = Modifier.testTag("hatch-working"))
-            is Hatching.Step.Done -> Done(
-                "Your shell is made: ${Hatch.shellOf(s.handle)}.",
-                detail = "A whole copy of the pocket was saved first (${s.copy}); the Shore can bring it back." +
-                    (if (s.hidden.isEmpty()) "" else " The app's own blocks moved where she never sees them: ${s.hidden.joinToString(", ")}."),
-                tag = "hatch-done",
-            )
-            is Hatching.Step.Failed -> Notice(s.why, link = "Back" to { hatching.again() }, tag = "hatch-failed")
+            is Hatching.Step.Returning -> {
+                val back = step.back
+                if (whole) WelcomeDial(model, 190.dp)
+                when {
+                    back?.found?.handle != null -> {
+                        said("Welcome back, ${back.found.handle}.", "hatch-welcome-back")
+                        Sheet(Modifier.testTag("hatch-back-found")) {
+                            Text(
+                                "Your Pocket Beach is on this phone: ${Words.count(back.found.blocks, "block")}" +
+                                    (back.found.lastWrittenMs?.let { ", last written " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.UK)) } ?: "") +
+                                    ". It is in Documents/${back.dir.name}.",
+                                style = Type.body, color = ink.ink,
+                            )
+                        }
+                        Action(if (busy) "Opening…" else "Open it", { off { hatching.openBack() } }, Modifier.fillMaxWidth(), enabled = !busy, strong = true, tag = "hatch-open-it")
+                        TextLink("Start fresh instead", { hatching.startFresh() }, tag = "hatch-start-fresh")
+                    }
+                    back != null -> {
+                        said("A folder of blocks is on this phone.", "hatch-nobodys")
+                        Text("Documents/${back.dir.name} holds ${Words.count(back.found.blocks, "block")}, but no passport among them, so Sundial can’t tell whose they are. They are left as they are.", style = Type.small, color = ink.soft)
+                        TextLink("Back", { hatching.startFresh() }, tag = "hatch-back")
+                    }
+                    !step.looked -> {
+                        said("Welcome back.", "hatch-welcome-back")
+                        Label("From Android, once")
+                        Text(
+                            "Sundial keeps your blocks in a folder on this phone, in Documents. Android asks you to let Sundial open it: on the page that comes next, " +
+                                "turn on access for Sundial, then come back here.",
+                            style = Type.small, color = ink.ink, modifier = Modifier.testTag("hatch-android-ask"),
+                        )
+                        Action("Allow", { openAllFilesAccess(context) }, Modifier.fillMaxWidth(), strong = true, tag = "hatch-allow")
+                        TextLink("Start fresh instead", { hatching.startFresh() }, tag = "hatch-start-fresh")
+                    }
+                    else -> {
+                        said("No Pocket Beach was found on this phone.", "hatch-none-found")
+                        Text(
+                            "Sundial looked in Documents/$NEW_FOLDER and Documents/$OLD_FOLDER. Blocks that were kept inside Sundial itself went when it was removed.",
+                            style = Type.small, color = ink.soft,
+                        )
+                        TextLink("Back", { hatching.startFresh() }, tag = "hatch-back")
+                    }
+                }
+                // Back from Android's page with the access given: look, without another tap.
+                LaunchedEffect(life.resumes) { if (step.back == null && !step.looked && model.app.allFilesAccess()) off { hatching.usedBefore() } }
+            }
+            Hatching.Step.Working -> Text("One moment…", style = Type.body, color = ink.soft, modifier = Modifier.testTag("hatch-working"))
+            // His shell is made: he is on Today.
+            is Hatching.Step.Done -> {}
+            is Hatching.Step.Failed -> Notice(step.why, link = "Back" to { hatching.again() }, tag = "hatch-failed")
         }
-        Stroke()
+        if (!whole) Stroke()
+    }
+}
+
+/**
+ * Sundial 0.13.21, the folder offered as he begins ("From Android, once"): his
+ * blocks kept in Documents/Pocket Beach, where they stay if Sundial is removed.
+ * Allow opens Android's own page; back with the access given, his blocks are
+ * moved, each copied and checked. Not now keeps them inside Sundial, and Today
+ * says so.
+ */
+@Composable
+private fun FolderAsk(model: Model) {
+    val ink = LocalInk.current
+    val app = model.app
+    val hatching = app.hatching
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val life = rememberLife()
+    var allowed by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
+    fun move() {
+        if (moving) return
+        moving = true
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { hatching.keepInFolder() } }
+            moving = false
+            model.changed()
+        }
+    }
+    // Back from Android's page with the access given, after his Allow: the move, without another tap.
+    LaunchedEffect(life.resumes) { if (allowed && app.allFilesAccess()) move() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+        Column(
+            Modifier.fillMaxWidth().background(ink.paper, RoundedCornerShape(16.dp)).padding(18.dp).testTag("folder-ask"),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("From Android, once", style = Type.heading, color = ink.ink)
+            Text(
+                "Sundial keeps your blocks in a folder on this phone, Documents/$FOLDER, so they are yours to find and stay if Sundial is ever removed. " +
+                    "Android asks you to allow it: on the page that comes next, turn on access for Sundial, then come back here.",
+                style = Type.small, color = ink.ink,
+            )
+            Text("Android words it as access to all files. Sundial touches only its own folder.", style = Type.small, color = ink.soft)
+            Action(if (moving) "Moving your blocks…" else "Allow", {
+                allowed = true
+                if (app.allFilesAccess()) move() else openAllFilesAccess(context)
+            }, Modifier.fillMaxWidth(), enabled = !moving, strong = true, tag = "folder-allow")
+            TextLink("Not now: keep them inside Sundial", { if (!moving) hatching.notNowFolder() }, tag = "folder-not-now")
+        }
     }
 }
 
@@ -736,15 +885,16 @@ private fun ModelPart(model: Model, state: ModelState?) {
             tag = "too-little-room",
         )
         ModelState.Absent -> {
+            Text("Gemma lives on this phone.", style = Type.heading, color = ink.ink)
             Text(
-                "The companion is ${model.app.running(com.phenomemental.pocketbeach.model.Job.TALK).model}, a model that runs on this phone. It comes as one download of $size from Hugging Face, " +
-                    "over Wi-Fi only, checked byte for byte before it is used. After that it needs no connection.",
+                "To talk with her, Sundial fetches her once: $size, over Wi-Fi. After that she needs no connection. Writing never needs her.",
                 style = Type.body, color = ink.ink,
             )
-            Action("Get the model, $size over Wi-Fi", { fetch() }, Modifier.fillMaxWidth(), tag = "get-model")
+            Action("Get Gemma", { fetch() }, Modifier.fillMaxWidth(), strong = true, tag = "get-model")
+            TextLink("Not now", { model.app.asking.chooseMode(Asking.Mode.WRITE) }, tag = "get-model-not-now")
         }
         is ModelState.Fetching -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label("Fetching the model")
+            Label("Fetching Gemma")
             Text(
                 "${ModelStore.gb(state.done)} of $size (${state.done * 100 / ModelStore.SIZE}%)" +
                     if (state.bytesPerSecond > 0) ", at %.1f MB/s".format(state.bytesPerSecond / 1e6) else "",
@@ -752,7 +902,7 @@ private fun ModelPart(model: Model, state: ModelState?) {
             )
             Bar(state.done.toFloat() / ModelStore.SIZE)
             state.note?.let { Text(it, style = Type.small, color = ink.crimson, modifier = Modifier.testTag("fetch-note")) }
-            Text("It carries on while you're away from this screen, and shows in a notification.", style = Type.small, color = ink.soft)
+            Text("You can go on writing; she’ll be here when it’s done. It carries on while you’re away from this screen, and shows in a notification.", style = Type.small, color = ink.soft)
             TextLink("Stop fetching", { act { models.stop() } }, tag = "stop-fetching")
         }
         is ModelState.Paused -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

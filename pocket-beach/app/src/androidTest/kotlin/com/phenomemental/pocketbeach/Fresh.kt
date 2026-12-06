@@ -59,6 +59,9 @@ object Fresh {
         // Sundial 0.13.12: the tests talk with her unless they say otherwise; writing goes to today's page.
         app.asking.chooseInto(com.phenomemental.pocketbeach.bsp.Writing.Into.Today)
         app.asking.chooseMode(com.phenomemental.pocketbeach.ui.Asking.Mode.TALK)
+        // Sundial 0.13.21: with no shell the app opens on the sundial and its welcome. The tests that begin on Your portfolio with
+        // no shell, as every version before did, still do; the welcome's own tests say otherwise.
+        app.opensOnPortfolioForTests = true
         // Sundial 0.11: every test begins with the blocks in the app's own files, the tests' own folder in place of his, and emptied.
         app.accessForTests = null
         app.folderForTests = testFolder

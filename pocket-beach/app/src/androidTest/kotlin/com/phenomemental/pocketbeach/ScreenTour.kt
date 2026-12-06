@@ -207,9 +207,22 @@ class ScreenTour {
         val app = Fresh.app
         val wire = NowhereWire()
         try {
+            // Sundial 0.13.21: the welcome on a fresh phone: the sundial, one question; then his handle on the beach.
+            Fresh.clear()
+            app.opensOnPortfolioForTests = false
+            app.accessForTests = false
+            androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitFor("hatch-opening")
+                compose.waitFor("welcome-dial")
+                shot("$theme-12a-welcome")
+                compose.tap("hatch-have-handle")
+                compose.waitFor("hatch-handle-title")
+                shot("$theme-12b-welcome-handle")
+            }
             app.mind = app.gemma
-            Fresh.open().use {
-                compose.tap("portfolio-back")
+            // Her model is asked for where he goes to talk with her, once he has a shell.
+            Fresh.hatched()
+            androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
                 compose.waitUntil(15_000) {
                     listOf("too-little-memory", "too-little-room", "get-model").any { compose.onAllNodes(hasTestTag(it), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
                 }
@@ -220,13 +233,11 @@ class ScreenTour {
             part.parentFile!!.mkdirs()
             part.writeBytes(ByteArray(1 shl 20))
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("portfolio-back")
                 compose.waitFor("paused")
                 shot("$theme-13a-ask-paused")
             }
             app.getSharedPreferences("model", 0).edit().putString("failed", "Hugging Face sent the download on to eu.example.hf.co, a host the pocket doesn't trust, so it stopped there.").commit()
             androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
-                compose.tap("portfolio-back")
                 compose.waitFor("model-failed")
                 shot("$theme-13b-ask-failed")
             }
@@ -245,8 +256,8 @@ class ScreenTour {
                 compose.tap("portfolio-back")
                 compose.waitFor("hatch-opening")
                 shot("$theme-14-ask-hatch")
-                compose.tap("hatch-new")
-                compose.waitFor("hatch-question")
+                compose.tap("hatch-have-handle")
+                compose.waitFor("hatch-handle-title")
                 shot("$theme-14b-ask-welcome")
                 compose.tap("hatch-back")
                 compose.waitFor("hatch-opening")

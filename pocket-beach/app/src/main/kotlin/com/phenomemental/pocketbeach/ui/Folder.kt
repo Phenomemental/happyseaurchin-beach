@@ -78,7 +78,7 @@ fun openAllFilesAccess(context: Context) {
 }
 
 /** The permission's plain line (spine:pocket-beach 1.111178719943): said truly, what it reaches. */
-const val ACCESS_LINE = "Android asks for all-files access for this. It reaches all of this phone's shared storage, beyond Documents/$FOLDER, " +
+val ACCESS_LINE: String get() = "Android asks for all-files access for this. It reaches all of this phone's shared storage, beyond Documents/$FOLDER, " +
     "though Sundial touches only its own folder. Turn it on for Sundial, then come back here."
 
 /**
@@ -154,8 +154,8 @@ fun WhereKept(model: Model) {
         Text("Where your blocks are kept", style = Type.heading, color = ink.ink)
         if (app.inFolder) {
             Text(
-                "In Documents/$FOLDER on this phone, one file for each block, which you, your laptop and Claude can open. " +
-                    "Your shell, your history and the app's own blocks stay inside the app.",
+                "In Documents/$FOLDER on this phone, one file for each block, which you, your laptop and Claude can open, your shell and your history among them. " +
+                    "They stay there if Sundial is removed, and are found again when it is put back. Only the app's own blocks stay inside the app.",
                 style = Type.small, color = ink.soft, modifier = Modifier.testTag("kept-in-folder"),
             )
             if (copyStands) {
@@ -163,13 +163,13 @@ fun WhereKept(model: Model) {
                 TextLink("Remove the copy kept inside the app", { removing = true }, tag = "remove-private-copy")
             }
         } else {
-            Text("Inside the app, on this phone only. Nothing else can see them.", style = Type.small, color = ink.soft, modifier = Modifier.testTag("kept-inside"))
+            Text("Inside the app, on this phone only. Nothing else can see them, and removing Sundial removes them.", style = Type.small, color = ink.soft, modifier = Modifier.testTag("kept-inside"))
             when {
                 !hatched -> Text("Once you have a shell on this phone, they can be kept in Documents/$FOLDER instead.", style = Type.small, color = ink.soft)
                 !asking -> {
                     Text(
-                        "They can be kept in Documents/$FOLDER instead, where you, your laptop and Claude can open them. " +
-                            "Your shell, your history and the app's own blocks stay inside the app.",
+                        "They can be kept in Documents/$FOLDER instead, where you, your laptop and Claude can open them, and where they stay " +
+                            "if Sundial is removed. Only the app's own blocks stay inside the app.",
                         style = Type.small, color = ink.soft,
                     )
                     TextLink("Keep them in Documents/$FOLDER", { asking = true; said = null; app.folderOffered = true }, tag = "keep-in-folder")

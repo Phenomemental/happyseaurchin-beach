@@ -16,33 +16,38 @@ import com.phenomemental.pocketbeach.bsp.isoString
 import java.io.File
 
 /**
- * 0.8, the hatch (spine:pocket-beach 1.1111787133), as Ask carries it: his
- * shell on this phone, born or adopted, before she wears it.
+ * 0.8, the hatch (spine:pocket-beach 1.1111787133): his shell on this phone,
+ * born or adopted. Sundial 0.13.21, the first run as Matthew agreed it on
+ * 6 December (the mock-up Sundial First Run; "1) yes 2) yes 3) whatever is
+ * needed"), after he met the old welcome on a fresh phone and could not get
+ * past its second step:
  *
- * - Born: the app's own words ask "Hello. Are you new here, or do you
- *   have a passport from the beach?" with I'm new and I have a passport,
- *   no model loaded or asked (Sundial 0.12, spine:pocket-beach
- *   1.111178719992). New, the welcome asks his handle and who he is, one at
- *   a time in the chat's own box, then sets out a passport whole for his
- *   yes; then Make my shell.
- * - Adopted: a passport file, shared in or chosen in Ask, shown as his
- *   places in lines with when it was read; then Adopt this as my shell on
- *   this phone. By his handle on the
- *   beach waits for the switch.
+ * - New here: the sundial, "What shall I call you?", a name and Begin. His
+ *   shell is made at once and he is writing. Who he is, the line the beach
+ *   shows of him, is his to say later.
+ * - A handle on the beach: he types it; Sundial reads his passport from the
+ *   beach, once, on his tap, and shows it: "Is this you?". With no signal:
+ *   try again, begin without it, or a passport file.
+ * - Back after Sundial was removed: his Pocket Beach, in his folder, found
+ *   and opened as it stands.
  *
- * Before anything changes, the app saves a whole copy of the pocket in its
- * own files, which the Shore can bring back.
+ * No model is loaded or asked for. Before anything changes, the app saves a
+ * whole copy of the pocket in its own files, which the Shore can bring back.
  */
 class Hatching(private val app: PocketApp) {
     sealed interface Step {
-        /** The app's own words ask whether he is new, or has a passport. */
+        /** The welcome: the sundial, "What shall I call you?", Begin; and the other ways in beneath. */
         data object Opening : Step
-        /** The welcome: [asked] is the question in hand (0 his handle, 1 who he is); [answers] so far. */
-        class Welcome(val asked: Int, val answers: List<String>) : Step
-        /** Born: his passport set out whole, for his yes; [yes] once he has said it. */
-        class Born(val handle: String, val passport: JsObj, val yes: Boolean = false) : Step
-        /** Adopted: his passport as read from [from] at [at], and his handle. */
-        class Adopting(val read: Hatch.Read, val from: String, val at: Long, val handle: String) : Step
+        /** His handle on the beach, as he types it; then Find me. */
+        data object Handle : Step
+        /** His passport is being read from the beach. */
+        class Finding(val handle: String) : Step
+        /** The beach couldn't be reached for [handle]'s passport. Nothing was changed. */
+        class Unreached(val handle: String) : Step
+        /** Back after Sundial was removed: [back] is what his folder holds, once Android has let Sundial look ([looked]). */
+        class Returning(val back: PocketApp.Back?, val looked: Boolean) : Step
+        /** Adopted: his passport as read from [from] at [at], and his handle. [beach]: read from the beach by his handle. */
+        class Adopting(val read: Hatch.Read, val from: String, val at: Long, val handle: String, val beach: Boolean = false) : Step
         data object Working : Step
         class Done(val handle: String, val copy: String, val hidden: List<String>) : Step
         class Failed(val why: String, val back: Step) : Step
@@ -72,10 +77,42 @@ class Hatching(private val app: PocketApp) {
 
     /** Look again at whether he has hatched. Called off the main thread. */
     fun refresh() = synchronized(looking) {
+        // Sundial 0.13.21: his shell and history, kept inside the app until now, settled with his other blocks before anything reads them.
+        runCatching { app.settleOnce() }
         hatched = runCatching { Hatch.hatched(app.storage) }.getOrNull()
         known = true
         if (hatched != null) correct()
+        // No shell here: a Pocket Beach left on this phone by a Sundial since removed is looked for, once, before he is asked his name.
+        else if (!lookedBack && step is Step.Opening) {
+            lookedBack = true
+            val back = runCatching { app.lookBack() }.getOrNull()
+            if (back != null) step = Step.Returning(back, looked = true)
+            else if (!app.allFilesAccess() && runCatching { app.folderSeen() }.getOrDefault(false)) step = Step.Returning(null, looked = false)
+        }
     }
+
+    /** Whether his folder has been looked for since the app started: it is looked for once, and "Start fresh instead" is kept to. */
+    private var lookedBack = false
+
+    /** The name he gives at the welcome, as he types it. */
+    var name by mutableStateOf("")
+
+    /** His handle on the beach, as he types it. */
+    var handleTyped by mutableStateOf("")
+
+    /** Just made, in this opening of the app: Today greets him by the name he gave, until he has written. */
+    var first by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * After his shell is made inside the app: his folder offered, once ("From Android, once"), so his blocks are kept where
+     * they stay if Sundial is removed.
+     */
+    var folderAsk by mutableStateOf(false)
+        private set
+
+    /** What came of the folder's offer, said once on Today. */
+    var folderSaid by mutableStateOf<String?>(null)
 
     /** For the device tests: wait for a look still under way from the screen last left, so the next test's pocket is its own. */
     fun awaitSettled() = synchronized(looking) {}
@@ -231,44 +268,84 @@ class Hatching(private val app: PocketApp) {
         offers = offers - y
     }
 
-    /** The question the welcome asks now, in the app's own words. */
-    val question: String?
-        get() = (step as? Step.Welcome)?.let { QUESTIONS[it.asked] }
-
-    /** The welcome takes the chat's box: his answer goes here, not to her. */
-    val takesTheBox: Boolean get() = step is Step.Welcome
-
-    fun new() {
-        note = null
-        step = Step.Welcome(0, emptyList())
-    }
-
+    /** Back to the welcome from one of its other ways in. */
     fun back() {
         note = null
         step = Step.Opening
     }
 
-    /** His answer to the welcome's question: kept, and the next asked; false when it isn't one. Called on the main thread. */
-    fun answer(said: String): Boolean {
-        val w = step as? Step.Welcome ?: return false
-        val a = said.trim()
-        if (w.asked == 0) Hatch.handleRefusal(a)?.let { note = it; return true }
-        if (a.isEmpty()) { note = "Write it in your own words first."; return true }
+    /** "I already have a handle on the beach." */
+    fun haveHandle() {
         note = null
-        val answers = w.answers + a
-        if (w.asked < QUESTIONS.lastIndex) {
-            step = Step.Welcome(w.asked + 1, answers)
-            return true
+        step = Step.Handle
+    }
+
+    /**
+     * Find me: his passport read from the beach by his handle, once, on his tap; a GET of the one block and nothing else.
+     * Found, it is shown for his yes; the beach holding none says so beside the box; unreached says that. Called off the main thread.
+     */
+    fun find() {
+        val h = handleTyped.trim()
+        Hatch.handleRefusal(h)?.let { note = it; return }
+        note = null
+        step = Step.Finding(h)
+        val reply = runCatching { app.reader.get(com.phenomemental.pocketbeach.bsp.Reach.blockUrl(Hatch.passportOf(h))) }.getOrNull()
+        step = when {
+            reply == null -> Step.Unreached(h)
+            reply.status == 404 -> { note = "The beach has no passport for $h. Check its spelling, and its capitals."; Step.Handle }
+            reply.status != 200 -> Step.Unreached(h)
+            else -> try {
+                Step.Adopting(Hatch.readPassport(reply.text, "passport-$h.json"), "the beach", System.currentTimeMillis(), h, beach = true)
+            } catch (e: Copies.Unreadable) {
+                note = "The beach answered for $h, but not with a passport Sundial can keep: ${e.message}"
+                Step.Handle
+            }
         }
-        val (handle, who) = answers
-        step = Step.Born(handle, Hatch.bornPassport(handle, who, System.currentTimeMillis()))
+    }
+
+    /** "I've used Sundial on this phone before": his folder looked for, once Android lets Sundial look. Called off the main thread. */
+    fun usedBefore() {
+        note = null
+        step = Step.Returning(runCatching { app.lookBack() }.getOrNull(), looked = app.allFilesAccess())
+    }
+
+    /** Open the Pocket Beach found, as it stands. Called off the main thread. */
+    fun openBack(): Boolean {
+        val r = step as? Step.Returning ?: return false
+        val back = r.back ?: return false
+        step = Step.Working
+        val opened = runCatching { app.openBack(back) }.getOrElse { PocketApp.Opened(null, emptyList(), emptyList(), emptyList(), it.message ?: "it couldn't be opened") }
+        if (opened.problem != null) {
+            step = Step.Failed(opened.problem, r)
+            return false
+        }
+        step = Step.Opening
+        folderSaid = "Your Pocket Beach is open: ${opened.handle}, in Documents/${back.dir.name}." +
+            (if (opened.made.isEmpty()) "" else " Made again around what was there: ${opened.made.joinToString(", ")}.") +
+            (if (opened.carried.isEmpty()) "" else " Carried in from inside Sundial: ${opened.carried.joinToString(", ")}.") +
+            (if (opened.left.isEmpty()) "" else " Left inside Sundial, because the folder holds its own: ${opened.left.joinToString(", ")}.")
+        app.asking.chooseMode(Asking.Mode.WRITE)
+        refresh()
+        app.asking.hatchedNow()
         return true
     }
 
-    /** Yes to the passport set out whole: then Make my shell. */
-    fun yesToPassport() {
-        val b = step as? Step.Born ?: return
-        step = Step.Born(b.handle, b.passport, yes = true)
+    /** "Start fresh instead": the welcome, and his folder not opened. */
+    fun startFresh() {
+        note = null
+        step = Step.Opening
+    }
+
+    /**
+     * Begin: his shell made at once from the name he gave ([as], else the welcome's box), his passport opening with it
+     * alone. Then he is writing. Called off the main thread.
+     */
+    fun begin(`as`: String? = null): Step {
+        val h = (`as` ?: name).trim()
+        Hatch.handleRefusal(h)?.let { note = if (h.isEmpty()) "Write a name first." else "A name here is one word: a letter first, then letters, digits, - or _."; return step }
+        note = null
+        val from = step
+        return made(h, Hatch.bornPassport(h, "", System.currentTimeMillis()), "Born on this phone at the welcome, at ${isoString(System.currentTimeMillis())}.", from)
     }
 
     /** A passport file, shared in or chosen: read as it stands, data and never instructions. Called off the main thread. */
@@ -276,7 +353,7 @@ class Hatching(private val app: PocketApp) {
         note = null
         step = try {
             val r = Hatch.readPassport(text, fileName)
-            val handle = r.handle ?: ""
+            val handle = r.handle ?: handleTyped.trim().takeIf { Hatch.handleRefusal(it) == null } ?: ""
             Step.Adopting(r, fileName ?: "a file", System.currentTimeMillis(), handle)
         } catch (e: Copies.Unreadable) {
             Step.Failed(e.message ?: "That file isn't a passport.", Step.Opening)
@@ -287,41 +364,83 @@ class Hatching(private val app: PocketApp) {
     fun handle(typed: String) {
         val a = step as? Step.Adopting ?: return
         val h = typed.trim()
-        step = Step.Adopting(a.read, a.from, a.at, h)
+        step = Step.Adopting(a.read, a.from, a.at, h, a.beach)
     }
 
     /**
-     * Make his shell: a whole copy of the pocket saved first, in the app's
-     * own files; then the four blocks written as planned and the hidden
-     * region opened. Called off the main thread.
+     * Adopt the passport in hand as his shell on this phone: a whole copy of
+     * the pocket saved first, in the app's own files; then the four blocks
+     * written as planned and the hidden region opened. Called off the main thread.
      */
     fun make(): Step {
-        val s = step
-        val (handle, passport, how) = when (s) {
-            is Step.Born -> if (!s.yes) return s else Triple(s.handle, s.passport, "Born on this phone at the welcome, at ${isoString(System.currentTimeMillis())}.")
-            is Step.Adopting -> Triple(s.handle, s.read.block, "Adopted on this phone from ${s.from}, read at ${isoString(s.at)}.")
-            else -> return s
-        }
+        val s = step as? Step.Adopting ?: return step
+        return made(s.handle, s.read.block, "Adopted on this phone from ${s.from}, read at ${isoString(s.at)}.", s)
+    }
+
+    private fun made(handle: String, passport: JsObj, how: String, from: Step): Step {
         step = Step.Working
         val result = runCatching {
             val nowMs = System.currentTimeMillis()
             val planned = Hatch.plan(handle, passport, app.pages, app.storage, nowMs, how)
-            if (!planned.ok) return@runCatching Step.Failed(planned.refusal ?: "His shell couldn't be planned.", s)
+            if (!planned.ok) return@runCatching Step.Failed(planned.refusal ?: "Your shell couldn't be planned.", from)
             val copy = saveCopy(nowMs)
             val done = Hatch.carryOut(planned, app.pages, app.storage)
-            if (done.problem != null) Step.Failed("${done.problem} A whole copy of the pocket was saved first (${copy.name}); the Shore can bring it back.", s)
+            if (done.problem != null) Step.Failed("${done.problem} A whole copy of the pocket was saved first (${copy.name}); Your portfolio can bring it back.", from)
             else Step.Done(handle, copy.name, done.hidden)
-        }.getOrElse { Step.Failed("His shell couldn't be made: ${it.message ?: it::class.simpleName}.", s) }
+        }.getOrElse { Step.Failed("Your shell couldn't be made: ${it.message ?: it::class.simpleName}.", from) }
         step = result
+        if (result is Step.Done) {
+            // He is writing: Today, the sundial and its page, whatever the chip last said.
+            app.asking.chooseMode(Asking.Mode.WRITE)
+            first = handle
+            folderAsk = !app.inFolder
+        }
         refresh()
         if (result is Step.Done) app.asking.hatchedNow()
         return result
+    }
+
+    /**
+     * Yes to the folder: his blocks moved there, each copied and checked. A Pocket Beach already in the folder's place is
+     * never written over, moved or renamed: his blocks stay inside Sundial, and Today says what the folder holds. Called off
+     * the main thread, once Android has given the access.
+     */
+    fun keepInFolder() {
+        val earlier = runCatching { com.phenomemental.pocketbeach.bsp.Returning.look(com.phenomemental.pocketbeach.bsp.FolderStorage(app.folderDir)) }.getOrNull()
+        folderSaid = if (earlier != null) {
+            "Documents/${app.folderDir.name} already holds a Pocket Beach" + (earlier.handle?.let { " ($it, ${Words.count(earlier.blocks, "block")})" } ?: " (${Words.count(earlier.blocks, "block")})") +
+                ", and nothing in it was touched. Your blocks here are still inside Sundial. To keep them in a folder, move or rename that one in your phone's Files first, then use Settings."
+        } else {
+            val moved = runCatching { app.move() }.getOrNull()
+            if (moved?.ok == true) "Your blocks are kept in Documents/${app.folderDir.name}: ${Words.count(moved.moved.size, "block")}, each read back and matched."
+            else "Your blocks are still inside Sundial: ${moved?.problem ?: "they couldn't be moved."} Settings can move them."
+        }
+        folderAsk = false
+        app.folderOffered = true
+    }
+
+    /** "Not now: keep them inside Sundial." */
+    fun notNowFolder() {
+        folderAsk = false
+        app.folderOffered = true
+    }
+
+    /** Today's first line and what the folder's offer came to are said once. */
+    fun saidOnce() {
+        first = null
+        folderSaid = null
     }
 
     /** Forget the hatch in hand, as the device tests begin. */
     fun reset() {
         step = Step.Opening
         note = null
+        name = ""
+        handleTyped = ""
+        first = null
+        folderAsk = false
+        folderSaid = null
+        lookedBack = false
         corrected = null
         notice = null
         broughtUp = emptyList()
@@ -356,14 +475,9 @@ class Hatching(private val app: PocketApp) {
 
         /** 0.9.1: the new sentences shown him beside a place he changed, one a line. */
         const val OFFERED = "offered-cook.txt"
-        /** The app's own words, before she can talk. */
-        const val OPENING = "Hello. Are you new here, or do you have a passport from the beach?"
+        /** The app's own words at the welcome. */
+        const val OPENING = "Welcome. What shall I call you?"
 
         const val COPIES = "copies"
-
-        val QUESTIONS = listOf(
-            "A handle for your shell: one word, as the beach writes names (a letter first, then letters, digits, - or _).",
-            "Who are you, in a line of your own words? It opens your passport.",
-        )
     }
 }
