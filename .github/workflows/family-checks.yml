@@ -1,0 +1,56 @@
+# Family checks — the checker for Matthew's eight birds (checker/family-checks.mjs).
+#
+# Runs on a timer whether or not anyone's computer is on: Monday, Wednesday and Friday at
+# 10:30 UTC, which is 10:30 UK time in winter and 11:30 in summer, after the last bird wakes
+# (dunlin, 9:51 UK). It reads the beach, scores every new bird run and every session closed on
+# Matthew's desk against the beach, and writes one line each to the block family-checks.
+# Start it by hand with "Run workflow" at any time. Its log shows every line it wrote.
+#
+# Needs one repository secret, CHECKER_KEY: the family-checks block's key, kept in Matthew's
+# vault (vault:Phenomemental 165). Without it the job still runs and prints what it found, but
+# writes nothing. WAKES_PAUSED below says the birds' wakes are paused (Matthew, 6 Dec): set it to
+# 'false' when they run again, so a bird that misses its wake is counted.
+
+name: family-checks
+
+on:
+  schedule:
+    - cron: '30 10 * * 1,3,5'
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'checker/**'
+      - '.github/workflows/family-checks.yml'
+
+concurrency:
+  group: family-checks-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Test the checker
+        run: node checker/family-checks.test.mjs
+      - name: Check the family against the beach
+        # writes only on the timer or by hand, and only from main; a push just tests and reads
+        if: github.event_name != 'push'
+        env:
+          CHECKER_KEY: ${{ github.ref == 'refs/heads/main' && secrets.CHECKER_KEY || '' }}
+          WAKES_PAUSED: 'true'
+        run: node checker/family-checks.mjs
+      - name: Read the beach without writing
+        if: github.event_name == 'push'
+        env:
+          DRY: '1'
+          WAKES_PAUSED: 'true'
+        run: node checker/family-checks.mjs
