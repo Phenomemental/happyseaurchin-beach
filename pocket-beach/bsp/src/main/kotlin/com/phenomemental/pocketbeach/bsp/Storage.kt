@@ -175,13 +175,52 @@ class RoutedStorage(private val pocket: BlockStorage, private val hidden: BlockS
 
     private fun away(name: String) = isOpen && routes(name)
 
-    override fun read(name: String): String? = if (away(name)) hidden.read(name) ?: pocket.read(name) else pocket.read(name)
+    // Sundial 0.13.21: a block the hidden region no longer routes (his shell and his history, kept there from 0.11 to 0.13.20) is
+    // still found where it was left, until it has been settled into the pocket ([settle]) or written again: a phone brought up
+    // from an earlier version never opens as if it had no shell.
+    private fun left(name: String) = isOpen && !routes(name) && pocket.read(name) == null
+
+    override fun read(name: String): String? = when {
+        away(name) -> hidden.read(name) ?: pocket.read(name)
+        else -> pocket.read(name) ?: (if (isOpen) hidden.read(name) else null)
+    }
 
     override fun write(name: String, json: String) {
         if (away(name)) {
             hidden.write(name, json)
             if (pocket.read(name) != null) pocket.delete(name)
-        } else pocket.write(name, json)
+        } else {
+            pocket.write(name, json)
+            if (isOpen && pocket.read(name) == json && hidden.read(name) != null) hidden.delete(name)
+        }
+    }
+
+    /**
+     * Sundial 0.13.21 (Matthew, 6 December, after the app was removed and his shell went with it): every block of his is kept
+     * with his other blocks, his shell and his history too. A block still in the hidden region that it no longer routes is
+     * copied into the pocket, read back and compared, its stamps carried with it, and only then taken out of the hidden
+     * region. One the pocket already holds is left where it is in both places, the pocket's read first. A pocket that can't be
+     * written now (his folder, with Sundial's access to it lost) is left for the next opening. The names settled.
+     */
+    fun settle(): List<String> = synchronized(this) {
+        if (!isOpen) return emptyList()
+        val settled = mutableListOf<String>()
+        for (name in hidden.names().filter { !routes(it) }.sorted()) {
+            val text = hidden.read(name) ?: continue
+            try {
+                if (pocket.read(name) != null) continue
+                val from = hidden.stamps()
+                pocket.write(name, text)
+                if (pocket.read(name) != text) continue
+                val to = pocket.stamps()
+                pocket.setStamps(Stamps(to.touched + from.touched.filterKeys { it == name }, to.born + from.born.filterKeys { it == name }))
+                hidden.delete(name)
+                settled += name
+            } catch (_: Exception) {
+                // Left where it is: it is still read from there.
+            }
+        }
+        settled
     }
 
     override fun delete(name: String) {
@@ -193,7 +232,7 @@ class RoutedStorage(private val pocket: BlockStorage, private val hidden: BlockS
 
     override fun setAside(): List<SetAside> = pocket.setAside()
 
-    override fun writtenHere(name: String, text: String?): Boolean = if (away(name)) hidden.writtenHere(name, text) else pocket.writtenHere(name, text)
+    override fun writtenHere(name: String, text: String?): Boolean = if (away(name) || left(name)) hidden.writtenHere(name, text) else pocket.writtenHere(name, text)
 
     override fun stamps(): Stamps {
         val a = pocket.stamps()

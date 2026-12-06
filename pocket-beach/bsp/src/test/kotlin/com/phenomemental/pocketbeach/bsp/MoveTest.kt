@@ -53,19 +53,24 @@ class MoveTest {
     private fun contents(dir: File): Map<String, String> =
         dir.walkTopDown().filter { it.isFile }.associate { it.relativeTo(dir).path to it.readText() }
 
+    /**
+     * Sundial 0.13.21 (Matthew, 6 December, after the app was removed and his shell went with it): every block of his goes to
+     * the folder, his shell and his history too, so a Pocket Beach in his folder is whole. From 0.11 to 0.13.20 his shell and
+     * history stayed in the app's own files.
+     */
     @Test
-    fun theMoveCopiesChecksAndKeepsHisShellAndHistoryPrivate() {
+    fun theMoveCopiesChecksAndTakesEveryBlockOfHisToTheFolder() {
         val phone = hatchedUnder0105()
         val before = phone.routed()
         val names = before.names().sorted()
         val texts = names.associateWith { before.read(it) }
         val pocketFiles = contents(File(phone.root, "regions/pocket"))
-        val folder = FolderStorage(File(temp(), "Documents/Sundial"))
+        val folder = FolderStorage(File(temp(), "Documents/Pocket Beach"))
 
         val check = Move.check(phone.pocket, folder, Private::routes)
         assertTrue(check.ok, check.refusal)
-        assertEquals(listOf("garden", Hatch.passportOf(h), Hatch.stashOf(h)), check.moving)
-        assertEquals(listOf(Hatch.historyOf(h), Hatch.shellOf(h)), check.keptPrivate)
+        assertEquals(listOf("garden", Hatch.historyOf(h), Hatch.passportOf(h), Hatch.shellOf(h), Hatch.stashOf(h)), check.moving)
+        assertEquals(emptyList(), check.keptPrivate)
 
         val copy = File(phone.root, "copies-before-folder/copy.json")
         val moved = Move.carryOut(phone.pocket, phone.hidden, folder, Private::routes, before, copy, now)
@@ -73,24 +78,73 @@ class MoveTest {
         assertEquals(check.moving, folder.names().sorted())
         for (n in check.moving) assertEquals(phone.pocket.read(n), folder.read(n), "$n byte for byte")
         assertEquals(phone.pocket.stamps().born.filterKeys { it in check.moving }, folder.stamps().born)
-        for (n in check.keptPrivate) assertEquals(phone.pocket.read(n), phone.hidden.read(n), "$n kept in the app's own files")
         assertEquals(pocketFiles, contents(File(phone.root, "regions/pocket")), "the private pocket is left whole")
         assertEquals(names.toSet(), Copies.read(copy.readText()).blocks.keys, "the whole copy holds every block")
 
-        // The switch: every block reads as it did, his shell from the private region, and he is still hatched.
+        // The switch: every block reads as it did, his shell from the folder now, and he is still hatched. The app's own stay inside it.
         val after = phone.routed(SwitchingStorage(folder))
         assertEquals(names, after.names().sorted())
         for (n in names) assertEquals(texts[n], after.read(n), n)
         assertEquals(h, Hatch.hatched(after))
-        assertNull(folder.read(Hatch.shellOf(h)))
+        assertEquals(texts[Hatch.shellOf(h)], folder.read(Hatch.shellOf(h)))
         assertNull(folder.read(Talking.SAFETY_BLOCK))
 
-        // His history goes on growing in the private region, never in the folder.
+        // His history goes on growing with his other blocks, in the folder.
         val pages = Pages(after, shelf, PocketBsp(after, shelf) { now }) { now }
         assertTrue(pages.carryOut(pages.planEntry(Hatch.historyOf(h), JsObj.of("_" to str("Talked with him.")))).ok)
-        assertNull(folder.read(Hatch.historyOf(h)))
-        assertTrue(phone.hidden.read(Hatch.historyOf(h))!!.contains("Talked with him."))
-        assertFalse(File(folder.dir, "history%3A$h.json").exists())
+        assertTrue(folder.read(Hatch.historyOf(h))!!.contains("Talked with him."))
+        assertNull(phone.hidden.read(Hatch.historyOf(h)))
+
+        // The folder alone, on a phone with nothing inside the app (Sundial removed and put back), holds his whole Pocket Beach.
+        val fresh = temp()
+        val again = RoutedStorage(SwitchingStorage(FolderStorage(folder.dir)), FileStorage(fresh, "app"), Private::routes, openNow = true)
+        assertEquals(h, Hatch.hatched(again))
+        assertEquals(texts[Hatch.shellOf(h)], again.read(Hatch.shellOf(h)))
+    }
+
+    /**
+     * A phone brought up from 0.11 to 0.13.20, where his shell and history were kept in the app's own files beside the app's
+     * blocks: they are still read from there, and settled into the pocket by copy, check and only then removal.
+     */
+    @Test
+    fun aShellAndHistoryLeftInTheAppsOwnFilesAreStillReadAndAreSettledWithHisOtherBlocks() {
+        val phone = hatchedUnder0105()
+        // As 0.11 left them: his shell and history in the app's own files, gone from the pocket.
+        for (n in listOf(Hatch.shellOf(h), Hatch.historyOf(h))) {
+            phone.hidden.write(n, phone.pocket.read(n)!!)
+            phone.pocket.delete(n)
+        }
+        val shell = phone.hidden.read(Hatch.shellOf(h))!!
+        val history = phone.hidden.read(Hatch.historyOf(h))!!
+        val routed = phone.routed()
+        assertEquals(h, Hatch.hatched(routed), "never opens as if it had no shell")
+        assertEquals(shell, routed.read(Hatch.shellOf(h)))
+
+        assertEquals(listOf(Hatch.historyOf(h), Hatch.shellOf(h)), routed.settle())
+        assertEquals(shell, phone.pocket.read(Hatch.shellOf(h)), "byte for byte")
+        assertEquals(history, phone.pocket.read(Hatch.historyOf(h)))
+        assertNull(phone.hidden.read(Hatch.shellOf(h)))
+        assertNull(phone.hidden.read(Hatch.historyOf(h)))
+        assertNotNull(phone.hidden.read(Talking.SAFETY_BLOCK), "the app's own blocks stay where they are")
+        assertEquals(h, Hatch.hatched(routed))
+        assertEquals(emptyList(), routed.settle(), "settled once")
+
+        // One the pocket already holds is left in both places, and the pocket's is the one read.
+        phone.hidden.write(Hatch.shellOf(h), """{"_":"an older shell"}""")
+        assertEquals(emptyList(), routed.settle())
+        assertEquals(shell, routed.read(Hatch.shellOf(h)))
+        assertNotNull(phone.hidden.read(Hatch.shellOf(h)), "nothing of his is removed that wasn't copied")
+
+        // A pocket that can't be written now (his folder, with Sundial's access to it lost) is left for the next opening.
+        val other = hatchedUnder0105()
+        other.hidden.write(Hatch.shellOf(h), other.pocket.read(Hatch.shellOf(h))!!)
+        other.pocket.delete(Hatch.shellOf(h))
+        var why: String? = "Sundial can't reach your folder."
+        val barred = other.routed(SwitchingStorage(other.pocket) { why })
+        assertEquals(emptyList(), barred.settle())
+        assertEquals(h, Hatch.hatched(barred), "still read from where it was left")
+        why = null
+        assertEquals(listOf(Hatch.shellOf(h)), barred.settle())
     }
 
     @Test
@@ -106,7 +160,7 @@ class MoveTest {
         val copy = File(phone.root, "copy.json")
         val moved = Move.carryOut(phone.pocket, phone.hidden, folder, Private::routes, phone.routed(), copy, now)
         assertFalse(moved.ok)
-        assertTrue(moved.problem!!.startsWith("Documents/Sundial already holds Garden.json (for garden) and"), moved.problem)
+        assertTrue(moved.problem!!.startsWith("Your folder already holds Garden.json (for garden) and"), moved.problem)
         assertEquals(setOf("Garden.json", folderFileNameOf(Hatch.passportOf(h))), dir.list()!!.toSet(), "nothing written into the folder")
         assertFalse(copy.exists(), "nothing saved either: the move never began")
     }

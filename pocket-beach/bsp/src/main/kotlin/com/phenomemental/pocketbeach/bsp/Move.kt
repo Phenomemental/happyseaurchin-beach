@@ -13,10 +13,10 @@ import java.io.File
  *    and those names are listed.
  * 2. **A whole copy** of every block, the app's own and his, is saved in the
  *    app's own files, read back and checked as a copy that can be restored.
- * 3. **Copy.** His shell, his history and the app's own blocks still in the
- *    pocket go to the private region beside the app's own; every other
- *    block goes to the folder, with its stamps. Each is read back and
- *    compared with the original, byte for byte.
+ * 3. **Copy.** The app's own blocks still in the pocket go to the private
+ *    region beside the app's own; every block of his goes to the folder,
+ *    his shell and his history among them (Sundial 0.13.21), with its
+ *    stamps. Each is read back and compared with the original, byte for byte.
  * 4. **Switch,** by the caller, only once all of that has passed. If anything
  *    fails, what was written into the folder is taken out again and nothing
  *    switches. The private pocket is never touched: it stays, whole, until
@@ -30,7 +30,7 @@ object Move {
         /** Why the move can't start, in plain words; null when it can. */
         val refusal: String?
             get() = when {
-                clashes.isNotEmpty() -> "Documents/Sundial already holds " + list(clashes) + ", so nothing was moved. Rename or move " +
+                clashes.isNotEmpty() -> "Your folder already holds " + list(clashes) + ", so nothing was moved. Rename or move " +
                     (if (clashes.size == 1) "that file" else "those files") + " out of the folder, or rename the block here, and try again."
                 unreadable.isNotEmpty() -> "These can't be read as blocks, so nothing was moved: " + unreadable.joinToString("; ") + "."
                 else -> null
@@ -92,7 +92,7 @@ object Move {
         }
         try {
             folder.dir.mkdirs()
-            if (!folder.dir.isDirectory) return undo("Documents/Sundial couldn't be made.")
+            if (!folder.dir.isDirectory) return undo("Your folder, Documents/${folder.dir.name}, couldn't be made.")
             for (name in check.keptPrivate) {
                 val text = pocket.read(name) ?: continue
                 if (hidden.read(name) == null) hidden.write(name, text)
