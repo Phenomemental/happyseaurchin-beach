@@ -105,38 +105,37 @@ class Rockpool091DeviceTest {
     /**
      * Sundial 0.10 over 0.9.1 (spine:pocket-beach 1.111178719912): cook 6
      * replaced whole and his old one kept as retired-cook-6, the line he
-     * changed there named; his TALK line kept, the shipped one offered once;
-     * his 5.6, unchanged by this version, his with nothing offered.
+     * changed there named. Sundial 0.13.23: then kernel and cook share their
+     * numbers; his TALK line and his 5.6 stood in recipes that are gone
+     * (ANSWER, READ), so they are kept whole in retired-cook-0.13 and named,
+     * and nothing is offered.
      */
     @Test
     fun hisCookIsBroughtUpToSundialAndThePlacesHeChangedStayHis() {
         hisPocketAsNinePointOneLeftIt()
         val shipped = Cook.places(app.procedures.load(Cook.SHIPPED_COOK))
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("corrected", "brought up place by place", timeoutMs = 20_000)
-            compose.waitFor("corrected", "your old cook 6 is kept whole as ${Cook.RETIRED_COOK_6}, with the lines you had changed there: 6.2")
-            compose.waitFor("offer-1.1.8.1")
-            assertTrue("5.6 is as 0.9.1 shipped it: nothing new to offer", none("offer-5.6"))
-            val now = Cook.places(block(Cook.cookOf(h)))
-            assertEquals(his56, now["5.6"])
-            assertEquals(hisTalk, now["1.1.8.1"])
-            for ((at, line) in shipped) if (at == "6" || at.startsWith("6.")) assertEquals("cook $at is Sundial's", line, now[at])
+            compose.waitFor("corrected", "your old cook 6 is kept whole as ${Cook.RETIRED_COOK_6}, with the lines you had changed there: 6.2", timeoutMs = 20_000)
+            compose.waitFor("corrected", "your kernel and cook now share their numbers (kernel 3 runs cook 3); your cook as it stood is kept whole as ${Cook.RETIRED_COOK}; yours with no place now, kept in that copy: cook 1.181, cook 5.6")
+            compose.waitFor("corrected", "your kernel as it stood is kept whole as ${Cook.RETIRED_KERNEL}")
+            assertTrue("nothing to offer", none("offer-1.1.8.1") && none("offer-5.6"))
+            assertEquals(shipped, Cook.places(block(Cook.cookOf(h))))
+            val kept = Cook.places(block(Cook.RETIRED_COOK))
+            assertEquals(his56, kept["5.6"])
+            assertEquals(hisTalk, kept["1.1.8.1"])
             assertEquals(his62, Cook.places(block(Cook.RETIRED_COOK_6))["2"])
-            assertEquals(shipped["2.4"], now["2.4"])
-            // Keep his TALK line: the card goes, his sentence stays.
-            compose.tap("keep-mine-1.1.8.1")
-            compose.waitUntil(5_000) { none("offer-1.1.8.1") }
-            assertEquals(hisTalk, Cook.places(block(Cook.cookOf(h)))["1.1.8.1"])
         }
-        // Opened again: nothing offered a second time, nothing retired twice.
+        // Opened again: nothing offered, nothing retired twice.
         app.hatching.reset()
         val retired = app.storage.read(Cook.RETIRED_COOK_6)
+        val retiredCook = app.storage.read(Cook.RETIRED_COOK)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitFor("top-bar", timeoutMs = 20_000)
             compose.waitUntil(5_000) { app.hatching.known }
             assertTrue(none("offer-1.1.8.1") && none("offer-5.6"))
-            assertEquals(hisTalk, Cook.places(block(Cook.cookOf(h)))["1.1.8.1"])
+            assertEquals(shipped, Cook.places(block(Cook.cookOf(h))))
             assertEquals(retired, app.storage.read(Cook.RETIRED_COOK_6))
+            assertEquals(retiredCook, app.storage.read(Cook.RETIRED_COOK))
         }
     }
 
@@ -161,20 +160,6 @@ class Rockpool091DeviceTest {
             compose.waitFor("top-bar", timeoutMs = 20_000)
             compose.waitUntil(5_000) { app.hatching.known }
             assertTrue(none("brought-up"))
-        }
-    }
-
-    /** Use the new one at a place three deep: the shipped TALK line takes his place (read through Cook.spindleOf). */
-    @Test
-    fun useTheNewOneTakesThisVersionsTalkLine() {
-        hisPocketAsNinePointOneLeftIt()
-        val shipped = Cook.places(app.procedures.load(Cook.SHIPPED_COOK))
-        ActivityScenario.launch(MainActivity::class.java).use {
-            compose.waitFor("offer-1.1.8.1", timeoutMs = 20_000)
-            compose.tap("use-new-1.1.8.1")
-            compose.waitUntil(10_000) { Cook.places(block(Cook.cookOf(h)))["1.1.8.1"] == shipped["1.1.8.1"] }
-            compose.waitUntil(5_000) { none("offer-1.1.8.1") }
-            assertEquals(his56, Cook.places(block(Cook.cookOf(h)))["5.6"])
         }
     }
 

@@ -11,6 +11,8 @@ class PageAddressTest {
         assertEquals("6.3221", pageAddress("6.3.2.2.1"))
         assertEquals("6.3", pageAddress("6.3"))
         assertEquals("7.1", pageAddress("7.1"))
+        // Sundial 0.13.23: the greeting's line handed her, beneath 3.2.
+        assertEquals("3.22", pageAddress("3.2.2"))
         assertEquals("1.10.2", pageAddress("1.10.2"))
     }
 }

@@ -20,7 +20,9 @@ import kotlin.test.assertTrue
  */
 class LineInTheSandTest {
     private val shelf = Shelf(DirShelfSource(File(System.getProperty("pocket.shelf") ?: "../shelf")))
-    private val procedures = Shelf(DirShelfSource(File(System.getProperty("pocket.procedures") ?: "../assets/procedures")))
+    // Sundial 0.13.23: the walker's ways and the bring-ups before the engine redesign are tested on the procedures as 0.13.22 shipped
+    // them (ANSWER, KEEP, KEEP TODAY, LISTEN and the rest are no longer shipped); the shipped engine itself is tested in EngineRedesignTest.
+    private val procedures = Shelf(DirShelfSource(File(javaClass.getResource("/procedures-0.13.22")!!.toURI())))
     private val now = ZonedDateTime.of(2026, 11, 4, 9, 54, 0, 0, ZoneId.of("Europe/London"))
     private val nowMs = now.toInstant().toEpochMilli()
     private val today = Keep.dayOf(nowMs)

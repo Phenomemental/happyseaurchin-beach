@@ -20,7 +20,9 @@ class CookTest {
     private fun jsGet(v: Js?, vararg keys: String): Js? = keys.fold(v) { n, k -> com.phenomemental.pocketbeach.bsp.jsGet(n, k) }
 
     private val shelf = Shelf(DirShelfSource(File(System.getProperty("pocket.shelf") ?: "../shelf")))
-    private val procedures = Shelf(DirShelfSource(File(System.getProperty("pocket.procedures") ?: "../assets/procedures")))
+    // Sundial 0.13.23: the walker's ways and the bring-ups before the engine redesign are tested on the procedures as 0.13.22 shipped
+    // them (ANSWER, KEEP, KEEP TODAY, LISTEN and the rest are no longer shipped); the shipped engine itself is tested in EngineRedesignTest.
+    private val procedures = Shelf(DirShelfSource(File(javaClass.getResource("/procedures-0.13.22")!!.toURI())))
     private val now = ZonedDateTime.of(2026, 11, 1, 17, 30, 0, 0, ZoneId.of("Europe/London"))
     private val nowMs = now.toInstant().toEpochMilli()
     private val h = Hatch.MATTHEW_HANDLE
@@ -653,16 +655,24 @@ class CookTest {
     }
 
     @Test
-    fun aKernelNamingNoneOfSundialsEventsRunsTheShippedOneAndSaysSo() {
+    fun aMomentHisKernelHasNoLineForIsOffAndOneNamingARecipeThatIsntThereRunsTheShippedOne() {
         val (storage, pages) = hatched()
         Cook.bringIn(h, pages, storage, procedures).forEach { check(pages.carryOut(it).ok) }
         check(pages.carryOut(pages.planWhole(Cook.kernelOf(h), parseJson(stringify(procedures.load("${Cook.PAST}${Cook.SHIPPED_KERNEL}"))!!) as JsObj)).ok)
         val loaded = Cook.load(h, storage, procedures)
         assertTrue(loaded.own)
-        // Sundial 0.13.15: an old kernel, without HE WRITES, runs the shipped WRITE, and says so.
-        assertEquals("6.5", loaded.kernel.writes)
-        assertEquals("Your kernel names nothing that stands for what he writes, so the shipped one ran.", loaded.fellBack[Cook.WRITES])
-        assertEquals(loaded.parsed to "6.5", loaded.walkFor(Cook.WRITES))
+        // Sundial 0.13.23 (the Engine Redesign page, "Turn a moment off: take its kernel line out"): a kernel without HE WRITES
+        // runs no recipe when he writes (his words are kept whole by Sundial's own way), and says nothing fell back.
+        assertNull(loaded.kernel.writes)
+        assertNull(loaded.fellBack[Cook.WRITES])
+        assertNull(loaded.walkFor(Cook.WRITES))
+        // A line naming a recipe his cook doesn't hold runs the shipped one, and says so.
+        val kernel = parseJson(stringify(procedures.load(Cook.SHIPPED_KERNEL))!!) as JsObj
+        kernel["6"] = str("HE WRITES. Run cook 6.8.")
+        check(pages.carryOut(pages.planWhole(Cook.kernelOf(h), kernel)).ok)
+        val again = Cook.load(h, storage, procedures)
+        assertEquals("6.5", again.kernel.writes)
+        assertEquals("Your kernel names cook 6.8 for what he writes, which doesn't stand, so the shipped one ran.", again.fellBack[Cook.WRITES])
     }
 
     // ── the proofs (point 6): a block edited, the behaviour changed, no code changed ──
