@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// family-checks.mjs — the checker for Matthew's family of birds, run on a timer by
+// .github/workflows/family-checks.yml, or by hand: node checker/family-checks.mjs
+//
+// Asked for by Matthew, 6 December 2026 ("count the mistakes ... a program that runs"), after a day
+// of mistakes no one caught in time. It is the program half of the five checks in the family law,
+// family:Phenomemental 2.6: every bird ends its check-in in now:<bird> with a CHECKS tail,
+//   CHECKS who=<handle> · read=yes · wrote=<n> · readback=<k>/<n> · at: <block> <address>; ...
+// and every session working as Matthew ends its CLOSED line on his desk (shell:Phenomemental 5.3x)
+// the same way (shell:Phenomemental 5.95). The checker does not take those lines' word for it: it
+// reads every address a line names and scores the run out of 5:
+//   who    the tail names the bird whose now it stands in (Phenomemental for a desk line)
+//   read   read=yes
+//   back   readback k of n, with k equal to n
+//   beach  as many addresses listed as writes claimed, and something stands at every one
+//   heart  the check-in carries its heart line (desk lines are not asked for one, and pass)
+// It is a report, never a gate (as index-check is in pscale-beach): it reads the beach only, changes
+// nothing a bird or a session wrote, and runs no wake. It writes one line per run it has not scored
+// before, and one line saying it ran, to its own block, family-checks, latched with its own key
+// (CHECKER_KEY), which opens nothing else. Without CHECKER_KEY it only prints what it would write.
+//
+// Env: BEACH (default https://beach.happyseaurchin.com), CHECKER_KEY, WAKES_PAUSED ('true' skips the
+// missed-wake check), DRY ('1' never writes). Exit 0 when it ran, whatever it found; 1 when the beach
+// could not be read or a write was refused, so the job shows red and a silent checker cannot happen.
+
+const BEACH = (process.env.BEACH || 'https://beach.happyseaurchin.com').replace(/\/+$/, '');
+const OUT = 'family-checks';
+const BIRDS = ['Ada', 'Dorylus', 'sandpiper', 'tidewright', 'dunlin', 'plover', 'curlew', 'redshank'];
+const WAKE_DAYS = [1, 3, 5]; // Monday, Wednesday, Friday (bird-wakes in the Phenomemental Project)
+const CHECKS_FROM = Date.parse('2026-12-06T18:45:00Z'); // desk lines closed after this owe their checks
+
+export const fetcher = { get: null, post: null };
+
+async function httpGet(block, spindle) {
+  const q = new URLSearchParams({ block });
+  if (spindle) q.set('spindle', spindle);
+  const r = await fetch(`${BEACH}/.well-known/pscale-beach?${q}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`read ${block}${spindle ? ' ' + spindle : ''}: HTTP ${r.status}`);
+  return r.json();
+}
+async function httpPost(body) {
+  const r = await fetch(`${BEACH}/.well-known/pscale-beach?block=${encodeURIComponent(body.block)}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`write ${body.block}: HTTP ${r.status} ${text.slice(0, 200)}`);
+  return text;
+}
+const get = (b, s) => (fetcher.get || httpGet)(b, s);
+const post = (body) => (fetcher.post || httpPost)(body);
+
+// every string in a block with the digits that reach it ('_' as 0), as the page reads them
+export function lines(node, digits = '', out = []) {
+  if (typeof node === 'string') { out.push({ d: digits, t: node }); return out; }
+  if (!node || typeof node !== 'object') return out;
+  const keys = Object.keys(node).filter((k) => /^[1-9]$/.test(k)).sort();
+  if ('_' in node) {
+    const v = node._;
+    if (typeof v === 'string') out.push({ d: digits, t: v }); else lines(v, digits + '0', out);
+  }
+  for (const k of keys) lines(node[k], digits + k, out);
+  return out;
+}
+
+export function parseChecks(line) {
+  const m = /CHECKS\s+who=(\S+)\s*·\s*read=(\w+)\s*·\s*wrote=(\d+)\s*·\s*readback=(\d+)\s*\/\s*(\d+)(?:\s*·\s*at:\s*(.*))?/i.exec(line || '');
+  if (!m) return null;
+  const at = (m[6] || '').replace(/\s*·\s*\d{4}-\d\d-\d\dT.*$/, '').split(';').map((s) => s.trim().replace(/[.\s]+$/, '')).filter(Boolean)
+    .map((s) => { const i = s.lastIndexOf(' '); return i > 0 ? { block: s.slice(0, i).trim(), addr: s.slice(i + 1).trim() } : { block: s, addr: '' }; });
+  return { who: m[1].replace(/[·,;]+$/, ''), read: /^yes$/i.test(m[2]), wrote: +m[3], k: +m[4], n: +m[5], at };
+}
+export const heartOf = (line) => { const m = /\bHeart:\s*(.*?)(?=\s*CHECKS\b|$)/i.exec(line || ''); return m ? m[1].trim() : ''; };
+
+// something stands at an address: a line of words there, or a node whose own line is words
+function stands(node) {
+  if (typeof node === 'string') return node.trim() !== '';
+  if (node && typeof node === 'object') return stands(node._) || Object.keys(node).some((k) => /^[1-9]$/.test(k) && stands(node[k]));
+  return false;
+}
+async function verify(at) {
+  for (const x of at) {
+    if (!x.addr || !/^[\w:.-]+$/.test(x.block) || !/^[\d.,]+$/.test(x.addr)) { x.ok = false; x.why = 'not an address'; continue; }
+    try { x.ok = stands(await get(x.block, x.addr)); if (!x.ok) x.why = 'nothing stands there'; } catch (e) { x.ok = false; x.why = 'could not be read'; }
+  }
+}
+
+export async function scoreRun(who, line, c, asksHeart = true) {
+  await verify(c.at);
+  const steps = {
+    who: c.who === who, read: c.read, back: c.k === c.n,
+    beach: c.at.length === c.wrote && c.at.every((x) => x.ok),
+    heart: asksHeart ? !!heartOf(line) : true,
+  };
+  const failed = [];
+  if (!steps.who) failed.push(`who: says ${c.who}`);
+  if (!steps.read) failed.push('read: not read first');
+  if (!steps.back) failed.push(`back: ${c.k} of ${c.n}`);
+  if (c.at.length !== c.wrote) failed.push(`beach: claims ${c.wrote} writes, names ${c.at.length}`);
+  for (const x of c.at) if (!x.ok) failed.push(`beach: ${x.block} ${x.addr}, ${x.why}`);
+  if (!steps.heart) failed.push('heart: no heart line');
+  return { steps, score: Object.values(steps).filter(Boolean).length, failed };
+}
+
+const mark = (ok) => (ok ? '✓' : '✗');
+export const lineFor = (key, s) =>
+  `${key} · score ${s.score}/5 · who ${mark(s.steps.who)} · read ${mark(s.steps.read)} · back ${mark(s.steps.back)} · beach ${mark(s.steps.beach)} · heart ${mark(s.steps.heart)}` +
+  (s.failed.length ? ` · failed: ${s.failed.join('; ')}` : '');
+
+const londonDay = (ms) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).format(new Date(ms));
+// the sundial's day address (sundial: year, season, month in season, week, day in week), ten digits with beat 00
+export function dayAddr(ms) {
+  const w = new Date(ms), y = w.getUTCFullYear(), m = w.getUTCMonth(), dom = w.getUTCDate();
+  return `${y}${Math.floor(m / 3) + 1}${(m % 3) + 1}${Math.floor((dom - 1) / 7) + 1}${((dom - 1) % 7) + 1}00`;
+}
+
+export async function run(now = Date.now()) {
+  const KEY = process.env.CHECKER_KEY || '', DRY = process.env.DRY === '1' || !KEY, PAUSED = process.env.WAKES_PAUSED === 'true';
+  const out = [], seen = new Set();
+  const prior = await get(OUT);
+  for (const l of lines(prior || {})) { const m = /^(\S+@[\d.]+)\s·/.exec(l.t); if (m) seen.add(m[1]); }
+
+  let scored = 0, failures = 0, missed = 0;
+  for (const h of BIRDS) {
+    const blk = await get(`now:${h}`);
+    const runs = lines(blk || {}).filter((l) => l.d && /CHECKS\s+who=/i.test(l.t));
+    for (const r of runs) {
+      const addr = r.d.padEnd(10, '0').slice(0, 10), key = `${h}@${addr}`;
+      if (seen.has(key)) continue;
+      const c = parseChecks(r.t); if (!c) continue;
+      const s = await scoreRun(h, r.t, c, true);
+      out.push(lineFor(key, s)); scored++; failures += s.failed.length;
+    }
+    // a wake day past 11:00 UK with no check-in at today: missed (only while the wakes run)
+    const t = new Date(now), wd = t.getUTCDay();
+    if (!PAUSED && WAKE_DAYS.includes(wd) && t.getUTCHours() >= 11) {
+      const today = dayAddr(now).slice(0, 8);
+      const any = lines(blk || {}).some((l) => l.d && l.d.padEnd(10, '0').slice(0, 8) === today && l.t.trim());
+      const key = `${h}@${today}00`;
+      if (!any && !seen.has(key)) { out.push(`${key} · score 0/5 · missed: no check-in at today (${londonDay(now)})`); missed++; }
+    }
+  }
+
+  // sessions working as Matthew: CLOSED lines on his desk's newest rung
+  const desk = await get('shell:Phenomemental', '5.3');
+  for (const l of lines(desk || {}, '5.3')) {
+    if (!/^5\.3\d$/.test(l.d) || !/^CLOSED\b/.test(l.t)) continue;
+    const key = `desk@${l.d}`;
+    if (seen.has(key)) continue;
+    const c = parseChecks(l.t);
+    if (c) { const s = await scoreRun('Phenomemental', l.t, c, false); out.push(lineFor(key, s)); scored++; failures += s.failed.length; }
+    else if (desk && typeof desk === 'object') {
+      const node = desk[l.d.slice(3)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
+      if (stamp >= CHECKS_FROM) { out.push(`${key} · score 0/5 · failed: closed without its checks`); failures++; }
+    }
+  }
+
+  out.push(`RAN ${new Date(now).toISOString()} · new runs scored: ${scored} · failures: ${failures}${PAUSED ? ' · wakes paused' : ` · missed check-ins: ${missed}`}`);
+  for (const line of out) {
+    console.log(line);
+    if (!DRY) await post({ block: OUT, append: true, content: line, secret: KEY });
+  }
+  if (DRY) console.log(KEY ? '(dry run: nothing written)' : '(no CHECKER_KEY: nothing written)');
+  return out;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  run().catch((e) => { console.error('The checker could not finish:', e.message); process.exit(1); });
+}
