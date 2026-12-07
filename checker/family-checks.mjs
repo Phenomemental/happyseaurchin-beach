@@ -28,6 +28,10 @@ const OUT = 'family-checks';
 const BIRDS = ['Ada', 'Dorylus', 'sandpiper', 'tidewright', 'dunlin', 'plover', 'curlew', 'redshank'];
 const WAKE_DAYS = [1, 3, 5]; // Monday, Wednesday, Friday (bird-wakes in the Phenomemental Project)
 const CHECKS_FROM = Date.parse('2026-12-06T18:45:00Z'); // desk lines closed after this owe their checks
+// the wakes run at night (Matthew, 6 Dec: Ada 1:00 to dunlin 2:45 UK); a wake day with no check-in
+// by this hour (UTC) is a missed wake, and the timer runs just after it
+const MISSED_AFTER_UTC = 4;
+const DESK_RUNGS = ['5.3', '5.4', '5.5', '5.6', '5.7', '5.8']; // the desk's rungs from 6 Dec, each read in turn
 
 export const fetcher = { get: null, post: null };
 
@@ -131,9 +135,9 @@ export async function run(now = Date.now()) {
       const s = await scoreRun(h, r.t, c, true);
       out.push(lineFor(key, s)); scored++; failures += s.failed.length;
     }
-    // a wake day past 11:00 UK with no check-in at today: missed (only while the wakes run)
+    // a wake day past MISSED_AFTER_UTC with no check-in at today: missed (only while the wakes run)
     const t = new Date(now), wd = t.getUTCDay();
-    if (!PAUSED && WAKE_DAYS.includes(wd) && t.getUTCHours() >= 11) {
+    if (!PAUSED && WAKE_DAYS.includes(wd) && t.getUTCHours() >= MISSED_AFTER_UTC) {
       const today = dayAddr(now).slice(0, 8);
       const any = lines(blk || {}).some((l) => l.d && l.d.padEnd(10, '0').slice(0, 8) === today && l.t.trim());
       const key = `${h}@${today}00`;
@@ -141,17 +145,21 @@ export async function run(now = Date.now()) {
     }
   }
 
-  // sessions working as Matthew: CLOSED lines on his desk's newest rung
-  const desk = await get('shell:Phenomemental', '5.3');
-  for (const l of lines(desk || {}, '5.3')) {
-    if (!/^5\.3\d$/.test(l.d) || !/^CLOSED\b/.test(l.t)) continue;
-    const key = `desk@${l.d}`;
-    if (seen.has(key)) continue;
-    const c = parseChecks(l.t);
-    if (c) { const s = await scoreRun('Phenomemental', l.t, c, false); out.push(lineFor(key, s)); scored++; failures += s.failed.length; }
-    else if (desk && typeof desk === 'object') {
-      const node = desk[l.d.slice(3)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
-      if (stamp >= CHECKS_FROM) { out.push(`${key} · score 0/5 · failed: closed without its checks`); failures++; }
+  // sessions working as Matthew: CLOSED lines on every rung of his desk from 6 Dec (5.3, then 5.4 ...)
+  for (const rung of DESK_RUNGS) {
+    const desk = await get('shell:Phenomemental', rung);
+    if (!desk) continue;
+    const at = new RegExp(`^${rung.replace('.', '\\.')}\\d$`);
+    for (const l of lines(desk, rung)) {
+      if (!at.test(l.d) || !/^CLOSED\b/.test(l.t)) continue;
+      const key = `desk@${l.d}`;
+      if (seen.has(key)) continue;
+      const c = parseChecks(l.t);
+      if (c) { const s = await scoreRun('Phenomemental', l.t, c, false); out.push(lineFor(key, s)); scored++; failures += s.failed.length; }
+      else if (typeof desk === 'object') {
+        const node = desk[l.d.slice(rung.length)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
+        if (stamp >= CHECKS_FROM) { out.push(`${key} · score 0/5 · failed: closed without its checks`); failures++; }
+      }
     }
   }
 

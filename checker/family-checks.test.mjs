@@ -19,6 +19,11 @@ const beach = {
     7: { _: 'CLOSED 18:31 — an older line, before the checks', 3: '2026-12-06T18:19:15Z' },
     8: { _: 'CLOSED 18:48 — this thread. CHECKS who=Phenomemental · read=yes · wrote=1 · readback=1/1 · at: family:Phenomemental 2.6', 3: '2026-12-06T18:34:58Z' },
     9: { _: 'CLOSED 19:10 — a later thread that forgot its checks', 3: '2026-12-06T19:10:00Z' },
+  },
+  4: {
+    _: 'RUNG — from 6 December 2026, evening (5.3\'s nine taken). Lines appended beneath.',
+    1: { _: 'CLOSED 20:48 — a thread on the next rung. CHECKS who=Phenomemental · read=yes · wrote=1 · readback=1/1 · at: family:Phenomemental 2.6', 3: '2026-12-06T20:40:00Z' },
+    2: { _: 'OPEN 21:00 — still working', 3: '2026-12-06T21:00:00Z' },
   } } },
   'family:Phenomemental': { 2: { _: 'THE LOOP', 6: { _: 'THE CHECKS' } } },
 };
@@ -47,6 +52,8 @@ assert.ok(/score 0\/5/.test(ada) && /who: says plover/.test(ada) && /no heart li
 assert.ok(out.some((l) => l.startsWith('desk@5.38 · score 5/5')), 'a desk line with its checks is scored');
 assert.ok(out.some((l) => l.startsWith('desk@5.39 · score 0/5 · failed: closed without its checks')), 'a desk line closed without checks fails');
 assert.ok(!out.some((l) => l.startsWith('desk@5.37')), 'lines from before the checks are left alone');
+assert.ok(out.some((l) => l.startsWith('desk@5.41 · score 5/5')), 'the next rung of the desk is read too');
+assert.ok(!out.some((l) => l.startsWith('desk@5.42')), 'an open desk line is not scored');
 assert.ok(/^RAN /.test(out.at(-1)), 'every run says it ran');
 
 // a second run scores nothing twice
@@ -54,9 +61,11 @@ beach['family-checks'] = Object.fromEntries(out.map((l, i) => [String(i + 1), l]
 const again = await run(Date.parse('2026-12-07T12:30:00Z'));
 assert.equal(again.length, 1, 'nothing scored twice: ' + again.join(' | '));
 
-// with the wakes running, a wake day past 11:00 with no check-in today is a missed wake, said once
+// with the wakes running (at night), a wake day past 04:00 UTC with no check-in today is a missed wake
 process.env.WAKES_PAUSED = '';
-const live = await run(Date.parse('2026-12-07T12:00:00Z'));
+const early = await run(Date.parse('2026-12-07T03:00:00Z'));
+assert.ok(!early.some((l) => /missed/.test(l) && !l.startsWith('RAN')), 'no wake is missed before 04:00 UTC');
+const live = await run(Date.parse('2026-12-07T04:30:00Z'));
 assert.ok(live.some((l) => l.startsWith('Dorylus@2026431700 · score 0/5 · missed')), 'a missed wake is counted');
 process.env.WAKES_PAUSED = 'true';
 console.log('\nall checker tests passed');
