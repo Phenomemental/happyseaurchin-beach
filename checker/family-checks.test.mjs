@@ -24,6 +24,7 @@ const beach = {
     _: 'RUNG — from 6 December 2026, evening (5.3\'s nine taken). Lines appended beneath.',
     1: { _: 'CLOSED 20:48 — a thread on the next rung. CHECKS who=Phenomemental · read=yes · wrote=1 · readback=1/1 · at: family:Phenomemental 2.6', 3: '2026-12-06T20:40:00Z' },
     2: { _: 'OPEN 21:00 — still working', 3: '2026-12-06T21:00:00Z' },
+    3: { _: 'OPEN 09:00 — left open after its work was done', 3: '2026-12-05T09:00:00Z' },
   } } },
   'family:Phenomemental': { 2: { _: 'THE LOOP', 6: { _: 'THE CHECKS' } } },
 };
@@ -54,6 +55,9 @@ assert.ok(out.some((l) => l.startsWith('desk@5.39 · score 0/5 · failed: closed
 assert.ok(!out.some((l) => l.startsWith('desk@5.37')), 'lines from before the checks are left alone');
 assert.ok(out.some((l) => l.startsWith('desk@5.41 · score 5/5')), 'the next rung of the desk is read too');
 assert.ok(!out.some((l) => l.startsWith('desk@5.42')), 'an open desk line is not scored');
+assert.ok(!out.some((l) => l.startsWith('desk-open@5.42')), 'a line open less than a day is not flagged');
+assert.ok(out.some((l) => l.startsWith('desk-open@5.43 · score 0/5 · failed: still OPEN 51 hours')), 'a line open more than a day is flagged');
+assert.ok(/desk lines open past a day: 1/.test(out.at(-1)), 'the run line counts open lines');
 assert.ok(/^RAN /.test(out.at(-1)), 'every run says it ran');
 
 // a second run scores nothing twice

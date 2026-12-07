@@ -14,6 +14,7 @@
 //   back   readback k of n, with k equal to n
 //   beach  as many addresses listed as writes claimed, and something stands at every one
 //   heart  the check-in carries its heart line (desk lines are not asked for one, and pass)
+// A desk line still OPEN more than a day after it was appended is flagged once, as desk-open@<address>.
 // It is a report, never a gate (as index-check is in pscale-beach): it reads the beach only, changes
 // nothing a bird or a session wrote, and runs no wake. It writes one line per run it has not scored
 // before, and one line saying it ran, to its own block, family-checks, latched with its own key
@@ -32,6 +33,9 @@ const CHECKS_FROM = Date.parse('2026-12-06T18:45:00Z'); // desk lines closed aft
 // by this hour (UTC) is a missed wake, and the timer runs just after it
 const MISSED_AFTER_UTC = 4;
 const DESK_RUNGS = ['5.3', '5.4', '5.5', '5.6', '5.7', '5.8']; // the desk's rungs from 6 Dec, each read in turn
+// a desk line still OPEN this long after it was appended is flagged (Matthew, 7 Dec: desk 5.39 was left
+// OPEN overnight after its work was done, mistakes:Phenomemental 15)
+const OPEN_TOO_LONG_MS = 24 * 60 * 60 * 1000;
 
 export const fetcher = { get: null, post: null };
 
@@ -124,7 +128,7 @@ export async function run(now = Date.now()) {
   const prior = await get(OUT);
   for (const l of lines(prior || {})) { const m = /^(\S+@[\d.]+)\s·/.exec(l.t); if (m) seen.add(m[1]); }
 
-  let scored = 0, failures = 0, missed = 0;
+  let scored = 0, failures = 0, missed = 0, openTooLong = 0;
   for (const h of BIRDS) {
     const blk = await get(`now:${h}`);
     const runs = lines(blk || {}).filter((l) => l.d && /CHECKS\s+who=/i.test(l.t));
@@ -151,6 +155,16 @@ export async function run(now = Date.now()) {
     if (!desk) continue;
     const at = new RegExp(`^${rung.replace('.', '\\.')}\\d$`);
     for (const l of lines(desk, rung)) {
+      if (at.test(l.d) && /^OPEN\b/.test(l.t) && typeof desk === 'object') {
+        // a line still OPEN a day after it was appended: its work is done or stalled, and nobody says which
+        const key = `desk-open@${l.d}`;
+        const node = desk[l.d.slice(rung.length)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
+        if (!seen.has(key) && stamp && now - stamp > OPEN_TOO_LONG_MS) {
+          out.push(`${key} · score 0/5 · failed: still OPEN ${Math.floor((now - stamp) / 3600000)} hours after it was appended (close it, or say what it waits on)`);
+          failures++; openTooLong++;
+        }
+        continue;
+      }
       if (!at.test(l.d) || !/^CLOSED\b/.test(l.t)) continue;
       const key = `desk@${l.d}`;
       if (seen.has(key)) continue;
@@ -163,7 +177,7 @@ export async function run(now = Date.now()) {
     }
   }
 
-  out.push(`RAN ${new Date(now).toISOString()} · new runs scored: ${scored} · failures: ${failures}${PAUSED ? ' · wakes paused' : ` · missed check-ins: ${missed}`}`);
+  out.push(`RAN ${new Date(now).toISOString()} · new runs scored: ${scored} · failures: ${failures}${PAUSED ? ' · wakes paused' : ` · missed check-ins: ${missed}`} · desk lines open past a day: ${openTooLong}`);
   for (const line of out) {
     console.log(line);
     if (!DRY) await post({ block: OUT, append: true, content: line, secret: KEY });
