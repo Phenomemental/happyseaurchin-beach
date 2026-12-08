@@ -38,8 +38,9 @@ failed none of the empty replies, which it rightly counted wrong.
   needs another call, either a walk to 2.1 or pscale_attention -1. In 42
   conversations across both runs she never asked for a negative pscale and
   never walked on to a place the walk had named. So "beneath 2" is 0 of 6.
-- **pscale_attention confuses her.** She set it to 1, 2 or 3 eleven times and
-  got "off the spindle" each time. Deeper is negative here (pscale = floor −
+- **pscale_attention confuses her.** With a spindle, she set it to 1, 2 or 3 nine
+  times and got "off the spindle" each time. In the first run she also
+  asked for discs at pscale 1, 2 and 3, which come back empty. Deeper is negative here (pscale = floor −
   depth). The description's terms (point, P_end, descent, disc) are past her.
 - **The examples in the description leak into her calls.** She used spindle
   "4.26", the description's example address, again, and walked 4 and 4.2,

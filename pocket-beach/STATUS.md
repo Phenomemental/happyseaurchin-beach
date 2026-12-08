@@ -170,8 +170,8 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   address works (at 2: 2 of 3; at 3.321: 2 of 3). She never takes a second
   step down: the beach's walk names what is beneath a place without its line,
   and across 42 conversations she never asked for a negative pscale or walked
-  on to a named place ("beneath 2": 0 of 6). She set pscale_attention to 1, 2
-  or 3 eleven times and got "off the spindle" each time. The description's
+  on to a named place ("beneath 2": 0 of 6). With a spindle, she set
+  pscale_attention to 1, 2 or 3 nine times and got "off the spindle" each time. The description's
   example address "4.26" turned up in her calls. Sundial's walker already
   hands the opening line and the lines beneath. **A fault in the port:** on a
   point read at 3, Sundial's copy of bsp adds "· head 3.5", and the beach
