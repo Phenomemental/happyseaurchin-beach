@@ -6,7 +6,7 @@ Matthew, 8 December 2026: "So give her what you're given, to test her."
 
 9 of 9 of the beach's own answers to Claude (trial/walk-bsp/beach) are handed her byte for byte.
 
-Run 2026-12-08T21:20:05.124326272Z, this machine's CPU, model `check`, thinking off, context 8,192, the app's sampling (temperature 1.0, top-k 64, top-p 0.95), longest reply 1,024 tokens, at most 6 rounds of calls, seeds 1, 2, 3. Each question in a fresh conversation. She is handed no block: only its name in the question, and the tool.
+Run 2026-12-08T21:20:24.528397704Z, this machine's CPU, model `gemma-4-E4B-it.litertlm`, thinking off, context 8,192, the app's sampling (temperature 1.0, top-k 64, top-p 0.95), longest reply 1,024 tokens, at most 6 rounds of calls, seeds 1, 2, 3. Each question in a fresh conversation. She is handed no block: only its name in the question, and the tool.
 
 ## Her window, word for word
 
