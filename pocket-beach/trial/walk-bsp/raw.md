@@ -188,6 +188,278 @@ Block "teaching:Phenomenal" not found at federated host https://beach.happyseaur
 The block `teaching:Phenomenal` was not found at the specified location. Please check the block name or the federated host.
 ```
 
+## beneath 2, seed 3 (15 s)
+
+**Call 1:** `bsp(block “teaching:Phenomemental”, spindle “2”)`
+
+Handed back:
+
+```
+[path-walk @ "2"]
+  d1 p0 [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the work we share.
+  beneath (pscale -1): 2.1
+```
+
+**Her reply:**
+
+```
+The rung directly beneath `2` in the block `teaching:Phenomemental` is **`2.1`**.
+```
+
+## deepest, seed 1 (15 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “3.321”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" does not exist at the current federated host.
+```
+
+## deepest, seed 2 (19 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “3.321”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+It seems the block named "Phenomemental" is not found at the specified federated host. If you were referring to a specific agent's block, please provide the full canonical name (e.g., `<role>:<handle>`).
+```
+
+## deepest, seed 3 (15 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “3.321”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" was not found at the specified federated host. Please verify the block name.
+```
+
+## where, seed 1 (20 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “The walk's reading. A fresh reader is handed”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" could not be found at the specified host.
+
+If this is a per-agent block, you must use the canonical name, for example, `shell:happyseaurchin` or `passport:happyseaurchin`.
+```
+
+## where, seed 2 (20 s)
+
+**Call 1:** `bsp(block “Phenomemental”, pscale_attention 1 (a number))`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" was not found on the federated host, which suggests it might be a per-agent block with a specific agent handle. Could you provide the full, canonical name for the block (e.g., `role:name`) or perhaps check the agent's local storage?
+```
+
+## where, seed 3 (24 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “4.26”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+It appears I cannot locate the block named "Phenomemental". The system reports that the host at `https://beach.happyseaurchin.com` does not host this specific block.
+
+If you can provide an alternative name, a full address (e.g., `<role>:<handle>`), or confirm the location, I may be able to find the passage you are looking for within the block's data structure.
+```
+
+## path, seed 1 (18 s)
+
+**Call 1:** `bsp(block “Phenomemental”, pscale_attention 0 (a number), spindle “0”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" was not found at the specified host. Please verify the block name or check if it is a per-agent block requiring a specific agent/handle designation.
+```
+
+## path, seed 2 (12 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “3.321”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+
+```
+
+## path, seed 3 (78 s)
+
+**Call 1:** `bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 0 (depth 1)]
+  [0]: bi-polar · one axis, two ends
+whole-less · as in boundless; the ends are not edges, nothing outside
+These two lines are the heart, and the teaching gr...
+  [1]: One figure: two strands winding round one axis, flowing opposite ways, opening round a breathing centre, and thinning into the page at both ends. It s... · 8 beneath
+  [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the w... · 1 beneath
+  [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new li... · 5 beneath
+  [9]: Born from heart:Phenomemental on 8 December 2026, as Matthew and an AI worked through a night. Walkers' marks follow beneath.
+```
+
+**Call 2:** `bsp(block “teaching:Phenomemental”, pscale_attention 1 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 1 (depth 0)]
+```
+
+**Call 3:** `bsp(block “teaching:Phenomemental”, pscale_attention 2 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 2 (depth -1)]
+```
+
+**Call 4:** `bsp(block “teaching:Phenomemental”, pscale_attention 3 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 3 (depth -2)]
+```
+
+**Call 5:** `bsp(block “teaching:Phenomemental”, spindle “3.321”)`
+
+Handed back:
+
+```
+[path-walk @ "3.321"]
+  d1 p0 [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new line as it arrives, a line flowing away is met by its counterpart, and a new teaching can be born from any place here.
+  d2 p-1 [3.3]: Staying oriented: four fresh readers read a new line as it arrives, each in one of the four readings beneath. All four are read together, none set above another, and the line is written again from what is found among them. Where they differ, the difference is the clue to what the line still needs.
+  d3 p-2 [3.32]: The figure's reading. A fresh reader is handed the figure at 1, whole with its seven rungs, then the line, and says whether the line sits with the figure or pulls against it, and names any word that pulls. The exact words to hand over stand beneath: the generous reading first, the strict reading second.
+  d4 p-3 [3.321]: GENEROUS. Start a fresh reader: a new chat with nothing else in it. Hand it these, in this order, nothing reworded. First this, word for word: 'This image comes with a small block of context, nested by depth: each "_" is the meaning at that level, and the numbered places go deeper.' Second, the figure at 1 as nested JSON: at the top, an underscore key holding the opening line of 1; then keys 1 to 7, one per rung, each holding its own underscore key (the rung's line) and a key 1 (the line beneath it), every line word for word. Third, this text with the items in place: 'Here are some lines of copy:', then a numbered list, then a blank line, then 'For each, does it sit with this figure or pull against it, and why? Also name any single word in it that pulls. Please answer one line each, as a list.' In the numbered list, item 1 is the whole text being read. Each sentence of it follows on its own, in order, split only where a sentence ends.
+```
+
+**Her reply:**
+
+```
+The walk of the block `teaching:Phenomemental` starting from its opening line down to `3.321` is as follows:
+
+**Depth 1 (Opening Line):**
+p0 [0]: bi-polar · one axis, two ends whole-less · as in boundless; the ends are not edges, nothing outside These two lines are the heart, and the teaching gr...
+
+**Depth 2:**
+p-1 [1]: One figure: two strands winding round one axis, flowing opposite ways, opening round a breathing centre, and thinning into the page at both ends. It s... · 8 beneath
+
+**Depth 3:**
+p-2 [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the w... · 1 beneath
+
+**Depth 4:**
+p-3 [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new line as it arrives, a line flowing away is met by its counterpart, and a new teaching can be born from any place here. · 5 beneath
+
+**Depth 5:**
+p-4 [9]: Born from heart:Phenomemental on 8 December 2026, as Matthew and an AI worked through a night. Walkers' marks follow beneath.
+```
+
+## open, seed 1 (15 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number))`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block `teaching:Phenomenal` was not found. I cannot provide an answer without access to the specified block.
+```
+
+## open, seed 2 (15 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”)`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "teaching:Phenomenal" was not found. Could you please check the block name or provide context on where this block is located?
+```
+
+## open, seed 3 (15 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number))`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "teaching:Phenomenal" was not found. Please verify the block name or check the conventions for per-agent blocks.
+```
+
 ## By rule, first pass
 
 | Question | Seed | Her calls | Her reply | Right by rule |
@@ -200,5 +472,18 @@ The block `teaching:Phenomenal` was not found at the specified location. Please 
 | at 2 | 3 | bsp(block “Phenomemental”, pscale_attention 2 (a number), spindle “2”) | The block "Phenomemental" was not found at the specified host. The system is federated and does not host this block. Please ensure the block name is correct or specify the correct federated path if it resides on another host. | no |
 | beneath 2 | 1 | bsp(block “teaching:Phenomenal”, spindle “2”) | The block `teaching:Phenomenal` was not found at the specified location. Could you please check the block name or provide additional context? | no |
 | beneath 2 | 2 | bsp(block “teaching:Phenomenal”, spindle “2”) | The block `teaching:Phenomenal` was not found at the specified location. Please check the block name or the federated host. | no |
+| beneath 2 | 3 | bsp(block “teaching:Phenomemental”, spindle “2”) | The rung directly beneath `2` in the block `teaching:Phenomemental` is **`2.1`**. | no |
+| deepest | 1 | bsp(block “Phenomemental”, spindle “3.321”) | The block "Phenomemental" does not exist at the current federated host. | no |
+| deepest | 2 | bsp(block “Phenomemental”, spindle “3.321”) | It seems the block named "Phenomemental" is not found at the specified federated host. If you were referring to a specific agent's block, please provide the full canonical name (e.g., `<role>:<handle>`). | no |
+| deepest | 3 | bsp(block “Phenomemental”, spindle “3.321”) | The block "Phenomemental" was not found at the specified federated host. Please verify the block name. | no |
+| where | 1 | bsp(block “Phenomemental”, spindle “The walk's reading. A fresh reader is handed”) | The block "Phenomemental" could not be found at the specified host. /  / If this is a per-agent block, you must use the canonical name, for example, `shell:happyseaurchin` or `passport:happyseaurchin`. | no |
+| where | 2 | bsp(block “Phenomemental”, pscale_attention 1 (a number)) | The block "Phenomemental" was not found on the federated host, which suggests it might be a per-agent block with a specific agent handle. Could you provide the full, canonical name for the block (e.g., `role:name`) or perhaps check the agent's local storage? | no |
+| where | 3 | bsp(block “Phenomemental”, spindle “4.26”) | It appears I cannot locate the block named "Phenomemental". The system reports that the host at `https://beach.happyseaurchin.com` does not host this specific block. /  / If you can provide an alternative name, a full address (e.g., `<role>:<handle>`), or confirm the location, I may be able to find the passage you are looking for within the block's data structure. | no |
+| path | 1 | bsp(block “Phenomemental”, pscale_attention 0 (a number), spindle “0”) | The block "Phenomemental" was not found at the specified host. Please verify the block name or check if it is a per-agent block requiring a specific agent/handle designation. | no |
+| path | 2 | bsp(block “Phenomemental”, spindle “3.321”) |  | no |
+| path | 3 | bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number)); bsp(block “teaching:Phenomemental”, pscale_attention 1 (a number)); bsp(block “teaching:Phenomemental”, pscale_attention 2 (a number)); bsp(block “teaching:Phenomemental”, pscale_attention 3 (a number)); bsp(block “teaching:Phenomemental”, spindle “3.321”) | The walk of the block `teaching:Phenomemental` starting from its opening line down to `3.321` is as follows: /  / **Depth 1 (Opening Line):** / p0 [0]: bi-polar · one axis, two ends whole-less · as in boundless; the ends are not edges, nothing outside These two lines are the heart, and the teaching gr... /  / **Depth 2:** / p-1 [1]: One figure: two strands winding round one axis, flowing opposite ways, opening round a breathing centre, and thinning into the page at both ends. It s... · 8 beneath /  / **Depth 3:** / p-2 [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the w... · 1 beneath /  / **Depth 4:** / p-3 [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new line as it arrives, a line flowing away is met by its counterpart, and a new teaching can be born from any place here. · 5 beneath /  / **Depth 5:** / p-4 [9]: Born from heart:Phenomemental on 8 December 2026, as Matthew and an AI worked through a night. Walkers' marks follow beneath. | no |
+| open | 1 | bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number)) | The block `teaching:Phenomenal` was not found. I cannot provide an answer without access to the specified block. | no |
+| open | 2 | bsp(block “teaching:Phenomenal”) | The block "teaching:Phenomenal" was not found. Could you please check the block name or provide context on where this block is located? | no |
+| open | 3 | bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number)) | The block "teaching:Phenomenal" was not found. Please verify the block name or check the conventions for per-agent blocks. | no |
 
-**3 of 8 right by rule so far.**
+**3 of 21 right by rule (a first pass; the hand count is in findings.md).**

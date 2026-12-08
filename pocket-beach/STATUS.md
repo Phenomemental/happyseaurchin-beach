@@ -153,6 +153,17 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   opening coming first. Two of the seven questions (walk a path, name the open
   top numbers) were the wrong questions and are not counted. That is bsp's
   work: she walks by calling the walker, and the app says the open numbers.
+- **Her walking with what Claude is given, at Matthew's word ("So give her
+  what you're given, to test her"):** `trial/walk-bsp/findings.md`, with every
+  call, what came back and her reply in `raw.md`. She was given no block. She
+  had bsp as Claude is given it (the reading part, word for word, block as a
+  plain string), and the beach's own answers, checked against the real bsp on
+  all 17 of her distinct calls. She got 3 of 21 right (1 half). 16 of 21 failed
+  on the block's name ("teaching:Phenomenal", or "Phenomemental" without
+  "teaching:"), and on "not found" she never tried again. With the right name
+  she probed the disc for the opening line (3 of 3), but stopped short of a
+  place's lines beneath. Sundial's walker already guards the name (a fixed
+  list of the pointed blocks) and hands the lines beneath.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
