@@ -196,3 +196,4 @@ What is the opening line of this block?
 |---|---|---|---|
 | opening | 1 | The opening line of this block is: **bi-polar · one axis, two ends** <br><sub>46 s</sub> | yes |
 | opening | 2 | The opening line of the block is: **bi-polar · one axis, two ends** <br><sub>42 s</sub> | yes |
+| opening | 3 | The opening line of the block is: **bi-polar · one axis, two ends** <br><sub>42 s</sub> | yes |
