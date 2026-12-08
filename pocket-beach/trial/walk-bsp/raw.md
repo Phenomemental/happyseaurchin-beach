@@ -37,3 +37,33 @@ ADDRESSES: at most ONE decimal point, anchored at the block's floor — write 4.
 
 Her turn is the question as Sundial sends a turn: `(It is Tuesday 8 December 2026, 08:23, morning.) / What is the opening line of the block teaching:Phenomemental?`
 
+## opening, seed 1 (25 s)
+
+**Call 1:** `bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 0 (depth 1)]
+  [0]: bi-polar · one axis, two ends
+whole-less · as in boundless; the ends are not edges, nothing outside
+These two lines are the heart, and the teaching gr...
+  [1]: One figure: two strands winding round one axis, flowing opposite ways, opening round a breathing centre, and thinning into the page at both ends. It s... · 8 beneath
+  [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the w... · 1 beneath
+  [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new li... · 5 beneath
+  [9]: Born from heart:Phenomemental on 8 December 2026, as Matthew and an AI worked through a night. Walkers' marks follow beneath.
+```
+
+**Her reply:**
+
+```
+The opening line of the block `teaching:Phenomemental` (probed at pscale 0) is: **"bi-polar · one axis, two ends"**
+```
+
+## By rule, first pass
+
+| Question | Seed | Her calls | Her reply | Right by rule |
+|---|---|---|---|---|
+| opening | 1 | bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number)) | The opening line of the block `teaching:Phenomemental` (probed at pscale 0) is: **"bi-polar · one axis, two ends"** | yes |
+
+**1 of 1 right by rule so far.**
