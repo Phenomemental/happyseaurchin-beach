@@ -1,0 +1,1 @@
+[point @ pscale 1] pscale 1 is off the spindle (depth 0)

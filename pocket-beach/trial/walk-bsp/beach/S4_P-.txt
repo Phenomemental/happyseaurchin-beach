@@ -1,0 +1,2 @@
+[path-walk @ "4"]
+  d1 p0 [4]: (no content)

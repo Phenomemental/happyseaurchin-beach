@@ -1,0 +1,4 @@
+[path-walk @ "3.3"]
+  d1 p0 [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new line as it arrives, a line flowing away is met by its counterpart, and a new teaching can be born from any place here.
+  d2 p-1 [3.3]: Staying oriented: four fresh readers read a new line as it arrives, each in one of the four readings beneath. All four are read together, none set above another, and the line is written again from what is found among them. Where they differ, the difference is the clue to what the line still needs.
+  beneath (pscale -2): 3.31 · 3.32 · 3.33 · 3.34
