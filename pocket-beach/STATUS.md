@@ -176,6 +176,18 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   hands the opening line and the lines beneath. **A fault in the port:** on a
   point read at 3, Sundial's copy of bsp adds "· head 3.5", and the beach
   doesn't (`trial/walk-bsp-list/replay.md`).
+- **A bsp read built for a small model, in the trial only (Matthew: "What if a
+  bsp was built for smaller models", then "Yes"):**
+  `trial/walk-bsp-small/findings.md`. It has one coordinate (the address), and
+  a read of a place is bsp's own path-walk with one level of descent, printed
+  plainly: the opening line, each line whole with its address, the lines
+  beneath, and the open places. Words are answered with the places holding
+  them. She got 12 of 21 right (2 half), against 7. "Beneath 2" went from 0 of
+  6 to 3 of 3, and finding by words got 3.34 twice. Still failing: the walk
+  question (she stepped down branch 1 a level at a time, and the read took a
+  range as words, which is a fault in the design), and "4 to 8", which she
+  read as 4 to 7. There were 3 empty replies, which need looking into apart
+  from the reading.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
