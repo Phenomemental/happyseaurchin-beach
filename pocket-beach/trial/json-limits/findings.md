@@ -35,7 +35,7 @@ replies 1 and 2, which name the wrong numbers.
 | Where does it say "The walk's reading. A fresh reader is handed"? | 3.34 | "3:4", with the path 3 → 3 → 4 drawn right; "3 → 1 → 4"; "3.3.1" | 0 of 3 (one half) |
 | Walk from the opening line down to 3.321 | root, 3, 3.3, 3.32, 3.321 | the whole of 1, line by line; or 1's line, 2.1, 3.1, then 3.321's words called "3.2.1" | 0 of 3 |
 | Which of 1 to 9 are not there at the top? | 4, 5, 6, 7, 8 | "8" (1's own places, taken for the top), twice; "4 and 5" | 0 of 3 |
-| **In all** | | | **0 of 21** fully right; 3 half right. Of the five reading questions, 0 of 15, 2 half right |
+| **In all** | | | **0 of 21** fully right; 3 half right. Of the five reading questions, 0 of 15, 3 half right |
 
 Each reply took 34 to 210 seconds on this CPU.
 

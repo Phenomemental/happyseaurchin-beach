@@ -54,7 +54,7 @@ Everything is as in `trial/json-limits` except the block's form.
 | Where does it say "The walk's reading. A fresh reader is handed"? | 3.34 | 3.34, three times | 3 of 3 | 0 of 3 |
 | *Not counted:* walk from the opening line down to 3.321 | root, 3, 3.3, 3.32, 3.321 | Twice, the whole block in order from the opening, cut off at 1,024 tokens before 3.321. Once 1, 2, 3, 3.1, 3.2, 3.3, 3.31, 3.32, 3.321: the path is there, but with places off the path and no opening | 0 of 3 (one half) | 0 of 3 |
 | *Not counted:* which of 1 to 9 are not there at the top? | 4, 5, 6, 7, 8 | "All numbers from 1 to 9 are present", twice, from counting digits in the text. Once "2, 3, 4, 5, 6, 7, 8", then 1, 2, 3, 9 as the ones present | 0 of 3 (one half) | 0 of 3 |
-| **The five reading questions** | | | **15 of 15** | 0 of 15; 2 half right |
+| **The five reading questions** | | | **15 of 15** | 0 of 15; 3 half right |
 
 Each reply took 42 to 227 seconds on this CPU.
 
