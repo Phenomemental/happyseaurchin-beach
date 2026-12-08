@@ -146,12 +146,13 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   `trial/json-plain/findings.md`, with every reply in `raw.md`. It used the
   same block, words, depth and questions, written as ordinary JSON: each place
   is `{"address", "line", "beneath"}` and the opening comes first (10,870
-  characters). She got 15 of 21 fully right and 2 half right. Every question
-  that asks what stands at a place was right, 15 of 15, 3.321 included. The
-  two that ask her to reason over the shape (walk a path, name the missing top
-  numbers) still failed. So she reads JSON. What she can't do is work out an
-  address from where a place sits in pscale's nesting. The run doesn't separate
-  the written addresses from the opening coming first.
+  characters). On the five questions that ask what stands at a place, she
+  got 15 of 15, 3.321 included. As pscale JSON she got 0 of 15. So she reads
+  JSON. What she can't do is work out an address from where a place sits in
+  pscale's nesting. The run doesn't separate the written addresses from the
+  opening coming first. Two of the seven questions (walk a path, name the open
+  top numbers) were the wrong questions and are not counted. That is bsp's
+  work: she walks by calling the walker, and the app says the open numbers.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk

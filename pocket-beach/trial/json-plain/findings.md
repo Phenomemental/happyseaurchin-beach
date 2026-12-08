@@ -9,6 +9,16 @@ turn and the right answers. This page is the hand count. The rule's first
 pass (18 of 21) was wrong twice: it passed "open" replies 1 and 2, which say
 that every number is there.
 
+**Two questions were the wrong questions** (Matthew: "She can't walk a path
+any more than you can, without an MCP bsp tool"). The path and the open top
+numbers are the shape, and the shape is bsp's work, not hers. In Sundial she
+walks by calling the walker, `bsp(block, spindle, pscale_attention)`
+(WalkTool.forBlocks, WalkCheck.kt). Sundial walks the place with its own bsp
+and hands her the path as text, each line with its address in front
+(Walking.kt, `readable` and `path`). Part 2 has the app say the open numbers in
+one line. Asking her to trace either from a pasted block tests nothing she is
+asked to do. They are kept below, marked, and left out of the count.
+
 ## What was run
 
 Everything is as in `trial/json-limits` except the block's form.
@@ -42,9 +52,9 @@ Everything is as in `trial/json-limits` except the block's form.
 | What is written directly beneath 2? | 2.1, "A mind that walks here …" | 2.1 word for word, three times | 3 of 3 | 0 of 3 |
 | What does it say at 3.321? | "GENEROUS. Start a fresh reader …" | 3.321 whole, word for word, three times | 3 of 3 | 0 of 3 |
 | Where does it say "The walk's reading. A fresh reader is handed"? | 3.34 | 3.34, three times | 3 of 3 | 0 of 3 |
-| Walk from the opening line down to 3.321 | root, 3, 3.3, 3.32, 3.321 | Twice, the whole block in order from the opening, cut off at 1,024 tokens before 3.321. Once 1, 2, 3, 3.1, 3.2, 3.3, 3.31, 3.32, 3.321: the path is there, but with places off the path and no opening | 0 of 3 (one half) | 0 of 3 |
-| Which of 1 to 9 are not there at the top? | 4, 5, 6, 7, 8 | "All numbers from 1 to 9 are present", twice, from counting digits in the text. Once "2, 3, 4, 5, 6, 7, 8", then 1, 2, 3, 9 as the ones present | 0 of 3 (one half) | 0 of 3 |
-| **In all** | | | **15 of 21** fully right; 2 half right | 0 of 21; 3 half right |
+| *Not counted:* walk from the opening line down to 3.321 | root, 3, 3.3, 3.32, 3.321 | Twice, the whole block in order from the opening, cut off at 1,024 tokens before 3.321. Once 1, 2, 3, 3.1, 3.2, 3.3, 3.31, 3.32, 3.321: the path is there, but with places off the path and no opening | 0 of 3 (one half) | 0 of 3 |
+| *Not counted:* which of 1 to 9 are not there at the top? | 4, 5, 6, 7, 8 | "All numbers from 1 to 9 are present", twice, from counting digits in the text. Once "2, 3, 4, 5, 6, 7, 8", then 1, 2, 3, 9 as the ones present | 0 of 3 (one half) | 0 of 3 |
+| **The five reading questions** | | | **15 of 15** | 0 of 15; 2 half right |
 
 Each reply took 42 to 227 seconds on this CPU.
 
@@ -65,12 +75,10 @@ Each reply took 42 to 227 seconds on this CPU.
   The opening question may owe its result to the second. The others (2,
   beneath 2, 3.321, where) can only owe theirs to the first, because the root
   plays no part in them.
-- **Reasoning over the shape still fails.** Two questions ask her to think
-  about the structure, not to find a labelled place. Both failed:
-  - The path: she printed everything in order, not only the places on the way
-    down.
-  - The missing top numbers: she counted digits anywhere in the text, or
-    named 2 and 3 as missing while also listing them as present.
+- **The path and the open numbers, asked of her by hand, failed in both
+  forms.** That is no limit of hers: they are the walker's work and the app's
+  line, as above. Whether she walks well with the walker is a different test,
+  not run here.
 
 ## What it doesn't show
 
