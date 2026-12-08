@@ -44,7 +44,9 @@ import java.time.ZonedDateTime
  * sampling and context.
  *
  *   gradlew :trial:run -PcoreOnly -Ptrial -PmainClass=com.phenomemental.pocketbeach.trial.WalkBspKt \
- *     --args="<model.litertlm|check> <out dir> [seeds, e.g. 1,2,3]"
+ *     --args="<model.litertlm|check> <out dir> [seeds, e.g. 1,2,3] [list]"
+ *
+ * "list" offers the block as a fixed list, as Sundial's walker does (trial/walk-bsp-list); the beach's answers stay the beach's.
  */
 
 private val LONDON_W = ZoneId.of("Europe/London")
@@ -72,9 +74,13 @@ private const val WB_PSCALE = "Depth selector (P) — the aperture dial. Togethe
 
 private fun wbQ(s: String) = stringify(str(s))!!
 
-/** The tool as she is offered it. Block is a plain string, as Claude's is; its long note on namespaces is cut to two words, there being one beach. */
-private val WB_TOOL = """{"name":"bsp","description":${wbQ(WB_ABOUT)},"parameters":{"type":"object","properties":{""" +
-    """"block":{"type":"string","description":${wbQ("Block name.")}},""" +
+/**
+ * The tool as she is offered it. Block is a plain string, as Claude's is; its long note on namespaces is cut to two words, there
+ * being one beach. With [listed] (Matthew, 8 December: "Yes", to running it again with the name as Sundial offers it), the block is
+ * a fixed list of the one block, as WalkTool.forBlocks offers the pointed blocks; everything else the same.
+ */
+private fun wbTool(listed: Boolean) = """{"name":"bsp","description":${wbQ(WB_ABOUT)},"parameters":{"type":"object","properties":{""" +
+    """"block":{"type":"string",${if (listed) """"enum":[${wbQ(WB_BLOCK)}],""" else ""}"description":${wbQ("Block name.")}},""" +
     """"spindle":{"type":"string","description":${wbQ(WB_SPINDLE)}},""" +
     """"pscale_attention":{"type":"integer","description":${wbQ(WB_PSCALE)}}},"required":["block"]}}"""
 
@@ -115,8 +121,8 @@ private fun wbPscale(v: Any?): Int? = when (v) {
     else -> v.toString().trim().toIntOrNull()
 }
 
-private fun wbAsk(e: Engine, block: JsObj, system: String, turn: String, seed: Int): WbRan {
-    val t = object : OpenApiTool { override fun getToolDescriptionJsonString() = WB_TOOL; override fun execute(p0: String) = "unused" }
+private fun wbAsk(e: Engine, block: JsObj, system: String, turn: String, seed: Int, listed: Boolean): WbRan {
+    val t = object : OpenApiTool { override fun getToolDescriptionJsonString() = wbTool(listed); override fun execute(p0: String) = "unused" }
     val started = System.nanoTime()
     val calls = mutableListOf<WbCall>()
     val reply = StringBuilder()
@@ -196,6 +202,7 @@ fun main(args: Array<String>) {
     val model = args[0]
     val out = File(args.getOrElse(1) { "trial/walk-bsp" }).also { it.mkdirs() }
     val seeds = args.getOrElse(2) { "1,2,3" }.split(',').map { it.trim().toInt() }
+    val listed = args.getOrNull(3) == "list"
     val block = parseJson(File("trial/json-limits/blocks/teaching_Phenomemental.json").readText()) as JsObj
     val now = ZonedDateTime.of(2026, 12, 8, 8, 23, 0, 0, LONDON_W)
     val system = HerWindow.released(now) + "\n\n" + WB_LINES
@@ -207,6 +214,7 @@ fun main(args: Array<String>) {
     )
     val r = StringBuilder("# Her walking with what Claude is given (raw)\n\n")
     r.append("Matthew, 8 December 2026: \"So give her what you're given, to test her.\"\n\n")
+    if (listed) r.append("Run again with the block offered as a fixed list, as Sundial's walker offers the pointed blocks (Matthew: \"Yes\"). Everything else is as in trial/walk-bsp, and a name off the list still gets the beach's own answer.\n\n")
     var same = 0
     val diffs = StringBuilder()
     for ((file, s, p) in calls) {
@@ -217,7 +225,7 @@ fun main(args: Array<String>) {
     r.append("## The check: the port beside the beach\n\n$same of ${calls.size} of the beach's own answers to Claude (trial/walk-bsp/beach) are handed her byte for byte.\n\n$diffs")
     r.append("Run ${java.time.Instant.now()}, this machine's CPU, model `${File(model).name}`, thinking off, context 8,192, the app's sampling (temperature 1.0, top-k 64, top-p 0.95), " +
         "longest reply 1,024 tokens, at most $WB_ROUNDS rounds of calls, seeds ${seeds.joinToString(", ")}. Each question in a fresh conversation. She is handed no block: only its name in the question, and the tool.\n\n")
-    r.append("## Her window, word for word\n\n${wbFence(system)}\n\n## The tool, as she is offered it, word for word\n\n${wbFence(WB_TOOL)}\n\n")
+    r.append("## Her window, word for word\n\n${wbFence(system)}\n\n## The tool, as she is offered it, word for word\n\n${wbFence(wbTool(listed))}\n\n")
     val qs = wbQuestions(block)
     r.append("## The questions, and the right answers worked out from the block\n\n")
     for (q in qs) r.append("- **${q.key}:** \"${q.said}\" Right: ${q.answer}\n")
@@ -237,7 +245,7 @@ fun main(args: Array<String>) {
     var asked = 0
     engine.use { e ->
         for (q in qs) for (seed in seeds) {
-            val ran = wbAsk(e, block, system, HerWindow.releasedTurn(q.said, now), seed)
+            val ran = wbAsk(e, block, system, HerWindow.releasedTurn(q.said, now), seed, listed)
             val ok = q.right(ran.reply)
             asked++
             if (ok) passed++
