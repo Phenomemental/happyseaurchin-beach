@@ -59,9 +59,9 @@ Each reply took 34 to 210 seconds on this CPU.
 
 ## What it doesn't show
 
-- Her on his phone's GPU. This is the CPU.
+- Her on the phone's GPU. This is the CPU.
 - Gemma 4 E2B, the app's default model.
-- The block with his question after it, rather than before. Only the app's
+- The block with the question after it, rather than before. Only the app's
   order was run.
 - More than three runs of each question.
 

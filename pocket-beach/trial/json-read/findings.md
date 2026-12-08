@@ -23,7 +23,7 @@ to question 3.
   - **C:** A, with the teaching's own line on how to read it in front:
     "each "_" is the meaning at that level, and the numbered places go
     deeper" (teaching 3.321).
-- **Six questions,** each asked as his first message in a fresh
+- **Six questions,** each asked as the first message in a fresh
   conversation, with no walker offered. Three seeds each.
 - **Seeds:** seed 0 and seed 1 gave word-for-word the same reply in all 18
   cells, so each cell is two different samples (seeds 0/1 and 2), not three.
@@ -72,10 +72,10 @@ correctly.
 
 ## What it doesn't show
 
-- Her on his phone's GPU. A Gemma 4 E2B test on a Mali GPU reported numbers
+- Her on the phone's GPU. A Gemma 4 E2B test on a Mali GPU reported numbers
   corrupted in JSON; this run is the CPU.
 - Gemma 4 E2B, the app's default model.
-- A larger block, or one handed among his words in a longer conversation.
+- A larger block, or one handed among the person's words in a longer conversation.
 - More than two independent samples per cell.
 
 Run with:

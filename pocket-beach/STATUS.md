@@ -6,7 +6,7 @@ Current state only. Newest first.
 
 **Handing a block to her, mended: the code read first, nothing changed yet (8 December). This waits on Matthew's yes.**
 spine:pocket-beach 1.1111787199951, parts 1 to 5, at Matthew's word: "We need
-to resolve the issues in this report". It comes from his conversation in Today
+to resolve the issues in this report". It comes from Matthew's conversation in Today
 from 08:23 on 0.13.23, pointing at teaching:Phenomemental. As part 5 asks, this
 is a read of the code against parts 1 to 3. Nothing is built and nothing is
 written to the beach. Read on main at `d0d631c` (0.13.23, version 55), so the
@@ -23,7 +23,7 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
     "Each line of a block's top is only the start of that part".
   - Her own walk with no address, `Walking.walk` (Walking.kt:82–83), hands
     her the same cut top lines.
-  - The chip on his message says "you pointed here: Sundial walked its top
+  - The chip on the message says "you pointed here: Sundial walked its top
     lines" (Paperclip.kt:106).
   - The log, `Asking.transcript` (Asking.kt:1541–1552), already keeps
     everything she was handed, her walks and her times for each exchange,
@@ -45,7 +45,7 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
      the outline is what she reads.
      teaching:Phenomemental is over the line either way: 8,638 characters as
      bsp prints it (the beach gives the same figure) and 8,243 as the outline.
-     So his pointer takes part 1's "over it" path: the root line whole, lines
+     So the pointer takes part 1's "over it" path: the root line whole, lines
      1, 2, 3 and 9 whole with 8, 1, 5 and 0 beneath, about 1,700 characters.
   3. **Over the line, part 1 departs from bsp on purpose.** bsp's probe cuts
      every line at 150 characters, the root's too. Part 1 keeps the root line
@@ -58,18 +58,18 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
      pointer. Either leave the paperclip as it is or move it to the same line.
      That is a choice for Matthew.
   5. **Several pointers at once.** 0.13.6 started cutting lines at 150
-     because his passport's top lines, whole, came to about 1,500 tokens, and
+     because the passport's top lines, whole, came to about 1,500 tokens, and
      four blocks filled her conversation past where her words broke down
      (Chats.kt:109–112). What she is handed is now let go after each turn.
      Even so, one turn with three or four pointers, each just under 6,000
      characters, comes to about 6,000 tokens against a context of 8,192.
      This is a reason to choose: either hand the later blocks in the
      over-the-line form once the turn passes a set size, or accept the risk.
-  6. Part 1 names only his pointer. Her own walk with no address would still
+  6. Part 1 names only the person's pointer. Her own walk with no address would still
      hand her the cut top lines. **Proposed:** the same form for both, so that
      what bsp would hand is one thing wherever she meets it.
 - **Where it differs from part 2 (no shape of the app's own making):**
-  1. The six lines are `BlockShape.of`, and it is added in two places: his
+  1. The six lines are `BlockShape.of`, and it is added in two places: the
      pointer (`Pointing.walk`) and Talk about this on a walk of the beach
      (`Chats.lookingAt`, WalkerScreen.kt:211). **Proposed:** take it out of
      both. `BlockShape` is then called nowhere, so it and its test go too.
@@ -91,16 +91,16 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
      exchange keeps `walked` (from `Walking.Walked.said`), either "walked X at
      Y" or, for a walk the guard refused, "looked for Y in X".
      `conversation.read` is not the record to use: it mixes her walks with the
-     app's own walk for a pointer and with his files.
+     app's own walk for a pointer and with the person's files.
   2. **"In this conversation" needs a boundary.** Her conversation with the
      model is opened again on a new day, at three quarters of its context, and
      after a write or a change of model (Asking.kt:213–216, 614–616). The
-     Today thread he sees runs on through all of these. **Proposed:** count
+     Today thread on screen runs on through all of these. **Proposed:** count
      from when her conversation was last opened, so the line never names a
      walk she has no trace of.
   3. **What a walk returned is let go after its turn** (0.13.6,
-     `forgetHanded`, Asking.kt:694); her conversation keeps only his words and
-     her reply. Told "you walked teaching:Phenomemental at 1", she would have
+     `forgetHanded`, Asking.kt:694); her conversation keeps only the person's words
+     and her reply. Told "you walked teaching:Phenomemental at 1", she would have
      the fact but not the lines, and might answer from them anyway.
      **Proposed wording:** "You have walked teaching:Phenomemental at 1. What
      it returned was let go after that turn: walk it again to see it."
@@ -109,10 +109,10 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
      **Proposed:** only on turns where the walker is offered, which means a
      pointer is on. Part 5's test has a pointer on, so it still holds.
   5. A risk to watch, not a reason to stop: on the laptop (trial/ladder-b) a
-     line telling her something was above came back to him as her answer
+     line telling her something was above came back as her answer
      (Asking.kt:677). The emulator test should also check that her reply does
      not play the line back.
-- **Part 4 holds as written:** the teaching, his words and the log are left
+- **Part 4 holds as written:** the teaching, the person's words and the log are left
   alone. One exception: if part 2 reaches Talk about this, the log's "(its
   top lines, and its shape)" (Asking.kt:1554) has to change its words.
 - **Tests that check today's text and would change:** BlockShapeTest;
@@ -133,7 +133,7 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
 
   In raw JSON she mixed up a place's own line with the line beneath it (0 of
   3 on "beneath 7") and never found the opening line, which bsp prints last.
-  She also played `_:` back to him. A sixth question was worded badly and is
+  She also played `_:` back. A sixth question was worded badly and is
   left out. Not yet tested: the phone's GPU, Gemma 4 E2B, or a larger block.
 - **The limit, tested at Matthew's word ("just the one block"):**
   `trial/json-limits/findings.md`, with every reply in `raw.md`.
@@ -142,7 +142,17 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   questions three times each. She got 0 of 21 fully right, and 3 half right.
   She loses the level: asked about 2 she gives 1.2, asked what is beneath 2 she
   gives 1.21. She never finds the root, which bsp prints last.
-- **Waiting on Matthew's yes** to build parts 1 to 3, with his answer on:
+- **The control, at Matthew's word ("Can you test a non pscale json file"):**
+  `trial/json-plain/findings.md`, with every reply in `raw.md`. It used the
+  same block, words, depth and questions, written as ordinary JSON: each place
+  is `{"address", "line", "beneath"}` and the opening comes first (10,870
+  characters). She got 15 of 21 fully right and 2 half right. Every question
+  that asks what stands at a place was right, 15 of 15, 3.321 included. The
+  two that ask her to reason over the shape (walk a path, name the missing top
+  numbers) still failed. So she reads JSON. What she can't do is work out an
+  address from where a place sits in pscale's nesting. The run doesn't separate
+  the written addresses from the opening coming first.
+- **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
   with no address; (e) Talk about this; (f) part 3's boundary, wording and
