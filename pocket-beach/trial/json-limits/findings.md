@@ -41,8 +41,8 @@ Each reply took 34 to 210 seconds on this CPU.
 
 ## What it shows
 
-- **She can't read this block as JSON.** No question was answered right
-  in all three runs, and most were answered wrong in every run.
+- **She can't read this block as JSON.** No reply to any question was fully
+  right. Three were half right.
 - **She loses the level.** The same keys, 1 to 9 and `"_"`, stand at every
   depth, and she takes the first match she meets reading down. The JSON opens
   with 1, and inside it 1.1 to 1.7. Asked about "2", she gave 1.2. Asked what
