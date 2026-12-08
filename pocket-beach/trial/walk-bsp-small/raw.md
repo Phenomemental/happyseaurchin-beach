@@ -84,7 +84,7 @@ In teaching:Phenomemental, these lines hold the words "The walk's reading. A fre
 Give an address to read that place with the lines around it.
 ```
 
-Run 2026-12-08T22:22:54.786085787Z, this machine's CPU, model `check`, thinking off, context 8,192, the app's sampling (temperature 1.0, top-k 64, top-p 0.95), longest reply 1,024 tokens, at most 6 rounds of calls, seeds 1, 2, 3. Each question in a fresh conversation. She is handed no block: only its name in the question, and the tool.
+Run 2026-12-08T22:23:15.603984579Z, this machine's CPU, model `gemma-4-E4B-it.litertlm`, thinking off, context 8,192, the app's sampling (temperature 1.0, top-k 64, top-p 0.95), longest reply 1,024 tokens, at most 6 rounds of calls, seeds 1, 2, 3. Each question in a fresh conversation. She is handed no block: only its name in the question, and the tool.
 
 ## Her window, word for word
 
