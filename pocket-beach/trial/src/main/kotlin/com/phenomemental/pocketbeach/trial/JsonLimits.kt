@@ -26,26 +26,24 @@ import java.time.ZonedDateTime
 /**
  * The limits of her reading a pscale block as JSON (Matthew, 8 December 2026:
  * "You are not to test anything other than the pscale json block. We are
- * testing the limits of the llm reading Json pscale code."). Real blocks, small
- * to large and shallow to deep, each handed her exactly as bsp() prints a whole
- * block, inside a plain marker with its real name and nothing else: no
- * narration, no person. The same seven questions of every block, each answer
+ * testing the limits of the llm reading Json pscale code."). The block handed
+ * her exactly as bsp() prints a whole block, inside a plain marker with its
+ * real name and nothing else: no
+ * narration, no person. One block alone (Matthew: "just the one block"):
+ * teaching:Phenomemental. Seven questions of it, each answer
  * worked out from the block by code. Each question in a fresh conversation,
  * her window the time alone as Sundial gives it, thinking off, the app's
  * sampling. Every reply kept word for word; the rule's mark is a first pass.
  *
  *   gradlew :trial:run -PcoreOnly -Ptrial -PmainClass=com.phenomemental.pocketbeach.trial.JsonLimitsKt \
- *     --args="<model.litertlm|dry> <out dir> [seeds, e.g. 1,2,3] [blocks, e.g. passport_sandpiper,strata]"
+ *     --args="<model.litertlm|dry> <out dir> [seeds, e.g. 1,2,3]"
  */
 
 private val LONDON_L = ZoneId.of("Europe/London")
 
-/** The blocks, smallest first: file, the name she is shown, where it came from. */
+/** The block: teaching:Phenomemental, the block pointed at in Today on 8 December, as the beach held it that day. */
 private val BLOCKS = listOf(
-    Triple("passport_sandpiper", "passport:sandpiper", "the beach, 8 December 2026"),
     Triple("teaching_Phenomemental", "teaching:Phenomemental", "the beach, 8 December 2026"),
-    Triple("strata", "strata", "the shelf Sundial carries (bsp's teaching block, 15,748 characters, as the sentinel serves it)"),
-    Triple("family_Phenomemental", "family:Phenomemental", "the beach, 8 December 2026"),
 )
 
 private fun lineOf(n: Js?): String? = when (n) { is JsStr -> n.value; is JsObj -> (n["_"] as? JsStr)?.value; else -> null }
