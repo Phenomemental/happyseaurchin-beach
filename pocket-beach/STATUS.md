@@ -122,6 +122,19 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
 - **Part 5's emulator test** needs a copy of teaching:Phenomemental in the
   test's pocket, read from the beach. As it stands, that copy tests only the
   over-the-line path; a small block beside it would test the whole path.
+- **(a) tested, at Matthew's question ("She should be able to read json.
+  Right?"):** `trial/json-read/findings.md`, with every reply word for word
+  in `raw.md`. Gemma 4 E4B (the app's own file), on this machine's CPU, was
+  given the figure at teaching:Phenomemental 1 (2,344 characters) in three
+  forms and asked five questions with known answers. Right out of 15:
+  - raw JSON as bsp prints it: 8;
+  - numbered lines: 15;
+  - JSON with the teaching's one-line key: 11.
+
+  In raw JSON she mixed up a place's own line with the line beneath it (0 of
+  3 on "beneath 7") and never found the opening line, which bsp prints last.
+  She also played `_:` back to him. A sixth question was worded badly and is
+  left out. Not yet tested: the phone's GPU, Gemma 4 E2B, or a larger block.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with his answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
