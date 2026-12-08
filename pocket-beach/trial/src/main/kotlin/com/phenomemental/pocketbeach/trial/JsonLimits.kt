@@ -36,7 +36,10 @@ import java.time.ZonedDateTime
  * sampling. Every reply kept word for word; the rule's mark is a first pass.
  *
  *   gradlew :trial:run -PcoreOnly -Ptrial -PmainClass=com.phenomemental.pocketbeach.trial.JsonLimitsKt \
- *     --args="<model.litertlm|dry> <out dir> [seeds, e.g. 1,2,3]"
+ *     --args="<model.litertlm|dry> <out dir> [seeds, e.g. 1,2,3] [a file handed in place of bsp()'s print]"
+ *
+ * The fourth argument is the control (Matthew, 8 December: "Can you test a non pscale json file"): the same
+ * block written as ordinary JSON with named fields, the questions and answers unchanged.
  */
 
 private val LONDON_L = ZoneId.of("Europe/London")
@@ -107,21 +110,26 @@ fun main(args: Array<String>) {
     val model = args[0]
     val out = File(args.getOrElse(1) { "trial/json-limits" }).also { it.mkdirs() }
     val seeds = args.getOrElse(2) { "1,2,3" }.split(',').map { it.trim().toInt() }
-    val only = args.getOrNull(3)?.split(',')?.toSet()
+    // Sundial trial, 8 December (Matthew: "Can you test a non pscale json file"): a file whose text is handed in place of
+    // bsp()'s print, the same block written as ordinary JSON. The questions and their answers stay the block's own.
+    val plainFile = args.getOrNull(3)?.let(::File)
+    val plain = plainFile?.readText()?.trim()
     val now = ZonedDateTime.of(2026, 12, 8, 8, 23, 0, 0, LONDON_L)
     val window = HerWindow.released(now)
-    val blocks = BLOCKS.filter { only == null || it.first in only }.map { (file, name, from) ->
-        val block = parseJson(File(out, "blocks/$file.json").readText()) as JsObj
-        val printed = formatRead(bspRead(block, "", null)).also { check(it.startsWith("[whole block]")) }
+    val blocks = BLOCKS.map { (file, name, from) ->
+        val block = parseJson(File("trial/json-limits/blocks/$file.json").readText()) as JsObj
+        val printed = plain ?: formatRead(bspRead(block, "", null)).also { check(it.startsWith("[whole block]")) }
         Triple(name, from, block) to printed
     }
     fun turn(said: String, name: String, printed: String) = HerWindow.releasedTurn("$said\n\n<block name=\"$name\">\n$printed\n</block>", now)
 
-    val r = StringBuilder("# The limits of her reading a pscale block as JSON (raw)\n\n")
+    val r = StringBuilder(if (plain == null) "# The limits of her reading a pscale block as JSON (raw)\n\n" else "# The same block as ordinary JSON, not pscale (raw)\n\n")
     r.append("Run ${java.time.Instant.now()}, this machine's CPU, model `${File(model).name}`, thinking off, context 16,384, the app's sampling ")
     r.append("(temperature 1.0, top-k 64, top-p 0.95), longest reply 1,024 tokens, seeds ${seeds.joinToString()}. Each question in a fresh conversation, as the first message. No walker offered.\n\n")
-    r.append("Her window, word for word: `$window`\n\nEach turn is the question, a blank line, then the block exactly as bsp() prints it whole, inside `<block name=\"…\">` and `</block>`.\n\n")
-    r.append("| Block | From | Characters as bsp() prints it | Lines | Deepest |\n|---|---|---|---|---|\n")
+    r.append("Her window, word for word: `$window`\n\n")
+    r.append(if (plain == null) "Each turn is the question, a blank line, then the block exactly as bsp() prints it whole, inside `<block name=\"…\">` and `</block>`.\n\n"
+        else "Each turn is the question, a blank line, then the same block written as ordinary JSON (named fields: block, opening, places, address, line, beneath; no pscale digits as keys and no \"_\"), from `${plainFile!!.path}`, inside `<block name=\"…\">` and `</block>`.\n\n")
+    r.append("| Block | From | Characters as handed her | Lines | Deepest |\n|---|---|---|---|---|\n")
     for ((b, printed) in blocks) r.append("| ${b.first} | ${b.second} | ${printed.length} | ${places(b.third).size + 1} | ${places(b.third).maxOf { it.length }} levels |\n")
     r.append("\n")
     val (fb, fp) = blocks.first()
