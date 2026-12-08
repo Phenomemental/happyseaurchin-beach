@@ -4,6 +4,130 @@ Current state only. Newest first.
 
 ## Now
 
+**Handing a block to her, mended: the code read first, nothing changed yet (8 December). This waits on Matthew's yes.**
+spine:pocket-beach 1.1111787199951, parts 1 to 5, at Matthew's word: "We need
+to resolve the issues in this report". It comes from his conversation in Today
+from 08:23 on 0.13.23, pointing at teaching:Phenomemental. As part 5 asks, this
+is a read of the code against parts 1 to 3. Nothing is built and nothing is
+written to the beach. Read on main at `d0d631c` (0.13.23, version 55), so the
+build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
+
+- **What hands a pointed block to her today:**
+  - `Pointing.walk` (bsp/…/Pointing.kt:41–42). For a pointer at a whole block
+    it hands `Chats.discText`, which cuts every line at 150 characters with
+    `bspCut`, the root line included. Then it adds `BlockShape.of`.
+  - `Chats.withFiles` (Chats.kt:64) heads it: "The app walked it, as bsp()
+    reads it: the start of its opening line and of each part's, …; then its
+    shape, worked out by the app:".
+  - The walker's offer, `WalkTool.forBlocks` (WalkCheck.kt:25–28), tells her:
+    "Each line of a block's top is only the start of that part".
+  - Her own walk with no address, `Walking.walk` (Walking.kt:82–83), hands
+    her the same cut top lines.
+  - The chip on his message says "you pointed here: Sundial walked its top
+    lines" (Paperclip.kt:106).
+  - The log, `Asking.transcript` (Asking.kt:1541–1552), already keeps
+    everything she was handed, her walks and her times for each exchange,
+    word for word.
+- **Where the code differs from part 1 (whole when it fits):**
+  1. Nothing hands a pointed block whole today, and the root line is cut even
+     on a small block. teaching:Phenomemental's root line is 869 characters;
+     she got the first 150.
+  2. **"As bsp prints it" needs one decision.** bsp prints a whole block as
+     `[whole block]` and then pretty JSON. The beach's bsp does this, and so
+     does the phone's port (`Router.readBranch` → `formatRead`, shape
+     "block"). But since 22 November she is never handed JSON (Chats.kt:14–16,
+     spine 1.111178719993). The form that matches part 1's own words, "every
+     line whole with its address", is the outline Sundial already makes for a
+     file (`Pages.outline`, `outlineAsText`). **Proposed:** hand her the
+     outline, and decide "whole or not" as bsp decides it: by the length of
+     the JSON bsp would print, under 6,000 characters (`WHOLE_CHARS`,
+     `probeInsteadOfWhole`). Then bsp answers whether she gets it whole, and
+     the outline is what she reads.
+     teaching:Phenomemental is over the line either way: 8,638 characters as
+     bsp prints it (the beach gives the same figure) and 8,243 as the outline.
+     So his pointer takes part 1's "over it" path: the root line whole, lines
+     1, 2, 3 and 9 whole with 8, 1, 5 and 0 beneath, about 1,700 characters.
+  3. **Over the line, part 1 departs from bsp on purpose.** bsp's probe cuts
+     every line at 150 characters, the root's too. Part 1 keeps the root line
+     and every first-level line whole. That is right for her, but the form is
+     the app's, not bsp's, so her turn's heading should say so and not say
+     "as bsp() reads it".
+  4. **Files already have a different line.** A block added with the
+     paperclip or picked as a file (`Chats.blockFile`) is handed whole up to
+     12,000 characters of outline and 600 lines; part 1 sets 6,000 for a
+     pointer. Either leave the paperclip as it is or move it to the same line.
+     That is a choice for Matthew.
+  5. **Several pointers at once.** 0.13.6 started cutting lines at 150
+     because his passport's top lines, whole, came to about 1,500 tokens, and
+     four blocks filled her conversation past where her words broke down
+     (Chats.kt:109–112). What she is handed is now let go after each turn.
+     Even so, one turn with three or four pointers, each just under 6,000
+     characters, comes to about 6,000 tokens against a context of 8,192.
+     This is a reason to choose: either hand the later blocks in the
+     over-the-line form once the turn passes a set size, or accept the risk.
+  6. Part 1 names only his pointer. Her own walk with no address would still
+     hand her the cut top lines. **Proposed:** the same form for both, so that
+     what bsp would hand is one thing wherever she meets it.
+- **Where it differs from part 2 (no shape of the app's own making):**
+  1. The six lines are `BlockShape.of`, and it is added in two places: his
+     pointer (`Pointing.walk`) and Talk about this on a walk of the beach
+     (`Chats.lookingAt`, WalkerScreen.kt:211). **Proposed:** take it out of
+     both. `BlockShape` is then called nowhere, so it and its test go too.
+  2. The fault is confirmed in the code. To `BlockShape`, "Empty" means a
+     place whose words are blank, not a number that stands open, so it said
+     "none" while the teaching's 4 to 8 stand open.
+  3. Part 2 asks for "one line [that] says it as bsp would: the numbers
+     standing at the top, and the numbers open". bsp's own probe line gives
+     the size and how to take the block whole, and names no open numbers.
+     The line is plain counting, not a reading, so it keeps to part 2, but
+     "as bsp would" is not quite true. **Proposed wording:** "Standing at
+     the top: 1, 2, 3, 9. Open: 4, 5, 6, 7, 8.", after the size as bsp says
+     it.
+  4. The walker's offer has to change with this. "Each line of a block's top
+     is only the start of that part" stops being true once the lines are
+     whole.
+- **Where it differs from part 3 (the truth of her walking):**
+  1. Nothing tells her today what she has walked. The record is there: each
+     exchange keeps `walked` (from `Walking.Walked.said`), either "walked X at
+     Y" or, for a walk the guard refused, "looked for Y in X".
+     `conversation.read` is not the record to use: it mixes her walks with the
+     app's own walk for a pointer and with his files.
+  2. **"In this conversation" needs a boundary.** Her conversation with the
+     model is opened again on a new day, at three quarters of its context, and
+     after a write or a change of model (Asking.kt:213–216, 614–616). The
+     Today thread he sees runs on through all of these. **Proposed:** count
+     from when her conversation was last opened, so the line never names a
+     walk she has no trace of.
+  3. **What a walk returned is let go after its turn** (0.13.6,
+     `forgetHanded`, Asking.kt:694); her conversation keeps only his words and
+     her reply. Told "you walked teaching:Phenomemental at 1", she would have
+     the fact but not the lines, and might answer from them anyway.
+     **Proposed wording:** "You have walked teaching:Phenomemental at 1. What
+     it returned was let go after that turn: walk it again to see it."
+  4. **"Every turn":** on a plain chat with no pointer, "You have walked
+     nothing yet" is a line about a tool she hasn't been given.
+     **Proposed:** only on turns where the walker is offered, which means a
+     pointer is on. Part 5's test has a pointer on, so it still holds.
+  5. A risk to watch, not a reason to stop: on the laptop (trial/ladder-b) a
+     line telling her something was above came back to him as her answer
+     (Asking.kt:677). The emulator test should also check that her reply does
+     not play the line back.
+- **Part 4 holds as written:** the teaching, his words and the log are left
+  alone. One exception: if part 2 reaches Talk about this, the log's "(its
+  top lines, and its shape)" (Asking.kt:1554) has to change its words.
+- **Tests that check today's text and would change:** BlockShapeTest;
+  PointingTest (42–47); ChatsTest `topLinesAreCutWhereBspCutsThem`; and the
+  device tests ChatDeviceTest (111), ReadFirstDeviceTest (96, 102),
+  HandedForItsTurnDeviceTest (70) and TalkAboutThisDeviceTest (81–87).
+- **Part 5's emulator test** needs a copy of teaching:Phenomemental in the
+  test's pocket, read from the beach. As it stands, that copy tests only the
+  over-the-line path; a small block beside it would test the whole path.
+- **Waiting on Matthew's yes** to build parts 1 to 3, with his answer on:
+  (a) the outline as the form, with bsp's measure deciding whole or not;
+  (b) the paperclip's line; (c) several pointers at once; (d) her own walk
+  with no address; (e) Talk about this; (f) part 3's boundary, wording and
+  when the line shows.
+
 **Sundial 0.13.22 is released (6 December): a recipe opens at its place, and its numbers are the page's:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.22
 - **Install:** `sundial-v0.13.22.apk` over 0.13.21. No procedure changes.
