@@ -164,6 +164,18 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   she probed the disc for the opening line (3 of 3), but stopped short of a
   place's lines beneath. Sundial's walker already guards the name (a fixed
   list of the pointed blocks) and hands the lines beneath.
+- **The same, with the block as a fixed list (Matthew: "Yes"):**
+  `trial/walk-bsp-list/findings.md`. Now 0 of 21 calls named the block wrong
+  (16 of 21 before), and she got 7 of 21 right (3 half). A walk to a named
+  address works (at 2: 2 of 3; at 3.321: 2 of 3). She never takes a second
+  step down: the beach's walk names what is beneath a place without its line,
+  and across 42 conversations she never asked for a negative pscale or walked
+  on to a named place ("beneath 2": 0 of 6). She set pscale_attention to 1, 2
+  or 3 eleven times and got "off the spindle" each time. The description's
+  example address "4.26" turned up in her calls. Sundial's walker already
+  hands the opening line and the lines beneath. **A fault in the port:** on a
+  point read at 3, Sundial's copy of bsp adds "· head 3.5", and the beach
+  doesn't (`trial/walk-bsp-list/replay.md`).
 - **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
