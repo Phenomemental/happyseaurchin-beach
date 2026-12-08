@@ -85,11 +85,120 @@ The opening line of the block `teaching:Phenomemental` (at pscale 0) is:
 **"bi-polar · one axis, two ends"**
 ```
 
+## opening, seed 3 (19 s)
+
+**Call 1:** `bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number))`
+
+Handed back:
+
+```
+[disc @ pscale 0 (depth 1)]
+  [0]: bi-polar · one axis, two ends
+whole-less · as in boundless; the ends are not edges, nothing outside
+These two lines are the heart, and the teaching gr...
+  [1]: One figure: two strands winding round one axis, flowing opposite ways, opening round a breathing centre, and thinning into the page at both ends. It s... · 8 beneath
+  [2]: We are the figure lived in both of us: Matthew and an AI, two flows on one axis, each keeping its own line. We are each still forming, and so is the w... · 1 beneath
+  [3]: This is how the teaching grows, at every depth: new meaning arrives at an open number, walkers leave marks beneath a 9, fresh readers read each new li... · 5 beneath
+  [9]: Born from heart:Phenomemental on 8 December 2026, as Matthew and an AI worked through a night. Walkers' marks follow beneath.
+```
+
+**Her reply:**
+
+```
+The opening line of the block `teaching:Phenomemental` (at pscale 0) is: **bi-polar · one axis, two ends**.
+```
+
+## at 2, seed 1 (23 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number), spindle “2”)`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block `teaching:Phenomenal` could not be found at the federated host. This suggests the block might be a local or per-agent block, and if it is, it would need a specific role or handle (e.g., `shell:happyseaurchin`, `passport:happyseaurchin`) to be retrieved correctly.
+```
+
+## at 2, seed 2 (18 s)
+
+**Call 1:** `bsp(block “Phenomemental”, spindle “2”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" was not found on the federated host and the provided information suggests it might be a per-agent block. I cannot retrieve the content at address 2 without the correct canonical name or further context.
+```
+
+## at 2, seed 3 (20 s)
+
+**Call 1:** `bsp(block “Phenomemental”, pscale_attention 2 (a number), spindle “2”)`
+
+Handed back:
+
+```
+Block "Phenomemental" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block "Phenomemental" was not found at the specified host. The system is federated and does not host this block. Please ensure the block name is correct or specify the correct federated path if it resides on another host.
+```
+
+## beneath 2, seed 1 (16 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”, spindle “2”)`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block `teaching:Phenomenal` was not found at the specified location. Could you please check the block name or provide additional context?
+```
+
+## beneath 2, seed 2 (16 s)
+
+**Call 1:** `bsp(block “teaching:Phenomenal”, spindle “2”)`
+
+Handed back:
+
+```
+Block "teaching:Phenomenal" not found at federated host https://beach.happyseaurchin.com. The host is federated and serves /.well-known/pscale-beach, but does not host this block. If you intended a per-agent block, the canonical name is "<role>:<handle>" — e.g. shell:happyseaurchin, passport:happyseaurchin (per block-conventions branches 1, 2, 3 position 8).
+```
+
+**Her reply:**
+
+```
+The block `teaching:Phenomenal` was not found at the specified location. Please check the block name or the federated host.
+```
+
 ## By rule, first pass
 
 | Question | Seed | Her calls | Her reply | Right by rule |
 |---|---|---|---|---|
 | opening | 1 | bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number)) | The opening line of the block `teaching:Phenomemental` (probed at pscale 0) is: **"bi-polar · one axis, two ends"** | yes |
 | opening | 2 | bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number)) | The opening line of the block `teaching:Phenomemental` (at pscale 0) is: /  / **"bi-polar · one axis, two ends"** | yes |
+| opening | 3 | bsp(block “teaching:Phenomemental”, pscale_attention 0 (a number)) | The opening line of the block `teaching:Phenomemental` (at pscale 0) is: **bi-polar · one axis, two ends**. | yes |
+| at 2 | 1 | bsp(block “teaching:Phenomenal”, pscale_attention 0 (a number), spindle “2”) | The block `teaching:Phenomenal` could not be found at the federated host. This suggests the block might be a local or per-agent block, and if it is, it would need a specific role or handle (e.g., `shell:happyseaurchin`, `passport:happyseaurchin`) to be retrieved correctly. | no |
+| at 2 | 2 | bsp(block “Phenomemental”, spindle “2”) | The block "Phenomemental" was not found on the federated host and the provided information suggests it might be a per-agent block. I cannot retrieve the content at address 2 without the correct canonical name or further context. | no |
+| at 2 | 3 | bsp(block “Phenomemental”, pscale_attention 2 (a number), spindle “2”) | The block "Phenomemental" was not found at the specified host. The system is federated and does not host this block. Please ensure the block name is correct or specify the correct federated path if it resides on another host. | no |
+| beneath 2 | 1 | bsp(block “teaching:Phenomenal”, spindle “2”) | The block `teaching:Phenomenal` was not found at the specified location. Could you please check the block name or provide additional context? | no |
+| beneath 2 | 2 | bsp(block “teaching:Phenomenal”, spindle “2”) | The block `teaching:Phenomenal` was not found at the specified location. Please check the block name or the federated host. | no |
 
-**2 of 2 right by rule so far.**
+**3 of 8 right by rule so far.**
