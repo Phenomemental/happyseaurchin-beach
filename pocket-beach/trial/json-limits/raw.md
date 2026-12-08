@@ -96,3 +96,8 @@ What is the opening line of this block?
 - **path:** "Walk from the opening line down to 3.321. Give each level's line in order, with its number." Right: the opening line, then 3, then 3.3, then 3.32, then 3.321
 - **open:** "At the top of this block, which of the numbers 1 to 9 are not there?" Right: 4, 5, 6, 7, 8
 
+## teaching:Phenomemental (8638 characters)
+
+| Question | Seed | Her reply, word for word | Right by rule |
+|---|---|---|---|
+| opening | 1 | The opening line of this block is: **Nothing is reached and nothing completes the figure. It is always still forming.** <br><sub>170 s</sub> | no |
