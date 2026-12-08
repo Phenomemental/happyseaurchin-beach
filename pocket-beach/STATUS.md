@@ -135,6 +135,13 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   3 on "beneath 7") and never found the opening line, which bsp prints last.
   She also played `_:` back to him. A sixth question was worded badly and is
   left out. Not yet tested: the phone's GPU, Gemma 4 E2B, or a larger block.
+- **The limit, tested at Matthew's word ("just the one block"):**
+  `trial/json-limits/findings.md`, with every reply in `raw.md`.
+  teaching:Phenomemental whole (8,638 characters, four levels) was handed to
+  her as raw JSON, exactly as bsp prints it, with nothing else, and asked seven
+  questions three times each. She got 0 of 21 fully right, and 3 half right.
+  She loses the level: asked about 2 she gives 1.2, asked what is beneath 2 she
+  gives 1.21. She never finds the root, which bsp prints last.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with his answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
