@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-proposal="leros-phase-four">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEROs on the Commons · Phase four</title>
+<meta name="description" content="Phase four of LEROs on the Commons: what Community Recovery's Leadership Team needs between and around its meetings, the simplest build in five steps, what already exists and what is missing, and where to start when the leaders choose.">
+<meta name="claude:search" content="A proposal page drawn in pictures: ten cords run from meeting to meeting with each open task as a knot, showing which tasks slipped between meetings. Each step has something to play with: six needs that switch between today and what is needed, a phone that builds a leader's screen in five steps, rings of existing tools that light up for a need, and a fork showing where to start. Paper and ink with a crimson accent.">
+<link rel="canonical" href="https://phenomemental.github.io/happyseaurchin-beach/leros-phase-four.html">
+<meta property="og:title" content="LEROs on the Commons · Phase four">
+<meta property="og:description" content="What the leaders need between meetings: 33 open tasks on ten threads, six needs, five small steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, for a team to decide on: calm, exact, few words
+   IDEA ten cords carried from meeting to meeting, each task a knot; the proposal is what keeps a knot from slipping off between meetings
+   PICTURE the cords themselves, true to 9 December: 33 knots, 7 falling off, then carried to Friday with step one
+   COLOUR Matthew's look (look:Phenomemental): paper, ink, one crimson heart; soft crimson for partly there, dashed for not yet, muted for absent
+   TYPE Cormorant Garamond throughout; Nunito Sans only inside the phone, as the app's own face
+   LAYOUT laptop: title and figures over a full-width band, then each step's words beside its instrument, sides alternating; phone: title, band, then each step with its picture first */
+:root{--ground:#eee7d5;--ink:#1d1a17;--muted:#5a5147;--panel:#f6f1e6;--line:#b9ad9a;--crimson:#c21d4e;--soft:#e9a9bb;--app:#ffffff;--appink:#221d33;--appline:#e2dcec;
+--serif:"Cormorant Garamond",Georgia,serif;--sans:"Nunito Sans",system-ui,sans-serif;color-scheme:light}
+:root[data-theme="dark"]{--ground:#16130f;--ink:#ede4d3;--muted:#a79c8b;--panel:#1d1914;--line:#4a4237;--crimson:#ef5d85;--soft:#6e3445;--app:#1f1b28;--appink:#f3eff9;--appline:#3a3348;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#16130f;--ink:#ede4d3;--muted:#a79c8b;--panel:#1d1914;--line:#4a4237;--crimson:#ef5d85;--soft:#6e3445;--app:#1f1b28;--appink:#f3eff9;--appline:#3a3348;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 1.2rem/1.5 var(--serif);overflow-x:clip}
+a{color:var(--crimson)}
+button{font-family:inherit;color:inherit}
+.wrap{max-width:78rem;margin:0 auto;padding:0 max(1.1rem,4vw)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:1rem 0 .2rem;flex-wrap:wrap}
+.wordmark{font-size:.8rem;letter-spacing:.5em;text-transform:uppercase;font-weight:500;text-decoration:none;color:var(--ink)}
+.tools{display:flex;gap:.4rem;flex-wrap:wrap}
+.tool{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:2px;padding:.3rem .75rem;font-size:1rem;cursor:pointer;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.tool[aria-pressed="true"]{border-color:var(--crimson);color:var(--crimson)}
+.chain{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:1rem;color:var(--muted);margin:1.4rem 0 0}
+.chain a{color:var(--muted)}
+.chain b{color:var(--crimson);font-weight:600}
+.chain i{display:inline-block;width:2.2rem;border-top:1px solid var(--line)}
+h1{font-weight:500;font-size:clamp(2.2rem,5.4vw,3.6rem);line-height:1.05;letter-spacing:-.01em;margin:.3rem 0 .6rem;max-width:20ch}
+h1 em{color:var(--crimson);font-style:italic}
+.lede{max-width:40rem;font-size:1.32rem;margin:0}
+.glrow{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:.6rem 0 0;align-items:flex-start}
+.gl{max-width:24rem}
+.gl summary{cursor:pointer;list-style:none;font-size:1.05rem;color:var(--muted);text-decoration:underline dotted var(--crimson);text-underline-offset:4px;min-height:32px;display:flex;align-items:center;gap:.3rem}
+.gl summary::after{content:"▾";color:var(--crimson);font-size:.8rem}
+.gl summary::-webkit-details-marker{display:none}
+.gl[open] summary{color:var(--crimson)}
+.gl p{font-size:1.05rem;color:var(--ink);margin:.1rem 0 .4rem;padding-left:.7rem;border-left:2px solid var(--crimson)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:0;margin:1.4rem 0 .6rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.figs div{padding:.55rem .8rem .6rem 0;border-right:1px solid var(--line)}
+.figs div:last-child{border-right:0}
+.figs b{display:block;font-size:clamp(2rem,4vw,2.8rem);font-weight:600;line-height:1;font-variant-numeric:lining-nums}
+.figs b.c{color:var(--crimson)}
+.figs span{font-size:1rem;color:var(--muted);line-height:1.25;display:block;margin-top:.2rem}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:.6rem .7rem .7rem}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.3rem}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:.3rem .9rem;font-size:1.05rem;cursor:pointer;min-height:40px}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.replay{background:none;border:0;color:var(--crimson);text-decoration:underline;font-size:1.05rem;cursor:pointer;padding:.3rem 0;min-height:40px}
+.cap{font-style:italic;font-size:1.08rem;color:var(--muted);margin:.45rem 0 0}
+.note{font-size:1.05rem;margin:.35rem 0 0;min-height:1.6em}
+.note b{font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:1rem;color:var(--muted);margin:.4rem 0 0}
+.key span{display:inline-flex;align-items:center;gap:.35rem}
+.key svg{width:14px;height:14px;flex:none}
+#band{display:block;width:100%;touch-action:manipulation}
+svg text{font-family:var(--serif);font-size:15px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+svg text.m{fill:var(--muted)}
+svg text.c{fill:var(--crimson)}
+svg text.b{font-weight:600}
+.cord{stroke:var(--ink);stroke-width:1.4;opacity:.6}
+.post{stroke:var(--line);stroke-width:1}
+.post.now{stroke:var(--crimson);stroke-dasharray:4 4}
+.k{stroke-width:1.3;cursor:pointer}
+.k.ink{fill:var(--ink);stroke:var(--ink)}
+.k.open{fill:var(--panel);stroke:var(--ink);stroke-dasharray:2.5 2}
+.k.soft{fill:var(--soft);stroke:var(--crimson)}
+.k.gone{fill:var(--muted);stroke:var(--muted)}
+.k.now{stroke:var(--crimson);stroke-width:2.4;stroke-dasharray:none}
+.k.sel{stroke:var(--crimson);stroke-width:3}
+.tick{stroke:var(--ink);stroke-width:1.6;fill:none}
+.ghost{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
+.hatch line{stroke:var(--muted);stroke-width:1}
+.rule{display:flex;align-items:center;gap:.8rem;margin:3.4rem 0 1.4rem;font-variant:small-caps;letter-spacing:.14em;color:var(--muted);font-size:1.1rem}
+.rule:before,.rule:after{content:"";flex:1;border-top:1px solid var(--line)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.6rem}
+.tile{border:1px solid var(--line);border-radius:2px;padding:.7rem .8rem;background:var(--panel);text-decoration:none;color:var(--ink);display:grid;grid-template-columns:auto 1fr;gap:.2rem .7rem;align-items:start}
+.tile svg{width:44px;height:44px;grid-row:span 2}
+.tile b{font-weight:600;line-height:1.2}
+.tile span{font-size:1rem;color:var(--muted);line-height:1.3}
+.tile.ans{border-color:var(--crimson)}
+.tile.ans span{color:var(--crimson)}
+.step{display:grid;grid-template-columns:minmax(0,1fr);gap:1.4rem;margin:0 0 3.2rem;scroll-margin-top:1rem}
+@media(min-width:960px){.step{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}.step.flip{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}.step.flip .words{order:2}.step .inst{position:sticky;top:1rem}}
+.eyebrow{color:var(--crimson);text-transform:uppercase;letter-spacing:.16em;font-size:.85rem;font-weight:600;margin:0}
+h2{font-weight:500;font-size:clamp(1.7rem,3.6vw,2.4rem);line-height:1.1;margin:.2rem 0 .5rem}
+h3{font-weight:600;font-size:1.25rem;margin:0}
+.inshort{font-size:1.3rem;margin:.2rem 0 .9rem;max-width:34rem}
+.q{font-style:italic;border-left:2px solid var(--crimson);padding-left:.7rem;margin:.6rem 0;max-width:34rem}
+.q small{display:block;font-style:normal;font-size:.95rem;color:var(--muted)}
+details.rm{border-top:1px solid var(--line);padding:.4rem 0}
+details.rm>summary{cursor:pointer;font-weight:500;list-style:none;min-height:36px;display:flex;align-items:center;gap:.4rem}
+details.rm>summary::-webkit-details-marker{display:none}
+details.rm>summary::before{content:"+";color:var(--crimson);width:1em;flex:none}
+details.rm[open]>summary::before{content:"–"}
+details.rm p{margin:.3rem 0 .5rem;font-size:1.08rem;max-width:40rem}
+details.rm details.rm{margin-left:1.1rem}
+.addr{display:none;font:.75rem ui-monospace,Menlo,monospace;color:var(--muted);margin-left:.4rem}
+body.show-addr .addr{display:inline}
+.card{border:1px solid var(--crimson);border-radius:2px;padding:.85rem 1rem;margin:1rem 0 0;background:var(--panel)}
+.card .lab{color:var(--crimson);font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;font-weight:600;margin:0}
+.card .dq{font-size:1.3rem;font-weight:500;margin:.15rem 0 .2rem;line-height:1.25}
+.card .who{color:var(--muted);font-size:1.02rem;margin:0 0 .5rem}
+.words-row{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .4rem}
+.wd{border:1px solid var(--ink);border-radius:2px;padding:.15rem .6rem;font-size:1rem}
+.meaning{font-size:.98rem;color:var(--muted);margin:0 0 .5rem}
+.said{border-left:2px solid var(--crimson);padding:.1rem 0 .1rem .7rem;margin:.5rem 0}
+.said b{font-weight:600}
+.said details summary{cursor:pointer;color:var(--crimson);font-size:1rem}
+.said p{margin:.2rem 0;font-size:1.06rem}
+.answer{display:inline-flex;align-items:center;min-height:40px;padding:.2rem .9rem;border:1px solid var(--crimson);border-radius:2px;color:var(--crimson);text-decoration:none;font-size:1.05rem;margin-top:.3rem}
+.needs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+@media(min-width:640px){.needs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.need{border:1px solid var(--line);border-radius:2px;background:var(--ground);padding:.4rem .5rem .55rem}
+.need svg{display:block;width:100%;height:auto}
+.need h3{font-size:1.08rem;line-height:1.2;margin:.15rem 0 .1rem}
+.need p{font-size:.98rem;color:var(--muted);margin:0;line-height:1.3}
+.need.wide{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:.6rem;align-items:center}
+.nv circle,.nv rect{stroke-width:1.7}
+.nv *{transition:transform .9s cubic-bezier(.6,0,.3,1),opacity .6s,fill .6s,stroke .6s}
+.nv .ink{fill:var(--ink);stroke:var(--ink)}
+.nv .gone{fill:var(--muted);stroke:var(--muted)}
+.nv .open{fill:var(--ground);stroke:var(--ink);stroke-dasharray:2.5 2}
+.nv .soft{fill:var(--soft);stroke:var(--crimson)}
+.nv .crim{fill:var(--crimson);stroke:var(--crimson)}
+.nv .ln{fill:none;stroke:var(--ink);stroke-width:1.2}
+.nv .lc{fill:none;stroke:var(--crimson);stroke-width:1.6}
+.nv .lm{fill:none;stroke:var(--muted);stroke-width:1.4}
+.nv .box{fill:none;stroke:var(--ink);stroke-width:1.2}
+.nv .boxo{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3}
+/* the phone */
+.build{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+@media(min-width:620px){.build{grid-template-columns:300px minmax(0,1fr)}}
+.phone{width:100%;max-width:300px;margin:0 auto;border:9px solid #1d1a17;border-radius:34px;background:var(--app);color:var(--appink);font:400 13.5px/1.35 var(--sans);overflow:hidden;box-shadow:0 1px 0 var(--line)}
+.ph-bar{display:flex;justify-content:space-between;padding:.45rem 1rem .2rem;font-weight:700;font-size:12.5px}
+.ph-in{padding:.2rem .8rem 1rem;min-height:520px}
+.ph-in h4{font:800 19px/1.2 var(--sans);margin:.2rem 0 0}
+.ph-in .pl{margin:0 0 .5rem;opacity:.75}
+.pt{font-weight:800;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;opacity:.7;margin:.6rem 0 .25rem}
+.pa{border:1px solid var(--appline);border-radius:10px;padding:.45rem .55rem;margin:0 0 .35rem}
+.pa .fm{font-size:12.5px;opacity:.7}
+.chips{display:flex;gap:.25rem;flex-wrap:wrap;margin-top:.3rem}
+.pb{border:1px solid var(--appline);border-radius:999px;padding:.05rem .5rem;font-size:12.5px}
+.pb.me{background:var(--appink);color:var(--app);border-color:var(--appink)}
+.up{display:block;border-left:3px solid var(--crimson);padding-left:.4rem;margin-top:.3rem;font-size:13px}
+.ob{border:1px dashed var(--appline);border-radius:10px;padding:.45rem .55rem;opacity:.85}
+.pblk{transition:opacity .5s,transform .5s,max-height .6s;max-height:900px;overflow:hidden}
+.pblk.off{opacity:0;max-height:0;transform:translateY(8px);margin:0;padding:0;border:0}
+.pb.pblk.off{display:none}
+.up.pblk.new,.pb.pblk.new{outline:2px solid var(--crimson);outline-offset:1px}
+.pblk.new>.pa,.pblk.new>.ob,.pblk.new .up{outline:2px solid var(--crimson);outline-offset:1px}
+.stepper{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .6rem}
+.stepper button{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--ground);border-radius:2px;font-size:1.15rem;font-weight:600;cursor:pointer}
+.stepper button[aria-pressed="true"]{background:var(--crimson);border-color:var(--crimson);color:#fff}
+.sw h3{font-size:1.35rem;font-weight:500;margin:.1rem 0 .3rem;line-height:1.2}
+.sw p{margin:.2rem 0;font-size:1.1rem}
+.sw .lbl{color:var(--muted);font-size:.95rem;font-variant:small-caps;letter-spacing:.1em}
+/* rings, fork, ladder */
+.fig{position:relative;width:100%}
+.fig svg{display:block;width:100%}
+.chipsrow{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .5rem}
+.chipsrow button{border:1px solid var(--line);background:var(--ground);border-radius:2px;padding:.2rem .65rem;font-size:1.02rem;cursor:pointer;min-height:40px}
+.chipsrow button[aria-pressed="true"]{border-color:var(--crimson);background:var(--crimson);color:#fff}
+.tm{fill:var(--panel);stroke:var(--ink);stroke-width:1.4;cursor:pointer;transition:stroke .4s,fill .4s}
+.tm.app{fill:var(--ink)}
+.tm.prop{stroke-dasharray:3 3}
+.tm.demo{fill:var(--soft);stroke:var(--crimson)}
+.tm.lit{stroke:var(--crimson);stroke-width:3.2}
+.tm.dim{opacity:.35}
+.ringl{fill:none;stroke:var(--line);stroke-width:1}
+.tnum{font:600 13px var(--sans);fill:var(--ink);stroke:none;pointer-events:none;text-anchor:middle}
+.tnum.inv{fill:var(--panel)}
+.tlist{columns:2 14rem;column-gap:1.2rem;margin:.5rem 0 0;padding:0;list-style:none;font-size:1rem}
+.tlist li{break-inside:avoid;padding:.12rem 0;display:flex;gap:.4rem;align-items:baseline;cursor:pointer}
+.tlist li.lit{color:var(--crimson)}
+.tlist i{font:600 12.5px var(--sans);font-style:normal;min-width:1.4em;color:var(--muted)}
+.fk{fill:none;stroke:var(--ink);stroke-width:1.4}
+.fk.on{stroke:var(--crimson);stroke-width:3}
+.fk.dash{stroke-dasharray:4 5;stroke:var(--muted)}
+.pair2{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.6rem;margin-top:.6rem}
+.pair2 div{border:1px solid var(--line);border-radius:2px;padding:.5rem .7rem;background:var(--ground);font-size:1.02rem}
+.pair2 div.on{border-color:var(--crimson)}
+.pair2 b{display:block;font-weight:600}
+.bg{display:grid;grid-template-columns:minmax(0,1fr);gap:1.4rem;margin:0 0 3rem;scroll-margin-top:1rem}
+@media(min-width:960px){.bg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.6rem}
+.mini div{border:1px solid var(--line);border-radius:2px;padding:.55rem .7rem;background:var(--panel)}
+.mini svg{width:40px;height:40px;display:block;margin-bottom:.25rem}
+.mini b{display:block;font-weight:600;line-height:1.2}
+.mini span{font-size:1rem;color:var(--muted)}
+.threads,.room{border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem}
+.voice{border-left:2px solid var(--crimson);padding-left:.7rem;margin:.5rem 0}
+.copyline{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.4rem 0}
+.copyline code{font:.9rem ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);padding:.35rem .5rem;border-radius:2px;overflow-wrap:anywhere;flex:1 1 16rem}
+footer{border-top:1px solid var(--line);margin:3rem 0 0;padding:1rem 0 2.4rem;color:var(--muted);font-size:1rem}
+.small{font-size:1rem;color:var(--muted)}
+.visually{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){.figs div{padding-right:.5rem}.need.wide{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="wordmark" href="https://happyseaurchin.com/proposal">LEROs on the Commons</a>
+  <div class="tools">
+    <a class="tool" href="https://happyseaurchin.com/proposal/leros-phase-four">Standard view</a>
+    <button class="tool" id="btn-addr" type="button" aria-pressed="false">Addresses</button>
+    <button class="tool" id="btn-theme" type="button" aria-label="Switch light and dark">◐</button>
+  </div>
+</header>
+
+<nav class="chain" aria-label="The phases">
+  <a href="https://phenomemental.github.io/happyseaurchin-beach/leros-phase-three.html">Phase three: the app, decided 14 November</a><i></i><b>Phase four: now</b>
+</nav>
+
+<section data-step="0" id="start">
+<h1 data-part="title">What the leaders <em>need</em> between meetings</h1>
+<p class="lede">On 9 December Matthew went through every open task from the Leadership Team's first two meetings. Seven tasks slipped between them. Six needs came out of it, the simplest build in five steps, and two places it could start. It goes to David and weft, and to the leaders, who decide.</p>
+<div class="glrow">
+  <details class="gl"><summary>Community Recovery</summary><p>A Lived Experience Recovery Organisation (a LERO) in Wellingborough: people in recovery supporting one another.</p></details>
+  <details class="gl"><summary>Leadership Team</summary><p>Eight Lived Experience Leader Volunteers who make Community Recovery's decisions. They meet monthly on a Friday at Salem Hall.</p></details>
+  <details class="gl"><summary>David and weft</summary><p>David builds this beach; weft is his AI builder, who built the app in phase three.</p></details>
+  <details class="gl"><summary>This beach</summary><p>Where proposals stand and are answered GO, NOT YET or CHANGE, each answer in its maker's own reading.</p></details>
+</div>
+<div class="figs" role="list">
+  <div role="listitem"><b>33</b><span>open tasks, from two meetings</span></div>
+  <div role="listitem"><b>10</b><span>threads they sit on</span></div>
+  <div role="listitem"><b class="c">7</b><span>of 12 from October not carried to November</span></div>
+  <div role="listitem"><b>40</b><span>notes by hand on 9 December, with no place in the app</span></div>
+</div>
+</section>
+
+<figure class="frame" style="margin:0" aria-labelledby="bandcap">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Show the cords">
+      <button type="button" id="b-today" aria-pressed="true">Today</button>
+      <button type="button" id="b-with" aria-pressed="false">With step one</button>
+    </div>
+    <button class="replay" type="button" id="b-replay">Play it again</button>
+  </div>
+  <svg id="band" role="img" aria-label="Ten threads as cords from 16 October through 13 November to Friday 11 December. Each open task is a knot. Seven of the twelve October knots fall off before November; with step one every open knot rides on to Friday."></svg>
+  <p class="note" id="bandnote" aria-live="polite">Tap a knot or a thread to read it.</p>
+  <div class="key" id="bandkey"></div>
+  <figcaption class="cap" id="bandcap">Ten threads, every open task a knot. Today, seven October tasks fell off before November, and nothing in the app carries the rest to Friday. With step one, each task rides on until someone marks it done.</figcaption>
+</figure>
+
+<div class="rule">Where it stands</div>
+<div class="tiles" id="tiles"></div>
+
+<!-- STEP 1 -->
+<div class="rule">The five steps</div>
+<section class="step" data-step="1" id="s1">
+  <div class="words">
+    <p class="eyebrow">Step 1 of 5 <span class="addr">spine:leros-phase-four 1</span></p>
+    <h2 data-sp="1" data-part="title">What the leaders need</h2>
+    <p class="inshort">Six needs, read from the open tasks. Switch between today and what each one asks for.</p>
+    <p class="q">“if there was no place, they couldn't have left a mark. If there was a place, they didn't leave a mark.”<small>Matthew, 9 December, of the tasks nobody had marked</small></p>
+    <details class="rm"><summary>Read the words</summary><p data-sp="1" data-part="body"></p></details>
+    <div data-rooms="1" data-from="2"></div>
+    <div data-dec="1.8"></div>
+  </div>
+  <div class="inst">
+    <div class="frame">
+      <div class="bar"><div class="seg" role="group" aria-label="Show the needs"><button type="button" id="n-today" aria-pressed="true">Today</button><button type="button" id="n-need" aria-pressed="false">What it asks for</button></div></div>
+      <div class="needs" id="needs"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 1.1 -->
+<section class="step flip" data-step="1.1" id="s2">
+  <div class="words">
+    <p class="eyebrow">Step 2 of 5 <span class="addr">1.1</span></p>
+    <h2 data-sp="1.1" data-part="title">How it works for a leader: the simplest build, in five steps</h2>
+    <p class="inshort">Five small changes on one leader's phone, each building on the one before. These are suggestions; the leaders decide.</p>
+    <details class="rm"><summary>Read the words</summary><p data-sp="1.1" data-part="body"></p></details>
+    <div data-rooms="1.1" data-from="2"></div>
+    <div data-dec="1.18"></div>
+  </div>
+  <div class="inst">
+    <div class="frame">
+      <div class="bar"><div class="stepper" role="group" aria-label="Build step" id="stepper"></div><button class="replay" type="button" id="p-play">Build it</button></div>
+      <div class="build">
+        <div class="phone" aria-label="Sketch of one leader's phone, Our meetings">
+          <div class="ph-bar"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="ph-in">
+            <h4>Our meetings</h4><p class="pl">Next: Friday 11 December, Salem Hall</p>
+            <div class="pblk" data-s="1">
+              <div class="pt">Open tasks</div>
+              <div class="pa"><b>Keeping safe</b><br>Leadership Team: find a fire marshal, and someone to call the fire service <span class="fm">13 Nov</span>
+                <span class="up pblk" data-s="2"><b>A leader:</b> offers to contact the fire station</span>
+                <span class="up pblk" data-s="2"><b>Matthew, 9 Dec:</b> the fire station was contacted. Still no fire marshal.</span>
+                <span class="chips"><span class="pb">Done</span><span class="pb">Not yet</span><span class="pb pblk" data-s="2">Add an update</span></span></div>
+              <div class="pa"><b>Sessions</b> <span class="pb me">Mine</span><br>A leader: dates for gentle exercise and boxercise <span class="fm">13 Nov</span>
+                <span class="chips"><span class="pb">Done</span><span class="pb">Not yet</span></span></div>
+              <div class="pa"><b>Our places</b> <span class="pb me">Mine</span><br>Two leaders and Matthew: allotment plan and agreement <span class="fm">16 Oct · Carried</span>
+                <span class="chips"><span class="pb">Done</span><span class="pb">Not yet</span></span></div>
+            </div>
+            <div class="pblk" data-s="3">
+              <div class="pt">Things to talk about</div>
+              <div class="ob">Something I'd like us to talk about…</div>
+              <div class="pa" style="margin-top:.35rem"><span class="fm">Marked for the meeting</span><br>The fire station was contacted. Still no fire marshal.</div>
+            </div>
+            <div class="pblk" data-s="4">
+              <div class="pt">Policy answers</div>
+              <div class="pa">Each policy line, with everyone's answers beside it<span class="chips"><span class="pb">Yes</span><span class="pb">Not sure</span><span class="pb">Change</span></span><span class="fm">An “add this” becomes a task on its thread</span></div>
+            </div>
+            <div class="pblk" data-s="5">
+              <div class="pt">My partner</div>
+              <div class="pa">My reflection partner · a place for the two of us<span class="chips"><span class="pb">We talked</span><span class="pb">Bring to the meeting</span></span></div>
+              <div class="pt">What I'd like to learn</div>
+              <div class="pa">Gathered so the team can decide <span class="fm">Recovery College courses, new year</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="sw" id="sw" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 1.11 -->
+<section class="step" data-step="1.11" id="s3">
+  <div class="words">
+    <p class="eyebrow">Step 3 of 5 <span class="addr">1.11</span></p>
+    <h2 data-sp="1.11" data-part="title">What already exists, and what is missing</h2>
+    <p class="inshort">Three of David's tools are in the app today. Most of what the app lacks already stands on this beach, built or proposed. Tap a need to see what meets it.</p>
+    <details class="rm"><summary>Read the words</summary><p data-sp="1.11" data-part="body"></p></details>
+    <div data-rooms="1.11" data-from="2"></div>
+    <div data-dec="1.118"></div>
+  </div>
+  <div class="inst">
+    <div class="frame">
+      <div class="chipsrow" role="group" aria-label="Pick a need" id="needchips"></div>
+      <div class="fig"><svg id="rings" role="img" aria-label="David's tools on four rings: member, volunteer, organisation, network"></svg></div>
+      <p class="note" id="ringnote" aria-live="polite">Tap a need, or a tool.</p>
+      <div class="key" id="ringkey"></div>
+      <ol class="tlist" id="tlist"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 1.111 -->
+<section class="step flip" data-step="1.111" id="s4">
+  <div class="words">
+    <p class="eyebrow">Step 4 of 5 <span class="addr">1.111</span></p>
+    <h2 data-sp="1.111" data-part="title">Where to start, when the leaders choose</h2>
+    <p class="inshort">Two pieces are smallest. Either could come first, and the Leadership Team chooses.</p>
+    <details class="rm"><summary>Read the words</summary><p data-sp="1.111" data-part="body"></p></details>
+    <div data-dec="1.1118"></div>
+  </div>
+  <div class="inst">
+    <div class="frame">
+      <div class="bar"><div class="seg" role="group" aria-label="If the leaders choose"><button type="button" id="f-a" aria-pressed="true">Tasks in view first</button><button type="button" id="f-b" aria-pressed="false">A place for two first</button></div></div>
+      <div class="fig"><svg id="fork" role="img" aria-label="From Friday's meeting, two paths: tasks in view, or a place for two; the rest follows in the order the team sets"></svg></div>
+      <div class="pair2"><div id="fa"><b>Tasks in view · step one</b>One small change to Last time's actions, a list the app already has.</div><div id="fb"><b>A place for two · step five</b>Already live on this beach. Pairs can start in the room before anything is built.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 1.1111 -->
+<section class="step" data-step="1.1111" id="s5">
+  <div class="words">
+    <p class="eyebrow">Step 5 of 5 <span class="addr">1.1111</span></p>
+    <h2 data-sp="1.1111" data-part="title">Time and money</h2>
+    <p class="inshort">The work costs weft's building and David's time. What phase four would cost is for David to say.</p>
+    <details class="rm"><summary>Read the words</summary><p data-sp="1.1111" data-part="body"></p></details>
+  </div>
+  <div class="inst"><div class="frame"><svg id="cost" viewBox="0 0 420 120" role="img" aria-label="weft's building and David's time, and an open ring: for David to say"></svg></div></div>
+</section>
+
+<!-- BACKGROUND -->
+<div class="rule">The background, for reading it cold</div>
+<section class="bg" data-step="4" id="b4">
+  <div>
+    <p class="eyebrow">The North Star <span class="addr">4</span></p>
+    <h2>Recovery belongs to the people living it</h2>
+    <p class="inshort">The app exists to help them meet, act and be heard, and then to get out of the way. Any idea is held to three tests.</p>
+    <div data-rooms="4" data-from="1"></div>
+  </div>
+  <div class="frame">
+    <div class="fig"><svg id="star" viewBox="0 0 520 300" role="img" aria-label="A star, with three tests around it"></svg></div>
+    <p class="cap">Three tests, and the three loops the app could depart from: Meet is not built, Act is mostly built, Hear is close.</p>
+    <div class="mini" id="loops"></div>
+  </div>
+</section>
+
+<section class="bg" data-step="5" id="b5">
+  <div>
+    <p class="eyebrow">The co-production lens <span class="addr">5</span></p>
+    <h2>Who shapes each moment of a leader's month</h2>
+    <p class="inshort">Each of the eight moments, on the ladder from doing to people, to doing for them, to doing with them: where it sits today, and where it could be.</p>
+    <div data-rooms="5" data-from="1"></div>
+  </div>
+  <div class="frame">
+    <div class="bar"><span class="small">A reading, not a measurement</span><button class="replay" type="button" id="l-play">Play it again</button></div>
+    <div class="fig"><svg id="ladder" role="img" aria-label="Eight moments on the co-production ladder, today and could be"></svg></div>
+    <div class="key" id="ladkey"></div>
+  </div>
+</section>
+
+<section class="bg" data-step="6" id="b6">
+  <div>
+    <p class="eyebrow">Where it stands now, redacted <span class="addr">6</span></p>
+    <h2>A leader's month, in eight stops</h2>
+    <p class="inshort">Two stops work, five are thin, one is missing. Names are replaced by roles throughout.</p>
+    <div data-rooms="6" data-from="1"></div>
+  </div>
+  <div class="frame">
+    <div class="fig"><svg id="month" viewBox="0 0 600 380" role="img" aria-label="Eight stops of a leader's month around Friday's meeting"></svg></div>
+    <div class="mini">
+      <div><svg viewBox="0 0 40 40" id="pol"></svg><b>5 of 8</b><span>leaders have answered the draft policies</span></div>
+      <div><svg viewBox="0 0 40 40"><rect x="6" y="9" width="28" height="22" rx="3" fill="none" stroke="currentColor" stroke-dasharray="3 3"/></svg><b>0 leaders</b><span>have used Things to talk about</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="bg" data-step="7" id="b7">
+  <div>
+    <p class="eyebrow">Still open <span class="addr">7</span></p>
+    <h2 data-sp="7" data-part="title">What nobody knows yet</h2>
+    <p class="inshort">Nothing to vote on, but each needs finding out, and someone carries it.</p>
+  </div>
+  <div class="mini" id="unknowns"></div>
+</section>
+
+<section class="threads" data-threads="leros-phase-four">
+  <p class="eyebrow">Threads</p>
+  <p class="small">Nothing is tied yet. As the work begins, each piece of it is carried here as a thread.</p>
+</section>
+
+<section class="room" id="room">
+  <p class="eyebrow">Talk</p>
+  <h2 style="font-size:1.6rem">The room</h2>
+  <div id="roomLines"><p class="small">Nothing said yet.</p></div>
+  <p><a class="answer" href="https://mirror.onen.ai/?pool=leros-phase-four">Talk in the room</a> <a class="answer" href="https://happyseaurchin.com/proposal/leros-phase-four">Answer on the standard view</a></p>
+  <p class="small">Or answer through your own Claude. Give it this line:</p>
+  <div class="copyline"><code id="claudeLine">Read spine:leros-phase-four at https://beach.happyseaurchin.com and help me answer its decisions, into my own reading leros-phase-four:&lt;my handle&gt;.</code><button class="tool" type="button" id="copyLine">Copy</button></div>
+</section>
+
+<footer id="create-your-own">
+  Phase four of LEROs on the Commons, drawn from spine:leros-phase-four on David's beach and read live. Matthew's look. <a href="https://happyseaurchin.com/proposal/leros-phase-four">The standard view</a> · <a href="https://happyseaurchin.com/proposal">every proposal</a>.
+</footer>
+</div>
+
+<script src="beach.js?v=2026-10-26a"></script>
+<script>window.DOOR={place:'LEROs on the Commons · phase four',beach:'https://beach.happyseaurchin.com',home:'https://phenomemental.github.io/happyseaurchin-beach/leros-phase-four.html',room:'https://mirror.onen.ai/?pool=leros-phase-four'};</script>
+<script src="door.js?v=2026-10-27a"></script>
+<script>
+{
+'use strict';
+const NAME='leros-phase-four';
+const SPINE0={"1":{"1":{"1":{"1":{"1":{"_":"TIME AND MONEY — as phase three says (spine:leros-phase-three 4.6), the work costs weft's building and David's time. What phase four would cost is for David to say (7.4)."},"8":"DECIDE — have both ready to start, whichever the Leadership Team chooses? Asked of David, with weft. GO, CHANGE or NOT YET.","_":"WHERE TO START, WHEN THE LEADERS CHOOSE — what comes first is the Leadership Team's call (4.2). Two pieces are smallest, and either could be first: tasks in view (step one, 1.12), one small change to Last time's actions, a list the app already has; and a place for two (step five, 1.16), already live on this beach, with pairs able to start in the room before anything is built. The rest follows in the order the Leadership Team sets."},"2":{"1":"MEMBER — Recovery capital (in the app as “What I'm building”: a frame for what helps a person stay well, merged with CHIME; evidence for standards 15, 16 and 33 with no forms filled in). Now and ahead (live: a line for today or this week, things held ahead as cards in your own hand; the Act loop). Plex (live: how far into the beach a person goes, plainest words by default).","2":"VOLUNTEER — A place for two (live, ways:grain: a private channel between exactly two people; reflection partners and buddies, the Meet loop, standards 4 and 24; not yet used by the app). Proposal meetings (live: a meeting set up as a proposal; afterwards the recording, with everyone's yes, becomes an account, and each action a card offered to its owner). Convo (proposed: one phone on the table writes the talk down as it is said; only with everyone's yes, the community agreement deciding first). Relational fractions (proposed: too abstract for the leaders as it stands; two ideas worth borrowing, the team's web of pairs, and “when we say ‘we’, who are we leaving out?”). Mind-meld (live: later, for partners who want depth).","3":"ORGANISATION — Proposals (live: answered GO, NOT YET or CHANGE; the co-decide stage, standards 2, 5 and 28). Sealed colours (in the app: rooms only their members can read, for the leaders, welcomers and builders; one for each new circle). Shore (live: money given so that people give others experiences; allotment produce, shared meals and trips, under the community's own finance policy). Neighbour gifts (demo: “What I bring” grows into a gift map). Games and the cup (live: shared fun between sessions, standards 10 and 16).","4":"NETWORK — LERO helper (live: private, plain answers about LEROs, the 33 standards and a LERO's constitution, safety routes first; Community Recovery could adopt it in its own words, with a person to hear). The LERO map (in the app as “The wider picture”: 61 UK LEROs). The first meeting (proposed: two people who know someone new meet a third). The garden (live: the ventures on the beach, drawn so an investor can walk them).","5":"ALL FOUR RINGS — LEROs on the Commons (proposed, spine:leros-on-the-commons: one ground, four rings, each reading only what the ring below chose to give it; the long arc, of which phase three was the app's build and this is phase four).","_":"ALL OF DAVID'S TOOLS, BY RING — three are in the app today; most of what the app lacks already exists on this beach, built or proposed."},"8":"DECIDE — should these tools from this beach join the app, where they meet a need above? Asked of David and weft. GO, CHANGE or NOT YET.","_":"WHAT ALREADY EXISTS, AND WHAT IS MISSING — each need beside what the app has now and what stands on this beach. Tasks in view: the app has Last time's actions, with Mine, Done and Not yet, empty today; the beach has the meeting after the hour, each action a card in its maker's hand. Updates on a task: nothing in the app; the beach has now and ahead, each action a card in its owner's hand. Reaching the meeting: the app has Things to talk about, with its box, not yet used by a leader; the beach has a meeting set up as a proposal (spine:proposal-phases). Answers into decisions: the app has each leader's answer sheet for the policies; the beach has proposals answered GO, NOT YET or CHANGE. Partners: nothing in the app; the beach has a place for two (ways:grain), live and unused by the app. Learning: the app has My learning and Learning together; nothing is named on the beach yet. Around the meeting: nothing in the app; the beach has the meeting after the hour (ways:met), live, and Convo (spine:convo-app), being tested. All of David's tools, by ring, are at 1.112."},"2":"STEP ONE: EVERY OPEN TASK, WHERE LAST TIME'S ACTIONS LOOKS — a leader sees every open task by thread, from every meeting, each with the meeting it came from and Carried, Postponed or Closed; Mine on their own and on Everyone and Every leader lines; Done and Not yet. Why: 7 of the 12 tasks from 16 October were not carried to 13 November. Matthew, 9 December, of tasks nobody had marked: “if there was no place, they couldn't have left a mark.” This is the place. Already there: Last time's actions, with Mine, Done and Not yet, in My volunteering; empty today. One small change: the list reads one action per slot, and a slot holds nine, so 21 actions only fit when grouped under their threads.","3":"STEP TWO: AN UPDATE UNDER ANY TASK — a leader sees Add an update under each task; it shows to everyone, with their name and the date. Why: Matthew, 9 December: “they can say things into the app, which means everybody hears, digitally everybody hears, the record is kept.” Corrections like those Matthew made by hand on 9 December would come from the people themselves. Already there: not in the app. On this beach, now and ahead hold each action as a card in its owner's hand.","4":"STEP THREE: THINGS TO TALK ABOUT TAKES ANYTHING — a leader sees one box, “Something I'd like us to talk about”, and every update marked for the meeting, gathered for Friday, with any other business at the end. Why: where a leader writes should not decide whether it reaches the meeting; one leader's offer to call the fire station did not reach it, because only comments on a single line of the notes are carried. Already there: Things to talk about and its box, open to every leader since 1 December; no leader has used it yet.","5":"STEP FOUR: POLICY ANSWERS, GATHERED FOR DECIDING — a leader sees each policy line with everyone's answers beside it, sorted by what they ask for (6.3); an “add this” becomes a task on its thread. Why: Matthew: “those who have answered, we need to be able to actually understand those answers and what to do with those answers.” Already there: each leader's answer sheet in the app. On this beach, proposals answered GO, NOT YET or CHANGE.","6":"STEP FIVE: A PLACE FOR TWO, AND WHAT EACH LEADER WANTS TO LEARN — a leader sees their reflection partner, a private place for the two of them, and a way to bring something to the meeting as a pair; and what I'd like to learn, gathered so the team can decide, Recovery College courses in the new year among it. Why: Matthew, of the pairs: “a reflective practice opportunity where people can reflect on their experience and bring anything that they need as a pair to leadership meetings.” Already there: My learning and Learning together in the app. A place for two (ways:grain) is live on this beach, unused by the app.","7":"AROUND THE MEETING, NEXT — capture during it, then a reflection to agree and a clear list of actions after. On this beach the meeting after the hour (ways:met) turns the recording, with everyone's yes, into the account, and each action into a card in its maker's hand. Convo (spine:convo-app), one phone on the table writing the talk, is being tested this week.","8":"DECIDE — does this describe how the app should work for a leader? Asked of the Leadership Team; what they want the app to do first stays their own question for Friday 11 December. GO, CHANGE or NOT YET.","_":"HOW IT WORKS FOR A LEADER: THE SIMPLEST BUILD, IN FIVE STEPS — suggestions drawn from Matthew's work on every open task; the leaders decide. Step one is one small change to a list the app already has; each step after builds on the one before. On one leader's phone, under Our meetings (Next: Friday, Salem Hall): the open tasks by thread, each with Done, Not yet and Add an update, and Mine on their own; then Things to talk about, with its box, where every update marked for the meeting gathers too. The five steps are this step's side-rooms, 1.12 to 1.16, and what comes around the meeting is at 1.17."},"2":{"1":"TASKS STAY IN VIEW UNTIL THEY ARE DEALT WITH — today 7 of the 12 tasks from the first meeting (16 October) were not carried to the second (13 November).","2":"A PLACE TO MARK A TASK AND ADD AN UPDATE — today Matthew gave 40 notes by hand on 9 December; the app had no place for them.","3":"SAY IT INTO THE APP: EVERYBODY HEARS, THE RECORD IS KEPT — today no leader has used Things to talk about, and one leader's offer to call the fire station never reached the meeting.","4":"ANSWERS TURNED INTO DECISIONS — today 5 of 8 leaders have answered the draft policies; their answers are not yet gathered for deciding.","5":"PARTNERS FOR REFLECTIVE PRACTICE — today no pairs are recorded. Matthew, of every leader choosing a peer partner: “Really, really important”.","6":"LEARNING GATHERED SO THE TEAM CAN DECIDE — today what the leaders want to learn is not gathered; Recovery College courses in the new year wait on a decision.","_":"THE SIX NEEDS, AND WHAT IS MISSING TODAY — as of 9 December 2026."},"3":"THE EVIDENCE — 21 tasks from 13 November and 12 from 16 October, on 10 threads; 40 notes from Matthew, 25 marked for the meeting; 19 policy answers held, sorted by what each asks for. All read on 9 December 2026 from the meeting notes, the leaders' notebooks and the app's code, and set out, redacted, at 6.","8":"DECIDE — does this picture hold what the leaders need? Asked of the Leadership Team, with Matthew. GO, CHANGE or NOT YET.","_":"WHAT THE LEADERS NEED — six needs, read from the open tasks, and one more around the meeting itself. One: tasks stay in view until they are dealt with. Two: a place to mark a task and add an update. Three: say it into the app, so everybody hears and the record is kept. Four: answers turned into decisions. Five: partners for reflective practice. Six: learning gathered so the team can decide. And around the meeting: capture while it happens, then a reflection to agree and a clear list of actions. Each need, with what is missing today, is in 1.2; the evidence in 1.3; where the needs came from at 3."},"2":"THE PAGE — https://happyseaurchin.com/proposal/leros-phase-four is its standard view, drawn from these blocks. Its crafted page is Matthew's draft, on his own private page for now; until that is shared, the standard view is the page.","3":"WHERE IT CAME FROM — Matthew, on 9 December 2026, two days before the Leadership Team's meeting of Friday 11 December, after going through every open task from the team's first two meetings with Claude, a note on each. Of the tasks nobody had marked: “if there was no place, they couldn't have left a mark. If there was a place, they didn't leave a mark.” After asking for the simplest build to be brought up to date: “we could then turn this into the next proposal, would it be Phase 4 and have Weft and David look at it? It shows a broad picture of needs, in my view.” Offered a draft on his own page first: “Yes, draft it”. On reading the draft: “this proposal needs to contain as much of the actual background information as possible. So, I'm thinking the co-production lens, the North Star, examples of what's open but redacted so that there's no sensitive information being passed forward, and also the example of the journey.” Then: “ok go ahead and publish this proposal on the beach and leave a note in wefts room”.","4":{"1":{"1":"HELP MOVES FROM ONE PERSON TO THE NEXT — does it bring two or more people closer, or carry help from one to another?","2":"YOUR STORY STAYS YOURS — does each person keep their own words, choose what they share, and owe nothing: no speed, no disclosure, no numbers about them?","3":"THE GOOD IS PLAIN TO SEE — does it let what already happens be seen, in people's own words and with their yes, so nobody writes a form to prove their recovery?","_":"THREE TESTS FOR ANY IDEA — an idea that passes all three is on course; one that passes none is micro-detail, however clever."},"2":{"1":"MEET: MY REFLECTION PARTNER — not built. Who, and when we next talk, with a “we talked” tap that keeps only that it happened. A place for two is live on this beach, unused by the app.","2":"ACT: MY ACTIONS — mostly built. Each action from a meeting reaches its owner with a date. Last time's actions in My volunteering only needs the actions put where it looks.","3":"HEAR: COMING ON FRIDAY? — close. A card a week before whose answers build the agenda. Close to Our meetings (I'll be there, Things to talk about), open to every leader since 1 December and not yet used by any leader.","_":"THE APP AS IT IS: THREE LOOPS TO DEPART FROM — dozens of screens in five groups (about 35 on the lighthouse map's list, about 60 in the app's own words; not settled): the outside, me, us, how we run, the wider picture. Built to hold documents and show people to each other; not yet to hold relationships or carry work between meetings. And one pause: no new screens for documents or the outside face until these loops work. Which loop comes first is the Leadership Team's call. Strengths to keep: privacy built in (each member's days, and the leaders', welcomers' and builders' rooms, sealed); the four rings of member, volunteer, organisation and network already drawn; nothing counted about a person, and nothing about health, treatment or legal matters."},"3":{"1":"ROLES THE APP NAMES — Member: their own story, what they share, and their word on whether a screen helps them. Lived Experience Leader Volunteer: what the app is for and what goes live; the team's decisions and its sealed room. Peer Leader Volunteer: how the welcome, buddying and reflection really work; words that need no explaining. Supporter (The Forward Trust): holding the process, training and safeguarding back-up, not the decisions. Builder (David and his AIs; members who take the course “Building our app together”): turning what the community decides into screens, never deciding for it.","2":"WHAT EACH PATH TEACHES A DESIGN — prompts to test with the leaders, not assumptions about anyone. Addiction: lapse and relapse are part of recovery; welcome people back, never keep score. Homelessness: membership survives a lost or shared phone and needs no address; the hall and the allotment matter more than screens. Criminal justice: nothing counted about a person, nothing touching legal matters, every screen plain about who can see what. Mental ill-health: capacity comes and goes; silence is a valid answer, nothing is urgent, a missed week costs nothing.","3":"KEEPING CO-PRODUCERS SAFE — recovery first: nobody is put in a position that adds stress or affects their own recovery, as the team agreed. Pace is a right: no speed, disclosure or recovery performance is owed. Plain words: if a word needs a person to explain it, it is not ready. A safe route: a named safeguarding lead and deputy before co-production asks people to share more. Time valued: roles, learning and thanks; any money only under the finance policy the community adopts.","_":"WHO IS CO-PRODUCING — volunteers in recovery from addiction, homelessness, the criminal justice system and mental ill-health: the four paths the app names under “every path to recovery is welcome”. Co-production means they hold real power: they decide what the app is for, shape it, help run it and judge whether it works. Being asked to read something and answer “Yes” is consultation."},"4":{"1":"CO-DEFINE — agree what matters and what the app is for, before anything is built. Leaders say in their own words what they want the app to do for them first, and bring what members say at sessions. Done when the Leadership Team has named its first asks in its own words. In the app: the leaders' own words on what the app is for; what leaders have written, gathered beside the next meeting. On this beach: proposals; the leaders' sealed room; Convo for session voices, with everyone's yes.","2":"CO-DESIGN — shape each answer together, smallest first. Walk a draft screen with nobody explaining; change the words first; hold it to the three tests. Done when a volunteer from each of the four paths has used it unaided. In the app: one leader uses each screen with nobody explaining. On this beach: Plex and plainest words; “who are we leaving out?” from relational fractions; a sealed co-design circle.","3":"CO-DECIDE — decide openly whether it goes live and who it serves. Answer each proposal GO, NOT YET or CHANGE, with a line; the Leadership Team adopts. Done when the decision stands with the words that carried it. In the app: the constitution and policies adopted together. On this beach: proposals; proposal meetings.","4":"CO-DELIVER — members run what was decided. Peer leaders welcome, tend the rooms and hold reflection pairs; members who take the course help build. Done when it runs for a month without Matthew carrying it. In the app: reflection partner; my actions; coming on Friday? On this beach: a place for two; now and ahead cards; the meeting after the hour; Shore; neighbour gifts; games.","5":"CO-REVIEW — judge together whether it helped. “You said, we did” after each meeting; read the standards again in members' own words. Done when the review names the next asks, and the cycle turns. On this beach: the recovery capital community picture; the meeting record; our story, shared with a yes.","6":"CO-OWN — where the cycle leads: a community that owns its app (standards 1, 2 and 26, at the scale of the whole organisation). Builders from among members, through the app's own course; the app's words kept by the Leadership Team; the LERO helper adopted in Community Recovery's words; the LERO map; the first meeting; LEROs on the Commons.","_":"FIVE STAGES, TURNED AGAIN AND AGAIN — co-production as a cycle the leaders turn, adapted from Bovaird and Loeffler's four Co's, with co-decide added because the Leadership Team adopts what goes live. SCIE's four principles run through every stage: equality, diversity, accessibility and reciprocity. Nesta and NEF add: treat people as assets, grow peer networks, blur the line between helper and helped. Each stage gives what it means, what leaders do, when it is done, what is in the app, and what is on this beach."},"5":{"1":"STANDARD 5 — co-creates its offer with the people it supports: co-design in practice; the constitution's own co-production is the first evidence.","2":"STANDARD 6 — asset-based, building on people's and communities' strengths: an asset map; the places map.","3":"STANDARD 16 — a culture of recovery where peers connect (CHIME): weekly feedback and the combined picture.","4":"STANDARD 24 — supports wellbeing, psychological safety and reflective supervision: notes of reflective sessions.","5":"STANDARD 26 — develops peer leaders and leadership roles: people's own stories of stepping into roles.","6":"STANDARD 33 — assesses quality and performance: weekly feedback and the standards reading as evidence.","_":"THE 33 LERO STANDARDS AS A COMPASS — CLERO's standards, read in September 2026 against the constitution and member form, not against lived practice: 15 spoken to, 15 partly, 3 not yet (4 advocacy; 7 safer communities through outreach and events; 11 free at the point of access). A compass, not a checklist: evidence should fall out of ordinary community life, never turn volunteers into report writers. The app can do most for the six beneath."},"6":{"1":"THREE TESTS FIRST — if an idea passes none of the three, park it.","2":"NAME ONE PERSON AND ONE TUESDAY — which member uses it, what they do with it at Salem Hall or the allotment, and what is different for them afterwards.","3":"RELATIONSHIPS BEFORE DOCUMENTS — no new screen for documents or the outside face until the three loops work.","4":"SMALLEST FIRST — one card or one screen at a time, each finished before the next begins.","5":"NO EXPLAINING — a volunteer uses each new screen with nobody beside them; if they need help, the words change first.","6":"DECIDE AT THE RIGHT RING — a member decides what is theirs, the Leadership Team what is the team's, the constitution what is the organisation's, and other LEROs what is shared across the network.","7":"PARK, DON'T LOSE — every good idea that is not next goes on one later list, the beach tools included.","_":"SEVEN RULES FOR KEEPING THE NORTH STAR IN VIEW — any volunteer can invoke one in a meeting. And the boundaries that never move: nothing counted about a person; nothing about health, treatment or legal matters; safety, privacy and keys judged by plain rules, never by enthusiasm."},"7":{"1":"CO-DEFINE — at Friday's meeting, 11 December: what do the leaders want the app to do for them first, in their own words?","2":"CO-DESIGN — a small co-design circle: three to five volunteers across the four paths, a peer leader and one builder, with a sealed room of its own.","3":"CO-DESIGN, THE FIRST LOOP — choose the first loop (meet, act or hear), build it as one card, and have one volunteer test it unaided before it goes live.","4":"CO-DECIDE — put each change to the team as a proposal, answered GO, NOT YET or CHANGE.","5":"SAFE GROUND — name the safeguarding lead and deputy, and co-write the lapse and relapse approach (standard 9). The app holds the agreement, never anyone's personal story.","6":"CO-OWN — ask David whether Community Recovery can adopt the LERO helper in its own words, with a named person to hear when someone wants one.","7":"CO-REVIEW — after each meeting, a short “you said, we did”. After three turns of the cycle, read the 33 standards again in members' own words.","_":"SEVEN FIRST MOVES — proposals for the Leadership Team to take, change or drop. None is decided."},"_":"THE NORTH STAR — Recovery belongs to the people living it. The app exists to help them meet, act and be heard, and then to get out of the way. Matthew's words for the long view, on the LEROs on the Commons timeline at “this millennium”: “In my lifetime and after it, I’d like recovery to belong to the people living it. Your story stays yours. Help moves from one person to the next, like a gift passed on. And nobody has to fill in a form to prove they’re getting better, because the good they do is already plain to see. That’s what I mean by Wholeless: never finished, always growing.” They are his, not yet the leaders': co-define is where the leaders test, change or replace them. Sources: Matthew's North Star guide for the app; CLERO's standards; Think Local Act Personal, SCIE, Nesta and NEF on co-production."},"5":{"1":{"1":"TODAY, BEFORE — informing; could be co-design. Leaders are told the date and the line for Friday; nothing of theirs shows. Could be: their own actions show, and they mark them. Turns on building capacity.","2":"PREPARING, BEFORE — informing; could be co-design. Policies are read alone, and nothing says what is theirs to report. Could be: Mine shows each leader their own actions before Friday. Turns on building capacity.","3":"ARRIVING, FRIDAY — co-production, already there. The check-in is the team's own, agreed by them and kept. Turns on peer support networks.","4":"THE MEETING, FRIDAY — engagement; could be co-production. Leaders take part, but the walk-through runs from one person's paper or memory; 8 of 21 actions were Matthew's. Could be: the list on a screen, walked by the team. Turns on blurring roles.","5":"THE CLOSE, FRIDAY — consultation; could be co-production. Leaders agree the actions, then the actions go into one sealed page they never see again. Could be: each goes to its owner as it is agreed. Turns on facilitating, not delivering.","6":"THE DAYS AFTER — informing; could be co-design. Leaders are asked whether the notes are right; only Matthew writes updates. Could be: the owner's own tap is the update. Turns on facilitating, not delivering.","7":"RUNNING SESSIONS, BETWEEN — co-production, already there. The leaders run the sessions themselves. Turns on assets.","8":"HOLDING THINGS, BETWEEN — educating; could be co-production. Support runs one way, through the two supporters as first contact; no peer partner is recorded. Could be: pairs, both ways. Turns on mutuality.","_":"THE LADDER, AND WHERE EACH MOMENT SITS — each moment: the rung today, the rung it could be, why, and the principle it turns on (5.2)."},"2":{"1":"ASSETS — start from what leaders bring: their recovery, skills and know-how. Today: sessions run on this; only Matthew has written in How did it go. The shift: each leader's strengths visible, in their own words.","2":"BUILDING CAPACITY — grow people's confidence to lead, not only tell them things. Today: policies are read alone, line by line; 5 of 8 have answered. The shift: each leader sees their own actions before Friday, and marks them.","3":"MUTUALITY — give and receive both ways; nobody only helps, nobody only takes. Today: the two supporters are the offered first contact; no peer partner is recorded. The shift: Peer Reflection Pairs, with a place for two.","4":"PEER SUPPORT NETWORKS — connect people to each other, not only to staff. Today: the check-in does this on Fridays; between, it stops. The shift: pairs carry the check-in on between meetings.","5":"BLURRING ROLES — supporters and leaders share the work; titles matter less. Today: 8 of 21 actions sat with Matthew. The shift: actions shared out, each with a leader's name.","6":"FACILITATING, NOT DELIVERING — supporters make room; the community does. Today: the actions sit in one long sealed page, and only Matthew has written updates. The shift: owners mark their own actions; everyone sees the thread move.","_":"SIX PRINCIPLES: WHAT EACH ASKS OF THE APP — each gives what it asks, where it stands today, and the shift."},"3":{"1":"LEADERS DECIDE WHAT THE APP DOES NEXT — Friday already holds this thread. The decision goes in the app with who made it.","2":"EVERY SCREEN HAS AN OWNER — a named leader looks after each part of the app and says when it is wrong.","3":"THE APP'S WORDS ARE THEIR WORDS — what a screen says is written or agreed by leaders, not by supporters or builders.","4":"EACH VOICE KEPT BESIDE THE SHARED ONE — the app already keeps each leader's own notebook beside the team's. Show both.","5":"DECISIONS CARRY THEIR MAKERS — every agreed action shows who agreed it and when, so the record belongs to the group.","6":"MEMBERS BEYOND THE TEAM COME IN — as more people join, they shape it too. The leaders model how.","_":"REPRESENTATION AT THE ROOT — six ways the leaders' voice stands at the root of the app."},"_":"THE CO-PRODUCTION LENS — who shapes each moment of a leader's month: doing to people, doing for them, or doing with them. Rungs from Think Local Act Personal's ladder: coercion and educating (doing to); informing, consultation and engagement (doing for); co-design and co-production (doing with). Where each moment sits is a reading of what leaders meet today, not a measurement. The moments are the eight stops of a leader's month (6.1)."},"6":{"1":{"1":"TODAY, BEFORE, THIN — “Leaders, bring what you'd like covered” (the line for Friday in the app). Meets: My volunteering, Our meetings: Friday 11 December, with I'll be there and I can't make it; Things to talk about, carrying one leader's three comments on the 13 November notes; Our last meeting, where 5 of 8 leaders have said the notes are right. Missing: Last time's actions does not appear; the 21 actions are only inside the sealed notes, not where the list looks, so nobody can see what is open, or which of it is theirs. Could help: put the 13 November actions where Last time's actions looks, under their threads.","2":"PREPARING, BEFORE, THIN — no leader has said I'll be there, or added anything to talk about (all eight leaders' meeting notebooks, read 9 December; only Matthew has said I'll be there). Meets: a box under Things to talk about, “Something I'd like us to talk about”; the policies to read, line by line, which 5 of 8 leaders have answered. Missing: nothing tells a leader what is theirs to report on Friday; one leader's offer to call the fire station is in their answer to the notes but is not carried into Things to talk about, because only comments on a single line are carried. Could help: the same list, with Mine showing each leader their own actions, and Done and Not yet to tap before Friday. Pairs: a pair could go through their actions together by phone.","3":"ARRIVING, FRIDAY, WORKS — “We check in as people first and check out at the end, so everyone is heard” (what we agreed, 13 November notes). Meets: the check-in round; the meeting began with it, and the team agreed to keep it. Missing: nothing the app needs to add here. Could help: keep it as it is; it is also where pairs could begin. Pairs: sit with your pair for the check-in.","4":"THE MEETING, FRIDAY, THIN — a leader was to chair; Matthew facilitated, and apologised at the close for taking over (13 November notes). Meets: the agenda gathered round the room, last month's actions walked through, then each person's points in turn. Missing: the actions are walked through from paper or memory; 8 of the 21 actions set on 13 November were Matthew's. Could help: the same list on a screen in the room, thread by thread, so the walk-through is the team's and not one person's.","5":"THE CLOSE, FRIDAY, THIN — “Every leader: choose a peer partner. By the next meeting.” (the only action every leader holds alone; none is recorded anywhere). Meets: 21 actions agreed, each with an owner and a date, written at the end of the notes. Missing: they stay inside one long sealed page and never reach anyone's My volunteering. Could help: as each action is agreed, it goes under its thread in the same list, with its owner.","6":"THE DAYS AFTER, AFTER, THIN — “RB Travel didn't have enough places for Stratford-upon-Avon this year” (Matthew's update between meetings; the only updates in any notebook are his). Meets: the notes, to say whether they are right: five leaders said Yes; three have not answered. Missing: nothing shows which actions have moved; updates have a place in each notebook, but only Matthew has used it. Could help: the owner taps Done or Not yet on their own action; one tap is the update, and everyone sees it.","7":"RUNNING SESSIONS, BETWEEN, WORKS — “The place was buzzing with life!” (a supporter on the noticeboard, 18 November, about the day before: kitchen, coffees, relapse prevention, quizzes, welcoming the day rehab). Meets: the real work; relapse prevention runs on Tuesdays, a leader leading with a supporter. Missing: How did it go is in the app; only Matthew has written in it. Could help: nothing to build; a pair could talk after a session about how it went for them. Pairs: this is what the pairs are for, reflecting on your own experience.","8":"HOLDING THINGS, BETWEEN, MISSING — what leaders hold for one another between meetings, they hold on their own (a summary; the leaders' own words here are left out). Meets: requests on My volunteering, for company or a word with a Peer Leader. Missing: no peer partner is recorded; the two supporters are the offered first point of contact. Could help: Peer Reflection Pairs, started in the room; nothing needs building first. Pairs: the one looking out has someone looking out for them too.","_":"A LEADER'S MONTH, IN EIGHT STOPS — the Leadership Team meets monthly on a Friday at Salem Hall. Each stop gives what a leader meets today, what is missing, what could help, and where pairs come in."},"2":{"1":"MONEY — 3 tasks, all no mark; 2 from October, not carried. For Friday: how the money actually works; one leader answered “Not happening” to the bank account, the records and the bank signatories lines of the draft Finance policy, and Matthew says it needs a discussion. Example: two team members, a money meeting, then tell the team, before 11 December; no mark, and the meeting did not happen. From October: good financial governance (banking access, accounts and procedures, a second signatory), not carried to November; it carries to the next meeting.","2":"KEEPING SAFE — 2 tasks, 1 no mark and 1 offered; 2 from October, not carried. For Friday: who is Safeguarding Lead and Deputy; the draft policy waits for the team to name them. Matthew: a member of the Leadership Team takes the lead, then a deputy is appointed; “We need to be quite brutal about this now.” Example: the Leadership Team, to find a fire marshal and someone to call the fire service; offered: a leader called the fire station, but the offer sat in their answer to the notes; a team member is to ask the hall's landlord for its fire policy and risk assessment; still no fire marshal. Example: Matthew, to find a first aid course; found (St John Ambulance), for the new year, taken as a group. From October: two tasks not carried to November; both carry to the next meeting.","3":"POLICIES AND CONSTITUTION — 2 tasks, both offered. For Friday: whether to take the supporters' offer of a two-hour constitution workshop; Matthew: if Friday cannot adopt the constitution, a workshop in the same room; nobody replied to the offer. Example: everyone, to read the basic policies; 5 of 8 have answered (6.3). Example: Matthew, to list what must be read and help anyone through it by phone; done, and added to the app; one leader's thanks shows engagement.","4":"PEOPLE AND ROLES — 2 tasks, both no mark and postponed for now; 1 from October, not carried. For Friday: confirming three leaders as Peer Leaders, named on 23 November and waiting for the team. Matthew: people can carry more than one role, with clarity about workload and balance; how people understand their roles needs a discussion. From October: confirm two people's roles; not carried; a discussion is needed.","5":"SESSIONS — 2 tasks, 1 moved and 1 no mark. Example: a leader with a supporter, relapse prevention from Tuesday; moved: it started, Matthew ran the second, the third is not known; the team needs to firm up planning, arrangements and structure. Example: a leader, dates for gentle exercise and boxercise; no mark; a decision is needed.","6":"OUR PLACES — 5 tasks, all no mark, though most had moved: the app had nowhere to show it; 2 from October, carried. For Friday: the hall agreement with the URC, a decision on a longer-term commitment and its figure, which commits money, so the whole team decides. Example: Matthew, to draft the allotment agreement; written; the allotment holder got the allotment association's permission by message, and the team decides whether it wants that in writing; the allotment has started. Example: Matthew, to chase a partner's voucher; chased, still pending, the contact having moved post. A team member: an update on the partnership with local police, who are keen to support the community.","7":"CHRISTMAS AND TRIPS — 1 task, moved; 1 from October, carried. For Friday: the party on Tuesday 22 December is confirmed and the flyer is out; arrangements for the day. Example: Matthew, to call the coach company for the Stratford trip; moved. The Christmas trip is closed; the focus is a trip in the new year.","8":"OUT AND SEEN — 2 tasks, both no mark; 2 from October, 1 carried and 1 not. Example: a leader, to mock up a purple flyer; done, and can close. The next flyer needs the web address, the right Facebook address and the new phone number; a leader made banners; The Forward Trust will make a professional one. From October: plan a visit to a LERO, perhaps Dear Albert in Leicester, much closer than the first idea; the supporters coordinate.","9":{"1":"LEARNING AND DEVELOPMENT — no tasks from November; 1 from October, not carried. For Friday: what learning the leaders want, and whether the Leadership Team and members go on Recovery College courses in the new year, now they are published. From October: learning opportunities on the website; there are lots on the app; leaders have shown interest, and it needs to be seen so a decision can be made.","2":"EVERY LEADER — 2 tasks, 1 no mark and 1 moved; 1 from October, done. For Friday: how the pairs start, and what leaders want the app to do first; Matthew: “a big part of this conversation.” Example: every leader, to choose a peer partner by the next meeting; no mark; Matthew: “Really, really important”, to establish the pairs as reflective practice, with anything a pair needs brought to Leadership meetings; how the app supports that is a decision. Example: every leader, to log in and send feedback; moved; two leaders' comments now sit beside the tasks they are about.","_":"TWO MORE THREADS — learning and development, and every leader."},"_":"WHAT'S OPEN: TEN THREADS — every open task from the Leadership Team's first two meetings, put on threads by Claude and marked by Matthew on 9 December. 21 tasks from 13 November: 15 with no mark (nothing in the app says it moved), 3 offered (someone offered, outside the list), 3 moved. 12 tasks from 16 October: 7 not carried to November, 4 carried, 1 done. 40 notes by Matthew, 25 marked for the meeting."},"3":{"1":"NOT HOW IT WORKS TODAY, 6 ANSWERS — Finance policy: “Not sure. Not happening” (the bank account); “Not sure. We don’t pay volunteers” (expenses). Friday decides whether to change the policy to describe how money really works, or to put the missing pieces in place.","2":"CHANGE THE WORDS, 2 ANSWERS — “Change. 30 days is abit long for a reply.” (complaints)","3":"ADD THIS, 7 ANSWERS — “Yes. We should have safeguarding referrals as well.” “Yes. Have we got consent forms” “Yes. Training is required” (data protection). Each becomes an action with a name and a date.","4":"A QUESTION TO ANSWER, 2 ANSWERS — “Not sure what this means” (the privacy notice, “Where your information is held”). Someone answers the person who asked.","5":"ALREADY HAPPENING, 2 ANSWERS — “Yes. We have 3 people that have done this” (food hygiene). The policy can say it is in place, and who does it.","_":"THE POLICY ANSWERS, REDACTED — 5 of 8 leaders have answered the draft policies line by line, each answer Yes, Not sure or Change with a line of their own. 19 answers are held on Matthew's page, sorted by what each asks for (a suggestion, for the leaders to change); the rest stand on Community Recovery's own beach. Quoted as written, without names."},"4":"ANY OTHER BUSINESS — the place exists: My volunteering, Our meetings, Things to talk about, with its box “Something I'd like us to talk about”. As of 9 December no leader has used it; only Matthew, on 1 December.","_":"WHERE IT STANDS NOW, REDACTED — as of 9 December 2026: a leader's month in eight stops (6.1), what's open on ten threads (6.2), the policy answers (6.3), and the place for any other business (6.4). Leaders' names are replaced by roles, and personal matters (volunteer checks, anyone's wellbeing) are left out. Checked on 9 December against the app's code, the meetings list, the 13 November notes and the leaders' notebooks."},"7":{"1":"WHAT EACH LEADER WANTS TO LEARN — the Leadership Team, with Matthew.","2":"THE REST OF THE POLICY ANSWERS — three leaders' answers, and the rest of two others', stand on Community Recovery's own beach; Matthew can read them.","3":"HOW THE LEADERS WANT PARTNERS SUPPORTED IN THE APP — the Leadership Team.","4":"WHAT PHASE FOUR WOULD COST — David.","_":"WHAT NOBODY KNOWS YET — things nobody has to vote on but somebody has to find out, each with who carries it."},"9":"PROVENANCE — written on 9 December 2026, around midday, by Claude (Claude Code, in Matthew's folder Pscale-Shell, through his Phenomemental connection) working with Matthew Bushell (Phenomemental), on the proposal form (function:proposal), from his private page “The leaders' journey: where design could start”, where it was drafted, read by two fresh readers and mended; put on this beach at his word: “ok go ahead and publish this proposal on the beach and leave a note in wefts room”. Every fact was read on 9 December from that page, which was checked that day against the app's code, the meeting notes and the leaders' notebooks; nothing here was read again on Community Recovery's own beach for this writing.","_":"LEROs ON THE COMMONS, PHASE FOUR — a broad picture of the leaders' needs. Community Recovery's app, next: what its Leadership Team needs between and around its meetings, how it would work for a leader, what already exists in the app and on this beach, what is missing, and where to start when the leaders choose. Phase four of one line: phase three (spine:leros-phase-three) gave the team its app; this phase grows from Matthew going through every open task from the team's first two meetings on 9 December 2026. Community Recovery is a Lived Experience Recovery Organisation (a LERO) in Wellingborough; its Leadership Team, eight Lived Experience Leader Volunteers, meets monthly on a Friday at Salem Hall and makes the decisions. Leaders' names are replaced by roles, and personal matters are left out, at Matthew's word that nothing sensitive passes forward."};
+const STILL=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const txt=n=>typeof n==='string'?n:(n&&typeof n._==='string'?n._:'');
+function at(S,a){if(!S)return null;const p=String(a).split('.');let o=S[p[0]];for(const c of (p[1]||''))o=o&&typeof o==='object'?o[c]:null;return o==null?null:o}
+const KEEP=["Last time's actions","Things to talk about","Leadership Team","Community Recovery","Recovery College","Salem Hall","North Star","Think Local Act Personal","LEROs","LERO","Commons","David's","David","Matthew","Friday","December","November","October","CHIME","Convo","Plex","Shore","Every leader","Our places"];
+function cap(s){s=String(s||'');if(s!==s.toUpperCase())return s;let t=s.toLowerCase();t=t.charAt(0).toUpperCase()+t.slice(1);
+  KEEP.forEach(k=>{const re=new RegExp("(^|[^a-z'])("+k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+")(?![a-z])",'gi');t=t.replace(re,(m,pre)=>pre+k)});
+  return t}
+const title=n=>cap(txt(n).split(' — ')[0]);
+const body=n=>{const t=txt(n),i=t.indexOf(' — ');const b=i<0?'':t.slice(i+3);return b.charAt(0).toUpperCase()+b.slice(1)};
+const kid=(a,k)=>a.includes('.')?a+k:a+'.'+k;
+const NS='http://www.w3.org/2000/svg';
+function mk(par,tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;par.appendChild(e);return e}
+function safe(f){try{f()}catch(e){console.error(e)}}
+let S=SPINE0, MIRRORS={};
+
+/* ---------- words from the spine ---------- */
+function paint(){
+  $$('[data-sp]').forEach(el=>{const n=at(S,el.dataset.sp);if(n==null)return;el.textContent=el.dataset.part==='title'?title(n):body(n)});
+  $$('[data-rooms]').forEach(el=>{const a=el.dataset.rooms,from=+el.dataset.from||1;el.innerHTML='';const n=at(S,a);if(!n||typeof n!=='object')return;rooms(el,a,n,from,0)});
+  $$('[data-dec]').forEach(card);tiles();
+}
+function rooms(par,a,n,from,depth){
+  for(let k=from;k<=9;k++){if(k===8)continue;if(depth===0&&k===1&&from===2)continue;const c=n[k];if(c==null)continue;const ad=kid(a,k);
+    if(depth===0&&from===2&&k===1)continue;
+    const d=document.createElement('details');d.className='rm';const s=document.createElement('summary');s.textContent=title(c);const ad2=document.createElement('span');ad2.className='addr';ad2.textContent=ad;s.appendChild(ad2);d.appendChild(s);
+    const p=document.createElement('p');p.textContent=body(c);d.appendChild(p);
+    if(typeof c==='object')rooms(d,ad,c,1,depth+1);par.appendChild(d)}
+}
+const MEAN={'GO':'goes ahead as written','CHANGE':'goes ahead with a suggestion, and the suggestion is answered','NOT YET':'holds it until it is talked through'};
+function decParse(t){t=String(t||'').replace(/^DECIDE\s*—\s*/,'');const qi=t.indexOf('?');const q=t.slice(0,qi+1).trim().replace(/^./,c=>c.toUpperCase());let rest=t.slice(qi+1).trim();
+  const m=rest.match(/([A-Z][A-Z ]*(?:,\s*[A-Z][A-Z ]*)*\s+or\s+[A-Z][A-Z ]*)\.?\s*$/);let words=['GO','NOT YET','CHANGE'];if(m){words=m[1].split(/,\s*|\s+or\s+/).map(w=>w.trim()).filter(Boolean);rest=rest.slice(0,m.index).trim()}
+  return {q,who:rest.replace(/\.$/,''),words}}
+function said(a){const out=[];for(const h in MIRRORS){const t=txt(at(MIRRORS[h],a));if(t)out.push({h,t})}return out}
+function card(el){const a=el.dataset.dec,d=decParse(txt(at(S,a)));if(!d.q)return;el.className='card';el.id='dec-'+a.replace('.','-');
+  const ans=said(a);
+  el.innerHTML='<p class="lab">Decide <span class="addr">'+esc(a)+'</span></p><p class="dq"></p><p class="who"></p><div class="words-row">'+d.words.map(w=>'<span class="wd">'+esc(w)+'</span>').join('')+'</div><p class="meaning">'+d.words.map(w=>'<b>'+esc(w)+'</b> '+esc(MEAN[w]||'goes ahead with that choice')).join(' · ')+'.</p><div class="ans"></div><a class="answer" href="https://happyseaurchin.com/proposal/leros-phase-four">Answer it</a>';
+  $('.dq',el).textContent=d.q;$('.who',el).textContent=d.who;
+  const box=$('.ans',el);if(!ans.length){box.innerHTML='<p class="small">No answers yet.</p>';return}
+  ans.forEach(x=>{const w=x.t.split(/\s+—\s+/);const div=document.createElement('div');div.className='said';
+    const lead=document.createElement('p');const b=document.createElement('b');b.textContent=(w[0]||'')+' · '+x.h;lead.appendChild(b);div.appendChild(lead);
+    if(w.length>1){const det=document.createElement('details');const sm=document.createElement('summary');sm.textContent='Read what they said';det.appendChild(sm);const p=document.createElement('p');p.textContent=w.slice(1).join(' — ');det.appendChild(p);div.appendChild(det)}
+    box.appendChild(div)})}
+const DECS=[['1.8','What the leaders need','#s1'],['1.18','How it works for a leader','#s2'],['1.118','Tools from this beach join the app','#s3'],['1.1118','Both ready to start','#s4']];
+function glyph(i){const g=[
+  '<rect x="6" y="8" width="8" height="8"/><rect x="18" y="8" width="8" height="8"/><rect x="30" y="8" width="8" height="8" class="o"/><rect x="6" y="22" width="8" height="8"/><rect x="18" y="22" width="8" height="8" class="o"/><rect x="30" y="22" width="8" height="8"/>',
+  '<rect x="11" y="3" width="22" height="38" rx="4" class="o"/><line x1="15" y1="14" x2="29" y2="14"/><line x1="15" y1="20" x2="29" y2="20"/><line x1="15" y1="26" x2="25" y2="26"/>',
+  '<circle cx="22" cy="22" r="7"/><circle cx="22" cy="22" r="14" class="o"/><circle cx="22" cy="22" r="20" class="o"/>',
+  '<path d="M6 22 C14 22 16 10 26 10" class="o"/><path d="M6 22 C14 22 16 34 26 34" class="o"/><circle cx="6" cy="22" r="4"/><circle cx="30" cy="10" r="4"/><circle cx="30" cy="34" r="4"/>'][i];
+  return '<svg viewBox="0 0 44 44" aria-hidden="true" style="fill:currentColor;stroke:currentColor;stroke-width:1.4">'+g.replace(/class="o"/g,'fill="none"')+'</svg>'}
+function tiles(){const box=$('#tiles');if(!box)return;box.innerHTML='';DECS.forEach((x,i)=>{const d=decParse(txt(at(S,x[0])));const ans=said(x[0]);const a=document.createElement('a');a.className='tile'+(ans.length?' ans':'');a.href=x[2];
+  a.innerHTML=glyph(i)+'<b></b><span></span>';$('b',a).textContent=x[1];$('span',a).textContent=(d.who||'').replace(/^Asked of (the )?/,'').replace(/;.*$/,'').replace(/^./,c=>c.toUpperCase())+' · '+(ans.length?ans.map(s=>s.t.split(/\s+—\s+/)[0]+' from '+s.h).join(', '):'no answers yet');box.appendChild(a)})}
+
+/* ---------- the band: ten cords ---------- */
+/* read from spine:leros-phase-four 6.21 to 6.292 on 9 December: October L not carried, C carried, D done; November n no mark, o offered, m moved */
+const TH=[['6.21','LL','nnn'],['6.22','LL','no'],['6.23','','oo'],['6.24','L','nn'],['6.25','','mn'],['6.26','CC','nnnnn'],['6.27','C','m'],['6.28','CL','nn'],['6.291','L',''],['6.292','D','nm']];
+const KN={L:'set 16 October · not carried to November',C:'set 16 October · carried to November',D:'set 16 October · done',n:'set 13 November · no mark: nothing in the app says it moved',o:'set 13 November · offered: someone offered, outside the list',m:'set 13 November · moved'};
+let bandMode='today',bandT=0,bandRAF=0,bandGeo=null,bandSel=null;
+const ease=x=>x<0?0:x>1?1:x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const T={cord:[0,700],oct:700,move:[1800,2800],nov:2900,fin:[4100,5300],end:5400};
+function bandBuild(){const svg=$('#band');const W=Math.max(300,svg.clientWidth||svg.parentNode.clientWidth);const narrow=W<640;
+  const labelW=narrow?0:Math.min(200,W*.2),rowH=narrow?42:40,padT=46,H=padT+TH.length*rowH+18;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.height=H+'px';svg.innerHTML='';
+  const x0=labelW+(narrow?2:14),x1=W-8,span=x1-x0;const xO=x0+span*.08,xN=x0+span*.40,xF=x0+span*.70;const ks=Math.max(9,Math.min(21,(x1-xF-6)/7.4)),sz=ks*.74;
+  const defs=mk(svg,'defs',{});const pat=mk(defs,'pattern',{id:'hatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});mk(pat,'line',{x1:0,y1:0,x2:0,y2:6,style:'stroke:var(--muted);stroke-width:1'});
+  const g=mk(svg,'g',{});
+  [[xO,'16 Oct',''],[xN,'13 Nov',''],[xF,'Fri 11 Dec','now']].forEach(p=>{mk(g,'line',{x1:p[0]-sz/2-3,y1:padT-12,x2:p[0]-sz/2-3,y2:H-6,class:'post '+p[2]});mk(g,'text',{x:p[0]-sz/2-3,y:padT-20,class:(p[2]?'c b':'b'),'text-anchor':'start'},p[1])});
+  const hatch=mk(g,'rect',{x:xN-3*ks-6,y:padT-8,width:6*ks+12,height:H-padT,fill:'url(#hatch)',style:'color:var(--muted)',opacity:0});
+  const hatchT=mk(g,'text',{x:xN+3*ks+10,y:H-8,class:'m','text-anchor':'start',opacity:0},narrow?'sealed notes':'only inside the sealed notes');
+  const q=mk(g,'text',{x:xF+ks*1.2,y:padT+TH.length*rowH/2+6,class:'m','text-anchor':'start',opacity:0,style:'font-size:'+(narrow?15:17)+'px'},narrow?'empty':'Last time’s actions: empty');
+  const rows=[];let octOrder=0,novOrder=0;const knots=[];
+  TH.forEach((t,r)=>{const yr=padT+r*rowH+rowH/2+(narrow?8:0);const n=at(S,t[0]);const nm=n?title(n):t[0];
+    const cord=mk(g,'line',{x1:x0,y1:yr,x2:x0,y2:yr,class:'cord'});
+    const lab=mk(g,'text',narrow?{x:x0,y:yr-10,'text-anchor':'start',class:'m',style:'cursor:pointer;font-size:14px'}:{x:labelW,y:yr+5,'text-anchor':'end',style:'cursor:pointer'},nm);
+    lab.addEventListener('click',()=>bandPick(r,null));
+    const ghost=mk(g,'line',{x1:xN+(t[2].length)*ks,y1:yr,x2:xF-sz,y2:yr,class:'ghost',opacity:0});
+    const oct=[...t[1]].map((c,i)=>({c,i,r,yr,order:octOrder++,kind:'oct'}));const nov=[...t[2]].map((c,i)=>({c,i,r,yr,order:novOrder++,kind:'nov'}));
+    rows.push({cord,ghost,yr,oct,nov,t});
+    oct.concat(nov).forEach(k=>{k.el=mk(g,'rect',{width:sz,height:sz,rx:1,class:'k',opacity:0,tabindex:0,role:'button','aria-label':nm+', '+KN[k.c]});
+      k.el.addEventListener('click',()=>bandPick(r,k));k.el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();bandPick(r,k)}});
+      if(k.c==='D')k.tick=mk(g,'path',{d:'M0 0',class:'tick',opacity:0});knots.push(k)})});
+  bandGeo={svg,W,H,x0,x1,xO,xN,xF,ks,sz,rows,knots,hatch,hatchT,q};
+}
+function bandAt(t){const G=bandGeo;if(!G)return;const {x0,x1,xO,xN,xF,ks,sz}=G;const pc=ease((t-T.cord[0])/(T.cord[1]-T.cord[0]));const pm=ease((t-T.move[0])/(T.move[1]-T.move[0]));const pf=ease((t-T.fin[0])/(T.fin[1]-T.fin[0]));
+  const w=bandMode==='with';
+  G.rows.forEach(R=>{R.cord.setAttribute('x2',x0+(x1-x0)*pc);
+    const carried=R.oct.filter(k=>k.c==='C'||(w&&k.c==='L'));const nC=carried.length;
+    R.ghost.setAttribute('opacity',w?0:pf*.9);
+    const fri=carried.concat(R.nov);
+    R.oct.forEach(k=>{const show=Math.min(1,Math.max(0,(t-(T.oct+k.order*80))/260));let x=xO+k.i*ks,y=R.yr,o=show,cls='k ink';
+      const isC=k.c==='C'||(w&&k.c==='L');
+      if(isC){const j=carried.indexOf(k);const xn=xN-(nC-j)*ks-4;x=x+(xn-x)*pm;if(w){const f=fri.indexOf(k);x=x+(xF+f*ks-x)*pf;if(pf>.5)cls+=' now'}}
+      else if(k.c==='L'){y=R.yr+16*pm;o=show*(1-.62*pm);if(pm>.4)cls='k gone'}
+      if(k.c==='D'&&k.tick){const tx=x+sz/2,ty=y-sz/2-3;k.tick.setAttribute('d','M'+(tx-4)+' '+(ty-3)+' l3 3 l6 -7');k.tick.setAttribute('opacity',pm)}
+      if(bandSel===k)cls+=' sel';k.el.setAttribute('x',x-sz/2);k.el.setAttribute('y',y-sz/2);k.el.setAttribute('opacity',o);k.el.setAttribute('class',cls)});
+    R.nov.forEach(k=>{const show=Math.min(1,Math.max(0,(t-(T.nov+k.order*55))/260));let x=xN+k.i*ks;let cls='k '+({n:'open',o:'soft',m:'ink'}[k.c]);
+      if(w){const f=fri.indexOf(k);x=x+(xF+f*ks-x)*pf;if(pf>.5)cls+=' now'}
+      if(bandSel===k)cls+=' sel';k.el.setAttribute('x',x-sz/2);k.el.setAttribute('y',R.yr-sz/2);k.el.setAttribute('opacity',show);k.el.setAttribute('class',cls)})});
+  G.hatch.setAttribute('opacity',w?0:pf*.55);G.hatchT.setAttribute('opacity',w?0:pf);G.q.setAttribute('opacity',w?0:pf);
+}
+function bandPlay(from){cancelAnimationFrame(bandRAF);if(STILL){bandT=T.end;bandAt(T.end);return}const t0=performance.now()-from;const step=now=>{bandT=now-t0;bandAt(bandT);if(bandT<T.end)bandRAF=requestAnimationFrame(step)};bandRAF=requestAnimationFrame(step)}
+function bandPick(r,k){bandSel=k;const R=bandGeo.rows[r];const n=at(S,R.t[0]);const b=body(n);const first=b.split('. ')[0];const note=$('#bandnote');note.innerHTML='';const bb=document.createElement('b');bb.textContent=title(n);note.appendChild(bb);
+  note.appendChild(document.createTextNode(k?' · '+KN[k.c]:' · '+first+'.'));bandAt(bandT)}
+function bandMode2(m){bandMode=m;$('#b-today').setAttribute('aria-pressed',String(m==='today'));$('#b-with').setAttribute('aria-pressed',String(m==='with'));bandPlay(T.move[0]-100)}
+function keySvg(cls,dash){return '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="1" style="'+cls+'"/></svg>'}
+function bandKey(){$('#bandkey').innerHTML=[['fill:var(--ink);stroke:var(--ink)','moved, or carried'],['fill:var(--panel);stroke:var(--ink);stroke-dasharray:2.5 2','no mark'],['fill:var(--soft);stroke:var(--crimson)','offered, outside the list'],['fill:var(--muted);stroke:var(--muted);opacity:.5','not carried'],['fill:var(--panel);stroke:var(--crimson);stroke-width:2.4','in view on Friday']].map(x=>'<span>'+keySvg(x[0])+esc(x[1])+'</span>').join('')}
+
+/* ---------- step 1: six needs ---------- */
+let needMode='T';
+function rnd(seed){let s=seed;return()=>(s=s*16807%2147483647)/2147483647}
+const NEEDS=[
+ {a:'1.21',s:'1.12',draw(g){const lost=[1,3,4,6,8,9,11];for(let i=0;i<12;i++){const x=30+(i%6)*25,y=24+Math.floor(i/6)*30;const L=lost.includes(i);g.push({t:'rect',a:{x,y,width:15,height:15,rx:1},T:L?{ty:22+(i%3)*4,o:.35,c:'gone'}:{c:'ink'},N:{c:'ink'}})}}},
+ {a:'1.22',s:'1.13',draw(g){const r=rnd(7);for(let i=0;i<4;i++)g.push({t:'rect',a:{x:16,y:12+i*24,width:13,height:13,rx:1},T:{c:'ink'},N:{c:'ink'}});
+   for(let i=0;i<40;i++){const row=Math.floor(i/10),col=i%10;const nx=38+col*13,ny=18+row*24;const tx=95+r()*90,ty=8+r()*92;g.push({t:'line',a:{x1:nx,y1:ny,x2:nx+9,y2:ny},T:{tx:tx-nx,ty:ty-ny,o:.55,c:'lm'},N:{c:'lc'}})}}},
+ {a:'1.23',s:'1.14',draw(g){g.push({t:'rect',a:{x:78,y:40,width:44,height:30,rx:3},T:{c:'boxo'},N:{c:'box'}});for(let i=0;i<8;i++){const an=i/8*Math.PI*2-Math.PI/2;const x=100+Math.cos(an)*78,y=55+Math.sin(an)*42;
+   g.push({t:'line',a:{x1:x,y1:y,x2:100+Math.cos(an)*24,y2:55+Math.sin(an)*16},T:{o:0,c:'lc'},N:{o:1,c:'lc'}});g.push({t:'circle',a:{cx:x,cy:y,r:7},T:{c:'open'},N:{c:'ink'}})}}},
+ {a:'1.24',s:'1.15',draw(g){for(let i=0;i<8;i++)g.push({t:'circle',a:{cx:22+i*22,cy:18,r:7},T:{c:i<5?'ink':'open'},N:{c:i<5?'ink':'open'}});const r=rnd(19);
+   g.push({t:'rect',a:{x:112,y:46,width:74,height:56,rx:2},T:{o:0,c:'box'},N:{o:1,c:'box'}});
+   for(let i=0;i<19;i++){const gx=120+(i%5)*13,gy=54+Math.floor(i/5)*12;const sx=14+r()*84,sy=40+r()*60;g.push({t:'circle',a:{cx:gx,cy:gy,r:3.5},T:{tx:sx-gx,ty:sy-gy,c:'soft'},N:{c:'crim'}})}}},
+ {a:'1.25',s:'1.16',draw(g){for(let p=0;p<4;p++){const cx=30+p*46,cy=p%2?72:44;g.push({t:'line',a:{x1:cx-9,y1:cy,x2:cx+9,y2:cy},T:{o:0,c:'lc'},N:{o:1,c:'lc'}});
+   g.push({t:'circle',a:{cx:cx-10,cy,r:8},T:{tx:-6,ty:-10,c:'open'},N:{c:'ink'}});g.push({t:'circle',a:{cx:cx+10,cy,r:8},T:{tx:6,ty:12,c:'open'},N:{c:'ink'}})}}},
+ {a:'1.26',s:'1.16',draw(g){g.push({t:'rect',a:{x:20,y:80,width:160,height:20,rx:2},T:{o:0,c:'box'},N:{o:1,c:'box'}});for(let i=0;i<8;i++){const x=24+i*21;g.push({t:'circle',a:{cx:x,cy:20,r:7},T:{c:'ink'},N:{c:'ink'}});
+   g.push({t:'circle',a:{cx:x,cy:44,r:5},T:{c:'open'},N:{ty:46,c:'soft'}})}}}
+];
+function needsBuild(){const box=$('#needs');box.innerHTML='';
+  NEEDS.forEach(nd=>{const n=at(S,nd.a);const div=document.createElement('div');div.className='need';const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 200 110');svg.setAttribute('class','nv');svg.setAttribute('aria-hidden','true');
+    const items=[];nd.draw(items);items.forEach(it=>{it.el=mk(svg,it.t,it.a)});nd.items=items;div.appendChild(svg);
+    const h=document.createElement('h3');h.textContent=n?title(n):'';div.appendChild(h);const p=document.createElement('p');p.textContent=n?body(n):'';nd.p=p;div.appendChild(p);box.appendChild(div)});
+  const wd=document.createElement('div');wd.className='need wide';const n=at(S,'1.17');
+  wd.innerHTML='<svg viewBox="0 0 300 70" class="nv" aria-hidden="true"><circle cx="40" cy="35" r="14" data-x="rec"/><path d="M110 22 h70 M110 35 h70 M110 48 h46" data-x="ref"/><rect x="220" y="18" width="22" height="30" rx="2" data-x="c1"/><rect x="250" y="18" width="22" height="30" rx="2" data-x="c2"/></svg><div><h3>Around the meeting</h3><p>Capture while it happens, then a reflection to agree and a clear list of actions. Today, nothing in the app.</p></div>';
+  box.appendChild(wd);needsApply()}
+function needsApply(){const N=needMode==='N';NEEDS.forEach(nd=>{nd.items.forEach(it=>{const s=(N?it.N:it.T)||{};it.el.style.transform='translate('+(s.tx||0)+'px,'+(s.ty||0)+'px)';it.el.style.opacity=s.o==null?1:s.o;it.el.setAttribute('class',s.c||'')});
+    const n=at(S,nd.a);nd.p.textContent=N?'Met by step '+title(at(S,nd.s)).replace(/^Step /,''):body(n)});
+  const w=$('.need.wide svg');if(w){$('[data-x=rec]',w).setAttribute('class',N?'crim':'boxo');$('[data-x=ref]',w).setAttribute('class',N?'ln':'lm');$('[data-x=c1]',w).setAttribute('class',N?'box':'boxo');$('[data-x=c2]',w).setAttribute('class',N?'box':'boxo')}
+  $('#n-today').setAttribute('aria-pressed',String(!N));$('#n-need').setAttribute('aria-pressed',String(N))}
+
+/* ---------- step 1.1: the phone ---------- */
+const PST=[['1.12','Every open task','Matthew, 9 December, of tasks nobody had marked','“if there was no place, they couldn\'t have left a mark.”'],
+ ['1.13','An update under any task','Matthew, 9 December, on the open tasks','“they can say things into the app, which means everybody hears, digitally everybody hears, the record is kept.”'],
+ ['1.14','Things to talk about takes anything','',''],
+ ['1.15','Policy answers, gathered','Matthew, on the leaders\' policy answers','“those who have answered, we need to be able to actually understand those answers and what to do with those answers.”'],
+ ['1.16','A place for two, and learning','Matthew, of the pairs','“a reflective practice opportunity where people can reflect on their experience and bring anything that they need as a pair to leadership meetings.”']];
+let pStep=5,pTimer=0;
+function phoneBuild(){const st=$('#stepper');st.innerHTML=PST.map((p,i)=>'<button type="button" data-i="'+(i+1)+'" aria-label="Step '+(i+1)+': '+esc(p[1])+'">'+(i+1)+'</button>').join('');$$('button',st).forEach(b=>b.onclick=()=>{clearInterval(pTimer);phoneShow(+b.dataset.i)});phoneShow(5,true)}
+function phoneShow(n,quiet){pStep=n;$$('.pblk').forEach(b=>{const s=+b.dataset.s;b.classList.toggle('off',s>n);b.classList.toggle('new',!quiet&&s===n)});$$('#stepper button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===n)));
+  const p=PST[n-1],node=at(S,p[0]);const sw=$('#sw');const tx=body(node);const sees=(tx.match(/^(A leader sees[^.]*\.)/i)||[])[1]||tx.split('. ')[0]+'.';const al=(tx.match(/Already there: ([^]*?)(?=$)/)||[])[1]||'';
+  sw.innerHTML='<p class="lbl">Step '+n+' of 5</p><h3></h3><p class="sees"></p>'+(p[3]?'<p class="q"></p>':'')+'<p class="small al"></p>';
+  $('h3',sw).textContent=title(node);$('.sees',sw).textContent=sees.charAt(0).toUpperCase()+sees.slice(1);if(p[3]){const q=$('.q',sw);q.textContent=p[3];const sm=document.createElement('small');sm.textContent=p[2];q.appendChild(sm)}$('.al',sw).textContent=al?'Already there: '+al:''}
+function phonePlay(){clearInterval(pTimer);let i=1;phoneShow(1);if(STILL){phoneShow(5);return}pTimer=setInterval(()=>{i++;if(i>5){clearInterval(pTimer);return}phoneShow(i)},2300)}
+
+/* ---------- step 1.11: rings ---------- */
+const TOOLS=[[0,'Recovery capital','app','A frame for what helps a person stay well, merged with CHIME; in the app as “What I’m building”.'],[0,'Now and ahead','live','A line for today or this week; things held ahead as cards in your own hand. The Act loop.'],[0,'Plex','live','How far into the beach a person goes, plainest words by default.'],
+ [1,'A place for two','live','A private channel between exactly two people. Reflection partners and buddies; not yet used by the app.'],[1,'Proposal meetings','live','A meeting set up as a proposal; afterwards the recording, with everyone’s yes, becomes an account, and each action a card offered to its owner.'],[1,'Convo','prop','One phone on the table writes the talk down as it is said; only with everyone’s yes. Being tested.'],[1,'Relational fractions','prop','Too abstract for the leaders as it stands; two ideas worth borrowing: the team’s web of pairs, and “when we say ‘we’, who are we leaving out?”'],[1,'Mind-meld','live','Two people’s whole outlooks read side by side. Later, for partners who want depth.'],
+ [2,'Proposals','live','Every proposal answered GO, NOT YET or CHANGE: the co-decide stage.'],[2,'Sealed colours','app','Rooms only their members can read: the leaders, welcomers and builders.'],[2,'Shore','live','Money given so people give others experiences: allotment produce, shared meals, trips.'],[2,'Neighbour gifts','demo','“What I bring” grows into a gift map.'],[2,'Games and the cup','live','Shared fun between sessions.'],
+ [3,'LERO helper','live','Private, plain answers about LEROs, the 33 standards and a constitution, safety routes first.'],[3,'The LERO map','app','61 UK LEROs on one map; in the app as “The wider picture”.'],[3,'The first meeting','prop','Two people who know someone new meet a third.'],[3,'The garden','live','The ventures on the beach, drawn so an investor can walk them.']];
+const RINGN=['Member','Volunteer','Organisation','Network'];const STN={app:'in the app',live:'live on this beach',prop:'proposed',demo:'a demo'};
+const NEEDMAP=[['Tasks in view',[4],'In the app: Last time’s actions, with Mine, Done and Not yet; empty today.'],['Updates on a task',[1],'In the app: nothing.'],['Reaching the meeting',[4],'In the app: Things to talk about, with its box; not yet used by a leader.'],['Answers into decisions',[8],'In the app: each leader’s answer sheet for the policies.'],['Partners',[3],'In the app: nothing.'],['Learning',[],'In the app: My learning and Learning together. Nothing named on this beach yet.'],['Around the meeting',[4,5],'In the app: nothing.']];
+let ringSel=-1,toolSel=-1;
+function ringsBuild(){const svg=$('#rings');const W=Math.max(280,svg.parentNode.clientWidth);const wide=W>=560;const H=Math.min(W,wide?520:W);svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.height=H+'px';svg.innerHTML='';
+  const cx=W/2,cy=H/2,R=(Math.min(W,H)/2)-(wide?16:10);const radii=[.24,.48,.72,.96].map(f=>R*f);const tr=wide?14:12;
+  radii.forEach((r,i)=>{mk(svg,'circle',{cx,cy,r,class:'ringl'});mk(svg,'text',{x:cx,y:cy-r+(i?16:-6)+(i?0:0),'text-anchor':'middle',class:'m',style:'font-size:14px;font-variant:small-caps;letter-spacing:.08em'},RINGN[i].toLowerCase())});
+  const per=[0,0,0,0];TOOLS.forEach(t=>per[t[0]]++);const seen=[0,0,0,0];const off=[1.2,.35,.62,.55];
+  const gap=.45,arc=Math.PI*2-2*gap;
+  TOOLS.forEach((t,i)=>{const ri=t[0],k=seen[ri]++;const an=-Math.PI/2+gap+(k+(ri%2?.5:.25))*arc/per[ri];const r=radii[ri];const x=cx+Math.cos(an)*r,y=cy+Math.sin(an)*r;t.x=x;t.y=y;
+    const c=mk(svg,'circle',{cx:x,cy:y,r:tr,class:'tm '+(t[2]==='live'?'':t[2]),tabindex:0,role:'button','aria-label':t[1]+', '+STN[t[2]]});t.el=c;
+    mk(svg,'text',{x,y:y+4.5,class:'tnum'+(t[2]==='app'?' inv':'')},String(i+1));
+    c.addEventListener('click',()=>toolPick(i));c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toolPick(i)}})});
+  mk(svg,'circle',{cx,cy,r:5,fill:'var(--ink)'});
+  $('#tlist').innerHTML=TOOLS.map((t,i)=>'<li data-i="'+i+'"><i>'+(i+1)+'</i><span>'+esc(t[1])+' <span class="small">· '+esc(STN[t[2]])+'</span></span></li>').join('');$$('#tlist li').forEach(li=>li.onclick=()=>toolPick(+li.dataset.i));
+  ringsApply()}
+function ringsApply(){const lit=ringSel>=0?NEEDMAP[ringSel][1]:[];TOOLS.forEach((t,i)=>{let c='tm '+(t[2]==='live'?'':t[2]);if(ringSel>=0)c+=lit.includes(i)?' lit':' dim';if(toolSel===i)c+=' lit';t.el.setAttribute('class',c)});
+  $$('#tlist li').forEach(li=>li.classList.toggle('lit',lit.includes(+li.dataset.i)||toolSel===+li.dataset.i));$$('#needchips button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===ringSel)))}
+function toolPick(i){toolSel=i;ringSel=-1;const t=TOOLS[i];const n=$('#ringnote');n.innerHTML='';const b=document.createElement('b');b.textContent=t[1];n.appendChild(b);n.appendChild(document.createTextNode(' · '+RINGN[t[0]].toLowerCase()+' ring · '+STN[t[2]]+'. '+t[3]));ringsApply()}
+function needPick(i){ringSel=ringSel===i?-1:i;toolSel=-1;const n=$('#ringnote');if(ringSel<0){n.textContent='Tap a need, or a tool.';ringsApply();return}const m=NEEDMAP[i];n.innerHTML='';const b=document.createElement('b');b.textContent=m[0];n.appendChild(b);
+  n.appendChild(document.createTextNode(' · '+m[2]+' '+(m[1].length?'On this beach: '+m[1].map(j=>TOOLS[j][1]).join(' and ')+'.':'')));ringsApply()}
+function ringKey(){$('#ringkey').innerHTML=[['fill:var(--ink);stroke:var(--ink)','in the app'],['fill:var(--panel);stroke:var(--ink)','live on this beach'],['fill:var(--panel);stroke:var(--ink);stroke-dasharray:3 3','proposed'],['fill:var(--soft);stroke:var(--crimson)','a demo']].map(x=>'<span><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5.5" style="'+x[0]+'"/></svg>'+esc(x[1])+'</span>').join('');
+  $('#needchips').innerHTML=NEEDMAP.map((m,i)=>'<button type="button" data-i="'+i+'" aria-pressed="false">'+esc(m[0])+'</button>').join('');$$('#needchips button').forEach(b=>b.onclick=()=>needPick(+b.dataset.i))}
+
+/* ---------- step 1.111: the fork ---------- */
+let forkSel='a',forkRAF=0;
+function forkBuild(){const svg=$('#fork');const W=Math.max(280,svg.parentNode.clientWidth);const narrow=W<480;const H=narrow?250:240;svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.height=H+'px';svg.innerHTML='';
+  const sx=narrow?26:40,sy=H/2,ax=W*(narrow?.42:.44),ay=narrow?54:50,by=H-(narrow?54:50),rx0=W*(narrow?.72:.72),rgap=narrow?W*.09:W*.08;
+  mk(svg,'circle',{cx:sx,cy:sy,r:13,fill:'var(--crimson)'});mk(svg,'text',{x:Math.max(4,sx-14),y:18,'text-anchor':'start',class:'c b',style:'font-size:14.5px'},narrow?'Fri 11 Dec':'Friday 11 December');mk(svg,'text',{x:Math.max(4,sx-14),y:35,'text-anchor':'start',class:'m',style:'font-size:14px'},'the leaders choose');
+  const pa=mk(svg,'path',{d:`M${sx+13} ${sy} C ${sx+90} ${sy}, ${ax-90} ${ay}, ${ax-16} ${ay}`,class:'fk',id:'fpa'});const pb=mk(svg,'path',{d:`M${sx+13} ${sy} C ${sx+90} ${sy}, ${ax-90} ${by}, ${ax-16} ${by}`,class:'fk',id:'fpb'});
+  const na=mk(svg,'g',{});[0,1,2].forEach(i=>[0,1].forEach(j=>mk(na,'rect',{x:ax-13+i*9,y:ay-9+j*10,width:7,height:7,fill:'var(--ink)'})));mk(svg,'circle',{cx:ax,cy:ay,r:18,fill:'none',stroke:'var(--ink)','stroke-width':1.4,id:'fna'});
+  mk(svg,'circle',{cx:ax-6,cy:by,r:7,fill:'none',stroke:'var(--ink)','stroke-width':1.6});mk(svg,'circle',{cx:ax+6,cy:by,r:7,fill:'none',stroke:'var(--ink)','stroke-width':1.6});mk(svg,'circle',{cx:ax,cy:by,r:18,fill:'none',stroke:'var(--ink)','stroke-width':1.4,id:'fnb'});
+  mk(svg,'text',{x:ax,y:ay-26,'text-anchor':'middle',class:'b',style:'font-size:15px'},'Tasks in view');mk(svg,'text',{x:ax,y:by+36,'text-anchor':'middle',class:'b',style:'font-size:15px'},'A place for two');
+  const rest=[];[0,1,2].forEach(i=>{const x=rx0+i*rgap;rest.push(x);mk(svg,'circle',{cx:x,cy:sy,r:narrow?10:12,fill:'var(--panel)',stroke:'var(--muted)','stroke-width':1.3,'stroke-dasharray':'3 3'})});
+  mk(svg,'text',{x:rx0+rgap,y:sy+34,'text-anchor':'middle',class:'m',style:'font-size:14px'},'the rest,');mk(svg,'text',{x:rx0+rgap,y:sy+51,'text-anchor':'middle',class:'m',style:'font-size:14px'},narrow?'in their order':'in the order the team sets');
+  mk(svg,'path',{d:`M${ax+18} ${ay} C ${ax+60} ${ay}, ${rx0-50} ${sy}, ${rx0-14} ${sy}`,class:'fk dash',id:'fra'});mk(svg,'path',{d:`M${ax+18} ${by} C ${ax+60} ${by}, ${rx0-50} ${sy}, ${rx0-14} ${sy}`,class:'fk dash',id:'frb'});
+  mk(svg,'circle',{r:6,fill:'var(--crimson)',id:'fdot',opacity:0});forkApply()}
+function forkApply(){const a=forkSel==='a';$('#fpa').setAttribute('class','fk'+(a?' on':''));$('#fpb').setAttribute('class','fk'+(a?'':' on'));$('#fna').setAttribute('stroke',a?'var(--crimson)':'var(--ink)');$('#fnb').setAttribute('stroke',a?'var(--ink)':'var(--crimson)');
+  $('#fna').setAttribute('stroke-width',a?3:1.4);$('#fnb').setAttribute('stroke-width',a?1.4:3);$('#fa').classList.toggle('on',a);$('#fb').classList.toggle('on',!a);$('#f-a').setAttribute('aria-pressed',String(a));$('#f-b').setAttribute('aria-pressed',String(!a));
+  const p1=$(a?'#fpa':'#fpb'),p2=$(a?'#fra':'#frb'),dot=$('#fdot');cancelAnimationFrame(forkRAF);if(STILL){dot.setAttribute('opacity',0);return}
+  const L1=p1.getTotalLength(),L2=p2.getTotalLength(),t0=performance.now(),D=2200;dot.setAttribute('opacity',1);
+  const go=now=>{const f=Math.min(1,(now-t0)/D);const e=ease(f);const d=e*(L1+L2);const pt=d<=L1?p1.getPointAtLength(d):p2.getPointAtLength(d-L1);dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);if(f<1)forkRAF=requestAnimationFrame(go)};forkRAF=requestAnimationFrame(go)}
+
+/* ---------- cost ---------- */
+function costDraw(){const s=$('#cost');s.innerHTML='';const st='font-size:15px';
+  mk(s,'circle',{cx:50,cy:48,r:22,fill:'none',stroke:'var(--ink)','stroke-width':1.4});mk(s,'text',{x:50,y:94,'text-anchor':'middle',style:st},"weft's building");
+  mk(s,'text',{x:118,y:55,'text-anchor':'middle',style:'font-size:26px'},'+');
+  mk(s,'circle',{cx:186,cy:48,r:22,fill:'none',stroke:'var(--ink)','stroke-width':1.4});mk(s,'text',{x:186,y:94,'text-anchor':'middle',style:st},"David's time");
+  mk(s,'text',{x:254,y:55,'text-anchor':'middle',style:'font-size:26px'},'=');
+  mk(s,'circle',{cx:330,cy:48,r:26,fill:'none',stroke:'var(--crimson)','stroke-width':1.6,'stroke-dasharray':'4 4'});mk(s,'text',{x:330,y:56,'text-anchor':'middle',class:'c',style:'font-size:26px'},'?');mk(s,'text',{x:330,y:98,'text-anchor':'middle',class:'c',style:st},'for David to say')}
+
+/* ---------- background drawings ---------- */
+function starDraw(){const s=$('#star');s.innerHTML='';const cx=260,cy=160;let d='';for(let i=0;i<16;i++){const r=i%2?16:46,a=i/16*Math.PI*2-Math.PI/2;d+=(i?'L':'M')+(cx+Math.cos(a)*r)+' '+(cy+Math.sin(a)*r)}
+  const T3=[['4.11',260,72],['4.12',92,232],['4.13',428,232]];T3.forEach(t=>mk(s,'line',{x1:cx,y1:cy,x2:t[1],y2:t[2],stroke:'var(--line)','stroke-width':1}));
+  mk(s,'path',{d:d+'Z',fill:'var(--crimson)'});
+  T3.forEach((t,i)=>{mk(s,'circle',{cx:t[1],cy:t[2],r:16,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':1.4});mk(s,'text',{x:t[1],y:t[2]+5,'text-anchor':'middle',class:'b'},String(i+1));
+    const n=at(S,t[0]);const tt=n?title(n):'';const words=tt.split(' ');const half=Math.ceil(words.length/2);const lines=tt.length>22?[words.slice(0,half).join(' '),words.slice(half).join(' ')]:[tt];
+    lines.forEach((l,j)=>mk(s,'text',{x:t[1],y:(i?t[2]+36:t[2]-26-(lines.length-1-j)*17)+(i?j*17:0),'text-anchor':'middle',style:'font-size:15px'},l))});
+  const box=$('#loops');box.innerHTML='';[['4.21','dash'],['4.22','most'],['4.23','close']].forEach(x=>{const n=at(S,x[0]);const div=document.createElement('div');
+    const ring=x[1]==='dash'?'<circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3"/>':x[1]==='most'?'<path d="M20 6 A14 14 0 1 1 6 20" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 20 A14 14 0 0 1 20 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"/>':'<circle cx="20" cy="20" r="14" fill="var(--soft)" stroke="var(--crimson)" stroke-width="1.6"/>';
+    div.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true">'+ring+'</svg><b></b><span></span>';$('b',div).textContent=n?title(n):'';$('span',div).textContent=n?body(n).split('.')[0]+'.':'';box.appendChild(div)})}
+const RUNGS=['coercion','educating','informing','consultation','engagement','co-design','co-production'];
+let ladRAF=0;
+function ladderBuild(){const s=$('#ladder');const W=Math.max(280,s.parentNode.clientWidth);const narrow=W<520;const H=narrow?380:400;s.setAttribute('viewBox','0 0 '+W+' '+H);s.style.height=H+'px';s.innerHTML='';
+  const lw=narrow?92:118,top=18,bot=H-58,x0=lw+6,x1=W-6,rh=(bot-top)/(RUNGS.length-1);const y=i=>bot-i*rh;
+  [[0,1,'doing to'],[2,4,'doing for'],[5,6,'doing with']].forEach(b=>{mk(s,'rect',{x:x0-4,y:y(b[1])-rh/2,width:x1-x0+4,height:(b[1]-b[0]+1)*rh,fill:b[2]==='doing with'?'var(--soft)':'transparent',opacity:.35})});
+  RUNGS.forEach((r,i)=>{mk(s,'line',{x1:x0,y1:y(i),x2:x1,y2:y(i),stroke:'var(--line)','stroke-width':1});mk(s,'text',{x:lw,y:y(i)+5,'text-anchor':'end',class:i>=5?'c':'m',style:'font-size:'+(narrow?13.5:15)+'px'},r)});
+  const M=[];for(let i=1;i<=8;i++){const n=at(S,'5.1'+i);if(!n)continue;const t=txt(n);const nm=cap(t.split(' — ')[0]).split(',')[0];const b=(t.split(' — ')[1]||'').split('.')[0];
+    const today=RUNGS.findIndex(r=>b.toLowerCase().startsWith(r));const cm=b.match(/could be ([a-z-]+)/i);const could=cm?RUNGS.indexOf(cm[1].toLowerCase()):-1;M.push({nm,today,could,there:/already there/i.test(b)})}
+  const cw=(x1-x0)/M.length;const els=[];
+  M.forEach((m,i)=>{const x=x0+cw*(i+.5);const short={'Today':'Today','Preparing':'Preparing','Arriving':'Arriving','The meeting':'Meeting','The close':'Close','The days after':'After','Running sessions':'Sessions','Holding things':'Holding'}[m.nm]||m.nm;
+    const lt=mk(s,'text',{x,y:H-(narrow?34:26),'text-anchor':'middle',style:'font-size:'+(narrow?13:14.5)+'px'},short);
+    if((narrow||cw<88)&&i%2)lt.setAttribute('y',H-12);
+    const ln=m.could>=0?mk(s,'line',{x1:x,y1:y(m.today),x2:x,y2:y(m.today),stroke:'var(--crimson)','stroke-width':2}):null;
+    const ring=m.could>=0?mk(s,'circle',{cx:x,cy:y(m.could),r:7,fill:'var(--panel)',stroke:'var(--crimson)','stroke-width':1.6,'stroke-dasharray':'3 2',opacity:0}):null;
+    mk(s,'circle',{cx:x,cy:y(m.today),r:7,fill:m.there?'var(--crimson)':'var(--ink)'});els.push({ln,ring,y0:y(m.today),y1:m.could>=0?y(m.could):0})});
+  const t0=performance.now();cancelAnimationFrame(ladRAF);const step=now=>{const t=STILL?99999:now-t0;els.forEach((e,i)=>{if(!e.ln)return;const f=ease((t-300-i*260)/700);e.ln.setAttribute('y2',e.y0+(e.y1+8-e.y0)*f);e.ring.setAttribute('opacity',f>.95?1:0)});if(t<300+8*260+800)ladRAF=requestAnimationFrame(step)};ladRAF=requestAnimationFrame(step);
+  $('#ladkey').innerHTML='<span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="var(--ink)"/></svg>today</span><span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--crimson)" stroke-dasharray="3 2"/></svg>could be</span><span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="var(--crimson)"/></svg>already doing with</span>'}
+function monthDraw(){const s=$('#month');s.innerHTML='';const cx=300,cy=186,R=118;mk(s,'circle',{cx,cy,r:R,fill:'none',stroke:'var(--line)','stroke-width':1});
+  mk(s,'text',{x:cx,y:cy-4,'text-anchor':'middle',class:'b',style:'font-size:18px'},'Friday');mk(s,'text',{x:cx,y:cy+16,'text-anchor':'middle',class:'m'},'Salem Hall, monthly');
+  for(let i=1;i<=8;i++){const n=at(S,'6.1'+i);if(!n)continue;const parts=txt(n).split(' — ')[0].split(',').map(x=>x.trim());const st=(parts[parts.length-1]||'').toLowerCase();const nm=cap(parts[0]);const R0=0;
+    const a=(i-1)/8*Math.PI*2-Math.PI/2;const x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
+    const a2={cx:x,cy:y,r:15,'stroke-width':1.8};if(st==='works'){a2.fill='var(--ink)';a2.stroke='var(--ink)'}else if(st==='thin'){a2.fill='var(--soft)';a2.stroke='var(--crimson)'}else{a2.fill='var(--panel)';a2.stroke='var(--muted)';a2['stroke-dasharray']='3 3'}
+    mk(s,'circle',a2);const lx=cx+Math.cos(a)*(R+30),ly=cy+Math.sin(a)*(R+26)+5;const anc=Math.abs(Math.cos(a))<.3?'middle':Math.cos(a)>0?'start':'end';
+    const tl=mk(s,'text',{x:lx,y:ly,'text-anchor':anc,style:'font-size:14.5px'},nm);const ts=document.createElementNS(NS,'tspan');ts.setAttribute('class',st==='thin'?'c':'m');ts.textContent=' · '+st;tl.appendChild(ts)}
+  const p=$('#pol');p.innerHTML='';for(let i=0;i<8;i++)mk(p,'circle',{cx:6+(i%4)*9.3,cy:i<4?14:27,r:3.6,fill:i<5?'var(--ink)':'none',stroke:'var(--ink)','stroke-width':1.2})}
+function unknownsDraw(){const box=$('#unknowns');box.innerHTML='';for(let i=1;i<=4;i++){const n=at(S,'7.'+i);if(!n)continue;const div=document.createElement('div');
+  div.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="var(--crimson)" stroke-width="1.6" stroke-dasharray="3 3"/><text x="20" y="26" text-anchor="middle" style="font-size:17px;fill:var(--crimson);stroke:none">?</text></svg><b></b><span></span>';
+  $('b',div).textContent=title(n);$('span',div).textContent=body(n);box.appendChild(div)}}
+
+/* ---------- the beach ---------- */
+function room(){fetch('https://beach.happyseaurchin.com/.well-known/pscale-beach?block=pool:'+NAME).then(r=>r.json()).then(b=>{if(!b||typeof b!=='object')return;const lines=[];
+  (function walk(n){Object.keys(n).filter(k=>/^\d$/.test(k)).forEach(k=>{const e=n[k];if(e&&typeof e==='object'){if(typeof e._==='string'&&typeof e['1']==='string')lines.push(e);else walk(e)}else if(typeof e==='string'&&k!=='_')lines.push({_:e,'1':''})})})(b);
+  if(!lines.length)return;const box=$('#roomLines');box.innerHTML='';lines.slice(-3).forEach(e=>{const p=document.createElement('p');p.className='voice';p.textContent=e._;if(e['1']){const sp=document.createElement('span');sp.className='small';sp.textContent=' · '+e['1'];p.appendChild(sp)}box.appendChild(p)})}).catch(()=>{})}
+function readAnswers(){fetch('https://happyseaurchin.com/api/mirrors?family='+NAME).then(r=>r.json()).then(j=>{const m=j&&j.mirrors;if(!m)return;MIRRORS={};
+  if(Array.isArray(m))m.forEach(x=>{MIRRORS[x.handle||x.who||'someone']=x.block||x.content||x});else MIRRORS=m;$$('[data-dec]').forEach(card);tiles()}).catch(()=>{})}
+function all(){safe(paint);safe(()=>{bandBuild();bandKey();bandPlay(0)});safe(needsBuild);safe(phoneBuild);safe(()=>{ringKey();ringsBuild()});safe(forkBuild);safe(costDraw);safe(starDraw);safe(ladderBuild);safe(monthDraw);safe(unknownsDraw)}
+
+/* ---------- wiring ---------- */
+$('#b-today').onclick=()=>bandMode2('today');$('#b-with').onclick=()=>bandMode2('with');$('#b-replay').onclick=()=>bandPlay(0);
+$('#n-today').onclick=()=>{needMode='T';needsApply()};$('#n-need').onclick=()=>{needMode='N';needsApply()};
+$('#p-play').onclick=phonePlay;$('#f-a').onclick=()=>{forkSel='a';forkApply()};$('#f-b').onclick=()=>{forkSel='b';forkApply()};$('#l-play').onclick=()=>safe(ladderBuild);
+$('#btn-addr').onclick=function(){const on=document.body.classList.toggle('show-addr');this.setAttribute('aria-pressed',String(on))};
+$('#btn-theme').onclick=()=>{const r=document.documentElement,cur=r.getAttribute('data-theme');const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.setAttribute('data-theme',dark?'light':'dark')};
+$('#copyLine').onclick=function(){const b=this;try{navigator.clipboard.writeText($('#claudeLine').textContent).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)},()=>{})}catch(e){}};
+let rw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(Math.abs(w-rw)<24)return;rw=w;safe(()=>{bandBuild();bandAt(T.end)});safe(ringsBuild);safe(forkBuild);safe(ladderBuild)});
+all();rw=document.body.clientWidth;ro.observe(document.body);room();readAnswers();
+fetch('https://beach.happyseaurchin.com/.well-known/pscale-beach?block=spine:'+NAME).then(r=>r.json()).then(b=>{const x=b&&(b['1']?b:(b.block||b.content));if(x&&x['1']){S=x;safe(paint);safe(needsApply);safe(()=>phoneShow(pStep,true));safe(starDraw);safe(monthDraw);safe(unknownsDraw)}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
