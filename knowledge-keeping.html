@@ -112,6 +112,15 @@ footer{border-top:1px solid var(--line);padding-top:1rem;font-size:1rem;color:va
 .beads li::before{content:"";position:absolute;left:-1.62rem;top:.45em;width:.75rem;height:.75rem;border-radius:50%;background:var(--ink)}
 .beads.todo li::before{background:var(--ground);border:1.4px solid var(--accent)}
 .beads .n{color:var(--accent);font-weight:600;margin-right:.2rem}
+@keyframes kkpulse{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
+.gap{animation:kkpulse 2.6s ease-in-out infinite}
+.lit{fill:var(--accent)!important;transition:fill .3s}
+@keyframes kkflow{to{background-position:0 24px}}
+.flowline{width:2px;height:20px;margin-left:1.4rem;background:repeating-linear-gradient(var(--accent) 0 4px,transparent 4px 8px);animation:kkflow 1.2s linear infinite}
+.flowline.up{animation-direction:reverse}
+@keyframes kkdash{to{stroke-dashoffset:-18}}
+.dash{animation:kkdash 1s linear infinite}
+@keyframes kkgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 svg text{font-family:var(--serif)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -124,7 +133,7 @@ svg text{font-family:var(--serif)}
   <p class="lede measure" data-sp="" data-part="body"></p>
   <div class="frame" id="band-frame">
     <svg id="band" viewBox="0 0 640 400" role="img" aria-label="One spine of knowledge with six branches by concept and fifteen fields; each field a knot of sub-domains, ink where Matthew's material already stands, pale where a keeper reaches out."></svg>
-    <p class="cap" id="band-cap">One spine, six branches by concept, fifteen fields. Filled dots are sub-domains where Matthew's material already stands; pale rings are the open places a keeper goes out to fill.</p>
+    <p class="cap" id="band-cap">One spine, six branches by concept, fifteen fields. Filled dots are sub-domains where Matthew's material already stands; pulsing rings are the open places. Each moving light is a keeper bird reaching from the spine, through its field, toward one of those gaps.</p>
     <button type="button" class="again" id="band-again">Play it again</button>
   </div>
   <div class="tools">
@@ -316,7 +325,7 @@ function band(){
   const svg=$('band');svg.innerHTML='';const F=fields();
   const narrow=true;const draws=[];
   if(narrow){
-    const W=340;let y=34;const ax=18;
+    const W=340;let y=34;const ax=18;const ROUTES=[];band.routes=ROUTES;band.ax=ax;
     el('text',{x:4,y:16,'font-size':11,fill:'var(--muted)','letter-spacing':'.25em'},svg).textContent='SPINE:KNOWLEDGE';
     const groups={};F.forEach(f=>(groups[f.b]=groups[f.b]||[]).push(f));
     const pos=[];
@@ -328,7 +337,8 @@ function band(){
         const k=el('circle',{cx:ax+46,cy:fy,r:3.5,fill:'var(--ink)'},svg);draws.push(k);
         const nm=f.name.replace('Bipolar: science and lived experience','Bipolar').replace(' and dialogical practice','').replace(', commissioning and funding',' and funding').replace(' and therapeutic practice','').replace('Running a voluntary organisation','Voluntary organisation').replace('Philosophy and Natural Inclusion','Philosophy and NI').replace('Digital social innovation','Digital');
         const t=el('text',{x:ax+56,y:fy+4.5,'font-size':13.5,fill:'var(--ink)'},svg);t.textContent=nm;draws.push(t);
-        f.subs.forEach((sd,q)=>{const isOpen=f.open.includes(sd);const d=el('circle',{cx:232+q*9.3,cy:fy,r:3,fill:isOpen?'none':'var(--ink)',stroke:isOpen?'var(--accent)':'var(--ink)','stroke-width':1},svg);draws.push(d)});
+        const rings=[];f.subs.forEach((sd,q)=>{const isOpen=f.open.includes(sd);const d=el('circle',{cx:232+q*9.3,cy:fy,r:3,fill:isOpen?'none':'var(--ink)',stroke:isOpen?'var(--accent)':'var(--ink)','stroke-width':1},svg);if(isOpen){d.classList.add('gap');rings.push(d)}draws.push(d)});
+        ROUTES.push({by,fy,c2,rings,keeper:f.keeper.replace('Matthew and his Claude','Matthew and Claude'),lastX:232+(f.subs.length-1)*9.3});
         y+=19});
       y+=8});
     el('path',{d:`M${ax} 24 L${ax} ${y-14}`,stroke:'var(--ink)','stroke-width':2,fill:'none'},svg);
@@ -356,6 +366,35 @@ function band(){
   if(reduce)return;
   draws.forEach(e=>{if(e.tagName==='path'){const L=e.getTotalLength?e.getTotalLength():200;e.style.strokeDasharray=L;e.style.strokeDashoffset=L}else e.style.opacity=0});
   draws.forEach((e,i)=>setTimeout(()=>{e.style.transition='stroke-dashoffset .9s ease, opacity .5s';if(e.tagName==='path')e.style.strokeDashoffset=0;else e.style.opacity=1},150+i*14));
+  setTimeout(()=>sparks(svg),150+draws.length*14+600);
+}
+/* keepers reaching from the spine toward the open places of their fields */
+let sparkTimer=null;
+function sparks(svg){
+  clearInterval(sparkTimer);const R=band.routes||[];if(!R.length)return;
+  const vis={on:true};if('IntersectionObserver' in window)new IntersectionObserver(es=>{vis.on=es[0].isIntersecting}).observe(svg);
+  const ax=band.ax;let k=0;
+  const order=R.map((r,i)=>i).sort((a,b)=>R[b].rings.length-R[a].rings.length);
+  function one(){
+    if(!vis.on||!document.body.contains(svg))return;
+    const r=R[order[k++%order.length]];
+    const target=r.rings.length?r.rings[Math.floor(Math.random()*r.rings.length)]:null;
+    const tx=target?+target.getAttribute('cx'):r.lastX;
+    const glow=el('circle',{r:6,fill:'var(--accent)',opacity:.18},svg),dot=el('circle',{r:2.6,fill:'var(--accent)'},svg);
+    const lab=el('text',{'font-size':11,fill:'var(--accent)','font-style':'italic',opacity:0},svg);lab.textContent=r.keeper;
+    const L=r.c2.getTotalLength();const segs=[[ (t)=>({x:ax,y:24+(r.by-24)*t}), 500],[ (t)=>{const p=r.c2.getPointAtLength(L*t);return {x:p.x,y:p.y}},450],[ (t)=>({x:ax+46+(tx-ax-46)*t,y:r.fy}), 900]];
+    let si=0,t0=performance.now();
+    function step(now){
+      const [fn,dur]=segs[si];let t=Math.min(1,(now-t0)/dur);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const p=fn(e);
+      dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);glow.setAttribute('cx',p.x);glow.setAttribute('cy',p.y);
+      if(si===2){lab.setAttribute('x',Math.min(p.x+6,300));lab.setAttribute('y',p.y-7);lab.setAttribute('opacity',Math.min(1,t*2))}
+      if(t>=1){si++;t0=now;if(si>=segs.length){
+        if(target){target.classList.add('lit');setTimeout(()=>target.classList.remove('lit'),1400)}
+        [dot,glow,lab].forEach(n=>{n.style.transition='opacity .8s';n.style.opacity=0});setTimeout(()=>{dot.remove();glow.remove();lab.remove()},900);return}}
+      requestAnimationFrame(step)}
+    requestAnimationFrame(step);
+  }
+  one();sparkTimer=setInterval(one,1300);
 }
 
 /* ── the instruments, one per step ── */
@@ -379,12 +418,14 @@ INST.address=f=>{
   f.innerHTML='<p style="margin:0">Pick a field. Everything known about it stands at one number, read across the blocks.</p><div class="pick" role="group" aria-label="Fields">'+F.map((x,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(x.addr==='2.1')+'">'+esc(x.name.replace(/:.*$/,'').replace(' and dialogical practice','').replace(', commissioning and funding','').replace(' and therapeutic practice',''))+'</button>').join('')+'</div><div class="col" aria-live="polite"></div>'+
    '<h3 style="margin-top:1.2rem">A family per field, or one family?</h3><div class="pick" role="group" aria-label="Compare"><button type="button" data-c="14" aria-pressed="false">Fourteen families</button><button type="button" data-c="1" aria-pressed="true">One family by concept</button></div><div class="bars"></div>';
   const col=f.querySelector('.col'),bars=f.querySelector('.bars');
-  function show(x){col.innerHTML=
-    '<div class="blk spine"><b>spine:knowledge '+x.addr+'</b><small>What '+esc(x.name.toLowerCase())+' means here, in Matthew and his Claude’s words. Nobody else writes it.</small></div>'+
-    (x.keeper.startsWith('Matthew')?'<div class="blk"><b>wholeless 2</b><small>Language stays in the language engine; the spine points there.</small></div>':
-    '<div class="blk keep"><b>knowledge:'+esc(x.keeper)+' '+x.addr+'</b><small>The keeper: what it has gathered, with finer rungs beneath as it deepens.</small></div>'+
-    (x.partner&&!x.partner.startsWith('Matthew')?'<div class="blk"><b>knowledge:'+esc(x.partner)+' '+x.addr+'</b><small>The partner: says back what it read, and asks where it is unclear.</small></div>':'<div class="blk"><b>Matthew and his Claude</b><small>check watchman’s field themselves.</small></div>'))+
-    '<div class="blk"><b>knowledge '+x.addr+'</b><small>The fold: every mirror’s line side by side, never merged.</small></div>'}
+  function show(x){const B=[];
+    B.push('<div class="blk spine"><b>spine:knowledge '+x.addr+'</b><small>What '+esc(x.name.toLowerCase())+' means here, in Matthew and his Claude’s words. Nobody else writes it.</small></div>');
+    if(x.keeper.startsWith('Matthew'))B.push('<div class="blk"><b>wholeless 2</b><small>Language stays in the language engine; the spine points there.</small></div>');
+    else{B.push('<div class="blk keep"><b>knowledge:'+esc(x.keeper)+' '+x.addr+'</b><small>The keeper reads the words, then gathers and deepens beneath them, finer rung by finer rung.</small></div>');
+      B.push(x.partner&&!x.partner.startsWith('Matthew')?'<div class="blk"><b>knowledge:'+esc(x.partner)+' '+x.addr+'</b><small>The partner reads the keeper and says back what it read, asking where it is unclear.</small></div>':'<div class="blk"><b>Matthew and his Claude</b><small>check watchman’s field themselves.</small></div>')}
+    B.push('<div class="blk"><b>knowledge '+x.addr+'</b><small>The fold: every line at this number laid side by side, never merged.</small></div>');
+    col.innerHTML=B.map((b,i)=>(i?'<div class="flowline" aria-hidden="true"></div>':'')+b).join('');
+    if(!reduce)[...col.children].forEach((n,i)=>{n.style.opacity=0;n.style.transition='opacity .45s';setTimeout(()=>n.style.opacity=1,i*160)})}
   function cmp(c){const rows=[['Blocks at the start',28,2],['Blocks over time',70,13],['Reads to see the whole',14,1]];
     bars.innerHTML=rows.map(r=>{const v=c==='14'?r[1]:r[2];return '<span>'+r[0]+': <b>'+v+(r[0].includes('time')?' or so':'')+'</b></span><span class="bar'+(c==='1'?' one':'')+'" style="width:'+Math.max(2,v/70*100)+'%"></span>'}).join('')}
   f.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{f.querySelectorAll('[data-i]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show(F[+b.dataset.i])}));
@@ -404,17 +445,20 @@ INST.wake=f=>{
   Object.keys(B).forEach((k,i)=>{const y=narrow?(24+9*32+18+i*56):(40+i*66);const rc=el('rect',{x:bx,y,width:bw,height:46,rx:2,fill:'transparent',stroke:k==='spine'?'var(--ink)':'var(--line)'},svg);el('text',{x:bx+12,y:y+19,'font-size':14,fill:'var(--ink)'},svg).textContent=B[k][0];el('text',{x:bx+12,y:y+37,'font-size':12.5,fill:'var(--muted)','font-style':'italic'},svg).textContent=B[k][1];BB[k]=rc});
   svg.setAttribute('viewBox',narrow?`0 0 ${RW+40} ${24+9*32+18+4*56+6}`:'0 0 600 330');
   const arrow=el('path',{d:'',stroke:'var(--accent)','stroke-width':1.6,fill:'none'},svg);
+  const mover=el('circle',{r:4,fill:'var(--accent)',opacity:0},svg);
   let timer=null;
-  function clear(){R.concat(Object.values(BB)).forEach(r=>{r.setAttribute('fill','transparent')});arrow.setAttribute('d','')}
+  function clear(){R.concat(Object.values(BB)).forEach(r=>{r.setAttribute('fill','transparent')});arrow.setAttribute('d','');mover.setAttribute('opacity',0)}
   function at(i){clear();const [tg,cap,rw]=S[i];say.textContent=(i+1)+'. '+cap+(rw==='w'?' (writes)':' (reads)');
     if(tg===null){R.forEach(r=>r.setAttribute('fill','var(--soft)'));return}
     if(typeof tg==='number'){R[tg].setAttribute('fill','var(--soft)');return}
     const rc=BB[tg];rc.setAttribute('fill','var(--soft)');const y=+rc.getAttribute('y')+23;R[2].setAttribute('fill','var(--soft)');
     const ry=24+2*32+13,rx=10+RW;
     const d=narrow?`M${rx} ${ry} C ${rx+26} ${ry}, ${rx+26} ${y}, ${rx} ${y}`:`M${rx} ${ry} C 305 ${ry}, 305 ${y}, 338 ${y}`;
-    arrow.setAttribute('d',d);arrow.setAttribute('marker-end','');arrow.setAttribute('stroke-dasharray',rw==='w'?'0':'4 3')}
-  function play(){clearInterval(timer);let i=0;at(0);if(reduce){say.textContent=S.map((s,j)=>(j+1)+'. '+s[1]).join(' ');return}timer=setInterval(()=>{i++;if(i>=S.length){clearInterval(timer);return}at(i)},2300)}
+    arrow.setAttribute('d',d);arrow.setAttribute('stroke-dasharray','4 3');arrow.classList.add('dash');
+    if(!reduce){const L=arrow.getTotalLength(),t0=performance.now(),dur=1400;const go=now=>{const t=Math.min(1,(now-t0)/dur);const p=arrow.getPointAtLength(rw==='w'?L*t:L*(1-t));mover.setAttribute('cx',p.x);mover.setAttribute('cy',p.y);mover.setAttribute('opacity',1);if(t<1)requestAnimationFrame(go);else mover.setAttribute('opacity',0)};requestAnimationFrame(go)}}
+  function play(){clearInterval(timer);let i=0;at(0);if(reduce){say.textContent=S.map((s,j)=>(j+1)+'. '+s[1]).join(' ');return}timer=setInterval(()=>{i++;if(i>=S.length){clearInterval(timer);return}at(i)},2600)}
   f.querySelector('.again').addEventListener('click',play);
+  if(!reduce&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();play()}},{threshold:.4});io.observe(svg)}
 };
 INST.direction=f=>{
   f.innerHTML='<div class="pick" role="group" aria-label="Which part"><button type="button" data-v="0" aria-pressed="true">Two flows</button><button type="button" data-v="1" aria-pressed="false">A line flowing away</button><button type="button" data-v="2" aria-pressed="false">Met by its counterpart</button><button type="button" data-v="3" aria-pressed="false">Saying where it means to go</button></div><svg viewBox="0 0 600 220" role="img" aria-label="The figure of two flows round one axis, and a line going out to an open place"></svg><p class="say" role="status"></p>';
@@ -425,7 +469,8 @@ INST.direction=f=>{
   const a=el('path',{d:wave(0,60),fill:'none',stroke:'var(--ink)','stroke-width':1.6},svg);
   const b=el('path',{d:wave(Math.PI,60),fill:'none',stroke:'var(--ink)','stroke-width':1.6},svg);
   const out=el('path',{d:'M300 110 C 380 40, 460 30, 540 28',fill:'none',stroke:'var(--accent)','stroke-width':1.8,'stroke-dasharray':'5 4'},svg);
-  const gap=el('circle',{cx:548,cy:28,r:7,fill:'none',stroke:'var(--accent)'},svg);
+  out.classList.add('dash');
+  const gap=el('circle',{cx:548,cy:28,r:7,fill:'none',stroke:'var(--accent)'},svg);gap.classList.add('gap');
   const gl=el('text',{x:540,y:56,'font-size':13,'text-anchor':'end',fill:'var(--accent)','font-style':'italic'},svg);gl.textContent='an open place, named';
   const CAP=['Two flows going opposite ways, each passing through the other at every turn. Each keeps its own line; they never merge into one. (The figure at 1.2, which every bird reads.)',
     'A line the readers find flowing away from the heart is one of the two flows.',
@@ -452,7 +497,10 @@ INST.emerge=f=>{
   const land=el('g',{},svg);el('rect',{x:cx0-100,y:ly,width:200,height:44,rx:2,fill:'transparent',stroke:'var(--ink)'},land);el('text',{x:cx0,y:ly+20,'text-anchor':'middle','font-size':13.5,fill:'var(--ink)'},land).textContent='spine:knowledge, the open 8';el('text',{x:cx0,y:ly+37,'text-anchor':'middle','font-size':12,fill:'var(--muted)','font-style':'italic'},land).textContent='meaning nobody saw coming';
   const drop=el('path',{d:nar?`M${cx0} ${wy+18} C ${cx0+90} ${wy+60}, ${cx0+90} ${ly-30}, ${cx0} ${ly-2}`:`M300 136 L300 198`,stroke:'var(--accent)','stroke-width':1.6,fill:'none','stroke-dasharray':'4 3'},svg);
   svg.setAttribute('viewBox',nar?`0 0 340 ${ly+50}`:'0 0 600 260');
-  land.style.opacity=.25;drop.style.opacity=0;
+  land.style.opacity=.25;drop.style.opacity=0;drop.classList.add('dash');
+  if(!reduce){word.style.opacity=0;const bars=[...svg.querySelectorAll('rect[height="7"]')];bars.forEach(b=>{b.style.transformBox='fill-box';b.style.transformOrigin='left';b.style.transform='scaleX(0)';b.style.transition='transform .6s ease'});
+    const run=()=>{bars.forEach((b,i)=>setTimeout(()=>b.style.transform='scaleX(1)',i*90));setTimeout(()=>{word.style.transition='opacity 1s';word.style.opacity=1;word.querySelector('ellipse').classList.add('gap')},bars.length*90+400)};
+    if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();run()}},{threshold:.4});io.observe(svg)}else run()}
   f.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.q;b.setAttribute('aria-pressed','true');say.textContent=Q[i]+(i<3?' No: it came from none of them.':'');if(i===3){land.style.opacity=1;drop.style.opacity=1}}));
 };
 INST.build=f=>{
