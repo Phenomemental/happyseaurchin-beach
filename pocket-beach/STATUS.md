@@ -188,6 +188,18 @@ build would be 0.13.24. (STATUS has no entry for the 0.13.23 release yet.)
   range as words, which is a fault in the design), and "4 to 8", which she
   read as 4 to 7. There were 3 empty replies, which need looking into apart
   from the reading.
+- **The small read, second version (Matthew: "Yes"):**
+  `trial/walk-bsp-small2/findings.md`. The open places are listed one by one,
+  a range is read at its last address, and the description says that one read
+  walks the whole way down. She got 13 of 21 right (2 half), against 12. The
+  walk went from 0 of 3 to 2 of 3: she read 3.321 directly every time, and
+  twice gave the whole way down, word for word. "Open" got no better (0 of 3,
+  one half), because the block's opening line gives "open" its own meaning, an
+  invitation, and she read it that way. Asked what 3.321 says, she still
+  answers "GENEROUS." or nothing. **The empty replies are hers:** they replay
+  exactly with the same seed (`trial/walk-bsp-small-empty/findings.md`), and in
+  each one she wrote a single token, the end of her turn, with no text and
+  nothing in another channel.
 - **Waiting on Matthew's yes** to build parts 1 to 3, with an answer on:
   (a) the outline as the form, with bsp's measure deciding whole or not;
   (b) the paperclip's line; (c) several pointers at once; (d) her own walk
