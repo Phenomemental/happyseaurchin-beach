@@ -4,6 +4,46 @@ Current state only. Newest first.
 
 ## Now
 
+**Sundial 0.13.23 is released (6 December): one number, one moment. Kernel 3 runs cook 3:**
+https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.23
+- **Install:** `sundial-v0.13.23.apk` over 0.13.22. Its first opening brings
+  his kernel and cook over once (below).
+- **Signed** with the same key (certificate SHA-256 `217887a6…`, checked by
+  the release run's apksigner), package `com.phenomemental.pocketbeach`.
+- **Version** 0.13.23 (55), from main at `0f05ba0` (PR #331), release run
+  47702106527. APK SHA-256 `f033c514…`, 52,384,349 bytes, checked on the
+  downloaded APK.
+- **Tests:** 417 core (7 new, `EngineRedesignTest`), the app's own, and the
+  device tests on the emulator (four rewritten for the new numbers), on the
+  PR's run and again in the release run. The walker's older ways and the
+  older bring-ups run on the procedures as 0.13.22 shipped them
+  (`bsp/src/test/resources/procedures-0.13.22`).
+- **Why:** the Sundial Engine Redesign page, agreed by Matthew on
+  6 December ("Yes to the decision that is mine": the engine first, his
+  words block straight after).
+- **What it changes:**
+  - **Kernel and cook share their numbers:** 1 the app's opening checks
+    (no recipe), 2 WRITE, 3 GREET, 4 CLOSE; 5 to 9 free for his own
+    actions. The cook from 176 lines to 15.
+  - **Nothing Gemma is handed changes:** the greeting's lines move from
+    6.3211 and 6.3221 to 3.21 and 3.22, word for word.
+  - **His kernel and cook brought over once:** each kept whole first
+    (`retired-cook-0.13`, `retired-kernel-0.13`), his own lines carried to
+    their new numbers, a moment he took out kept out, his actions moved to
+    5 to 9; a line of his with no new number named and kept in the copy.
+    A cook older than Sundial crosses 0.13.22's shape first
+    (`before-engine-cook` on the shelf).
+  - **Cook 9 no longer needed** to run his cook as his.
+  - **A moment with no kernel line is off** (Sundial's own way runs); a
+    line naming a recipe that isn't there runs the shipped one and says so.
+  - **His own action can run his own cook:** `ACTION: … Run cook 5.`
+  - **Engine blocks:** every step listed, the lines beneath a step too,
+    each opening his cook at that very line.
+- **Not tested on a real phone:** bringing his own kernel and cook over is
+  proven by the tests only.
+- **Next, as Matthew decided:** Sundial's on-screen words as his own
+  block; then Settings in three sections (Pocket Beach, You, Gemma).
+
 **Sundial 0.13.22 is released (6 December): a recipe opens at its place, and its numbers are the page's:**
 https://github.com/Phenomemental/happyseaurchin-beach/releases/tag/sundial-v0.13.22
 - **Install:** `sundial-v0.13.22.apk` over 0.13.21. No procedure changes.
