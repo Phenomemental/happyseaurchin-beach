@@ -15,6 +15,9 @@
 //   beach  as many addresses listed as writes claimed, and something stands at every one
 //   heart  the check-in carries its heart line (desk lines are not asked for one, and pass)
 // A desk line still OPEN more than a day after it was appended is flagged once, as desk-open@<address>.
+// A desk line with no stamp (the beach stamps an append; a line written by hand may carry none) is not
+// passed over: closed without checks it fails, since nothing shows it predates them; still OPEN, the
+// checker notes when it first saw it (desk-unstamped@<address>) and counts its day from then.
 // It is a report, never a gate (as index-check is in pscale-beach): it reads the beach only, changes
 // nothing a bird or a session wrote, and runs no wake. It writes one line per run it has not scored
 // before, and one line saying it ran, to its own block, family-checks, latched with its own key
@@ -122,11 +125,18 @@ export function dayAddr(ms) {
   return `${y}${Math.floor(m / 3) + 1}${(m % 3) + 1}${Math.floor((dom - 1) / 7) + 1}${((dom - 1) % 7) + 1}00`;
 }
 
+// the stamp the beach put on a desk line when it was appended (its 3), or 0 when it carries none
+function stampOf(desk, rung, addr) {
+  const node = desk && typeof desk === 'object' ? desk[addr.slice(rung.length)] : null;
+  const t = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : NaN;
+  return Number.isFinite(t) ? t : 0;
+}
+
 export async function run(now = Date.now()) {
   const KEY = process.env.CHECKER_KEY || '', DRY = process.env.DRY === '1' || !KEY, PAUSED = process.env.WAKES_PAUSED === 'true';
-  const out = [], seen = new Set();
+  const out = [], seen = new Set(), said = new Map();
   const prior = await get(OUT);
-  for (const l of lines(prior || {})) { const m = /^(\S+@[\d.]+)\s·/.exec(l.t); if (m) seen.add(m[1]); }
+  for (const l of lines(prior || {})) { const m = /^(\S+@[\d.]+)\s·/.exec(l.t); if (m) { seen.add(m[1]); said.set(m[1], l.t); } }
 
   let scored = 0, failures = 0, missed = 0, openTooLong = 0;
   for (const h of BIRDS) {
@@ -157,8 +167,14 @@ export async function run(now = Date.now()) {
     for (const l of lines(desk, rung)) {
       if (at.test(l.d) && /^OPEN\b/.test(l.t) && typeof desk === 'object') {
         // a line still OPEN a day after it was appended: its work is done or stalled, and nobody says which
-        const key = `desk-open@${l.d}`;
-        const node = desk[l.d.slice(rung.length)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
+        const key = `desk-open@${l.d}`, firstKey = `desk-unstamped@${l.d}`;
+        let stamp = stampOf(desk, rung, l.d);
+        if (!stamp) {
+          // no stamp: its day runs from when the checker first saw it OPEN
+          const m = /first seen OPEN (\S+)/.exec(said.get(firstKey) || '');
+          if (m) stamp = Date.parse(m[1]) || 0;
+          else if (!seen.has(firstKey)) { out.push(`${firstKey} · no stamp · first seen OPEN ${new Date(now).toISOString()}`); seen.add(firstKey); }
+        }
         if (!seen.has(key) && stamp && now - stamp > OPEN_TOO_LONG_MS) {
           out.push(`${key} · score 0/5 · failed: still OPEN ${Math.floor((now - stamp) / 3600000)} hours after it was appended (close it, or say what it waits on)`);
           failures++; openTooLong++;
@@ -171,8 +187,11 @@ export async function run(now = Date.now()) {
       const c = parseChecks(l.t);
       if (c) { const s = await scoreRun('Phenomemental', l.t, c, false); out.push(lineFor(key, s)); scored++; failures += s.failed.length; }
       else if (typeof desk === 'object') {
-        const node = desk[l.d.slice(rung.length)], stamp = node && typeof node === 'object' && typeof node['3'] === 'string' ? Date.parse(node['3']) : 0;
-        if (stamp >= CHECKS_FROM) { out.push(`${key} · score 0/5 · failed: closed without its checks`); failures++; }
+        // a line with no stamp cannot show it predates the checks, so it owes them like any other
+        const stamp = stampOf(desk, rung, l.d);
+        if (!stamp || stamp >= CHECKS_FROM) {
+          out.push(`${key} · score 0/5 · failed: closed without its checks${stamp ? '' : ' (and it carries no stamp)'}`); failures++;
+        }
       }
     }
   }
